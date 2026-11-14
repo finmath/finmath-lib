@@ -6,6 +6,7 @@
 package net.finmath.marketdata2.model.curves;
 
 import java.time.LocalDate;
+import java.io.Serializable;
 
 import net.finmath.marketdata2.calibration.ParameterObject;
 import net.finmath.marketdata2.model.AnalyticModel;
@@ -17,7 +18,7 @@ import net.finmath.stochastic.RandomVariable;
  * @author Christian Fries
  * @version 1.0
  */
-public interface Curve extends ParameterObject, Cloneable {
+public interface Curve extends ParameterObject, Cloneable, Serializable {
 
 	/**
 	 * Get the name of the curve.

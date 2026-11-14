@@ -12,7 +12,8 @@ import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,6 +44,13 @@ import net.finmath.time.FloatingpointDate;
  * For the extrapolation methods provided see {@link net.finmath.marketdata.model.curves.CurveInterpolation.ExtrapolationMethod}.
  * For the possible interpolation entities see {@link net.finmath.marketdata.model.curves.CurveInterpolation.InterpolationEntity}.
  *
+ * Interpolation and query caches belong to this parameter snapshot. Parameter
+ * replacement always creates a new curve and cache, even for equal numerical
+ * values, because AAD identities may differ. Cached graphs can be released by
+ * releasing the curve snapshot; the query cache also uses a soft reference.
+ * Concurrent valuation of immutable snapshots is supported; builders are not
+ * thread-safe and must not be shared across requests.
+ *
  * To construct the curveFromInterpolationPoints, please use the inner class CurveBuilder (a builder pattern).
  *
  * For a demo on how to construct and/or calibrate a curveFromInterpolationPoints see, e.g.
@@ -67,12 +75,12 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		PIECEWISE_CONSTANT_RIGHTPOINT,
 		/** Linear interpolation. **/
 		LINEAR,
-		//	/** Cubic spline interpolation. **/
-		//	CUBIC_SPLINE,
-		//	/** Akima interpolation (C1 sub-spline interpolation). **/
-		//	AKIMA,
-		//	/** Akima interpolation (C1 sub-spline interpolation) with a smoothing in the weights. **/
-		//	AKIMA_CONTINUOUS,
+		/** Natural cubic spline interpolation. **/
+		CUBIC_SPLINE,
+		/** Akima interpolation (C1 sub-spline interpolation). **/
+		AKIMA,
+		/** Akima interpolation (C1 sub-spline interpolation) with a smoothing in the weights. **/
+		AKIMA_CONTINUOUS,
 		/** Harmonic spline interpolation (C1 sub-spline interpolation). **/
 		HARMONIC_SPLINE,
 		/** Harmonic spline interpolation (C1 sub-spline interpolation) with a monotonic filtering at the boundary points. **/
@@ -107,7 +115,8 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		LOG_OF_VALUE_PER_TIME
 	}
 
-	private static class Point implements Comparable<Point>, Serializable {
+	/** Read-only interpolation point with a selected RV ordinate and passive time/parameter flag. */
+	public static class Point implements Comparable<Point>, Serializable {
 		private static final long serialVersionUID = 8857387999991917430L;
 
 		private final double time;
@@ -138,6 +147,15 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 
 			return 0;
 		}
+
+		/** @return Passive interpolation time. */
+		public double getTime() { return time; }
+		/** @return Selected ordinate in the curve's interpolation entity. */
+		public RandomVariable getValue() { return value; }
+		/** @return Whether this point belongs to the calibration parameter vector. */
+		public boolean isParameter() { return isParameter; }
+		@Override
+		public String toString() { return "Point [time="+time+", value="+value+", isParameter="+isParameter+"]"; }
 
 		@Override
 		public Object clone() {
@@ -242,7 +260,7 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 
 	private RationalFunctionInterpolation	rationalFunctionInterpolation =  null;
 	private transient Object					rationalFunctionInterpolationLazyInitLock = new Object();
-	private SoftReference<Map<Double, RandomVariable>> curveCacheReference = null;
+	private transient volatile SoftReference<Map<Double, RandomVariable>> curveCacheReference = null;
 	//private LIBORModelMonteCarloSimulationModel model;
 
 
@@ -372,12 +390,15 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 	protected void addPoint(final double time, final RandomVariable value, final boolean isParameter) {
 		synchronized (rationalFunctionInterpolationLazyInitLock) {
 			if(interpolationEntity == InterpolationEntity.LOG_OF_VALUE_PER_TIME && time == 0) {
-				boolean containsOne = false; int index=0;
-				for(int i = 0; i< value.size(); i++){if(value.get(i)==1.0) {containsOne = true; index=i; break;}}
-				if(containsOne && !isParameter) {
+				// Validation boundary: the normalization at zero must hold on every path.
+				boolean allOne = true;
+				for(int i=0; i<value.size(); i++) {
+					allOne &= value.get(i) == 1.0;
+				}
+				if(allOne && !isParameter) {
 					return;
 				} else {
-					throw new IllegalArgumentException("The interpolation method LOG_OF_VALUE_PER_TIME does not allow to add a value at time = 0 other than 1.0 (received 1 at index" + index + ").");
+					throw new IllegalArgumentException("LOG_OF_VALUE_PER_TIME requires a nonparameter value of 1.0 on every path at time zero.");
 				}
 			}
 
@@ -451,6 +472,21 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 	}
 
 
+	/** @return An unmodifiable snapshot of the interpolation points, retaining RV identities. */
+	public List<Point> getPoints() { return Collections.unmodifiableList(new ArrayList<>(points)); }
+
+	/**
+	 * Returns the interpolation knot times in increasing order.
+	 * @return A defensive copy of the passive interpolation abscissae.
+	 */
+	public double[] getTimes() {
+		final double[] times = new double[points.size()];
+		for(int i=0; i<times.length; i++) {
+			times[i] = points.get(i).time;
+		}
+		return times;
+	}
+
 	@Override
 	public  RandomVariable[] getParameter() {
 		final RandomVariable[] parameters = new RandomVariable[pointsBeingParameters.size()];
@@ -508,6 +544,7 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 
 		newCurve.points					= new ArrayList<>();
 		newCurve.pointsBeingParameters	= new ArrayList<>();
+		newCurve.rationalFunctionInterpolationLazyInitLock = new Object();
 		newCurve.rationalFunctionInterpolation = null;
 		newCurve.curveCacheReference = null;
 		for(final Point point : points) {
@@ -523,9 +560,10 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 
 	@Override
 	public Curve getCloneForParameter(final RandomVariable[] parameter) throws CloneNotSupportedException {
-		if(Arrays.equals(parameter, getParameter())) {
-			return this;
+		if(parameter == null || parameter.length != pointsBeingParameters.size()) {
+			throw new IllegalArgumentException("Parameter vector has wrong length.");
 		}
+		// Numeric equality does not imply equal AAD dependency identity.
 		final CurveInterpolation newCurve = this.clone();
 		newCurve.setParameterPrivate(parameter);
 

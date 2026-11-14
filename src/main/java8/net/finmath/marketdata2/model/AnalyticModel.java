@@ -6,6 +6,7 @@
 package net.finmath.marketdata2.model;
 
 import java.util.Map;
+import java.time.LocalDate;
 import java.util.Set;
 
 import net.finmath.marketdata2.calibration.ParameterObject;
@@ -23,6 +24,9 @@ import net.finmath.stochastic.RandomVariable;
  * @version 1.0
  */
 public interface AnalyticModel extends Model, Cloneable {
+	/** @return Common reference date, or null for an undated model. */
+	default LocalDate getReferenceDate() { return null; }
+
 
 	RandomVariable getRandomVariableForConstant(double value);
 

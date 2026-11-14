@@ -172,7 +172,7 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 		return paymentBusinessdayCalendar;
 	}
 
-	protected BusinessdayCalendar.DateRollConvention getPaymentDateRollConvention() {
+	public BusinessdayCalendar.DateRollConvention getPaymentDateRollConvention() {
 		return paymentDateRollConvention;
 	}
 }

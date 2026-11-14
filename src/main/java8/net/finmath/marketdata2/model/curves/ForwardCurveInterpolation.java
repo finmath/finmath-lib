@@ -18,6 +18,7 @@ import net.finmath.marketdata2.model.AnalyticModel;
 import net.finmath.montecarlo.RandomVariableFromDoubleArray;
 import net.finmath.montecarlo.interestrate.LIBORModelMonteCarloSimulationModel;
 import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendar;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingWeekends;
 
@@ -81,7 +82,7 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 		this.interpolationEntityForward	= interpolationEntityForward;
 
 		if(interpolationEntityForward == InterpolationEntityForward.DISCOUNTFACTOR) {
-			super.addPoint(0.0, new RandomVariableFromDoubleArray(1.0), false);
+			super.addPoint(0.0, new Scalar(1.0), false);
 		}
 	}
 
@@ -386,8 +387,9 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	/**
 	 * Returns the forward for the corresponding fixing time.
 	 *
-	 * <b>Note:</b> This implementation currently ignores the provided <code>paymentOffset</code>.
-	 * Instead it uses the payment offset calculate from the curve specification.
+	 * For a payment offset different from the curve tenor, the accrual factor is
+	 * rescaled using a constant continuously compounded rate over the requested period.
+	 * The transformation retains the forward's random-variable dependencies.
 	 *
 	 * @param model An analytic model providing a context. Some curves do not need this (can be null).
 	 * @param fixingTime The fixing time of the index associated with this forward curve.
@@ -398,11 +400,15 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	@Override
 	public RandomVariable getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset)
 	{
-		// @TODO A warning should be issued that this implementation does not use
-		//		if(paymentOffset != this.getPaymentOffset(fixingTime)) {
-		//			Logger.getLogger("net.finmath").warning("Requesting forward with paymentOffsets not agreeing with original calibration. Requested: " + paymentOffsets +". Calibrated: " + getPaymentOffset(fixingTime) + ".");
-		//		}
-		return this.getForward(model, fixingTime);
+		final RandomVariable forward = getForward(model, fixingTime);
+		final double curvePaymentOffset = getPaymentOffset(fixingTime);
+		if(paymentOffset != curvePaymentOffset) {
+			if(!(paymentOffset > 0.0) || !(curvePaymentOffset > 0.0)) {
+				throw new IllegalArgumentException("Requested and curve payment offsets must be positive.");
+			}
+			return forward.mult(curvePaymentOffset).add(1.0).log().mult(paymentOffset/curvePaymentOffset).exp().sub(1.0).div(paymentOffset);
+		}
+		return forward;
 	}
 
 	/**

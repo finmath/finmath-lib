@@ -3,6 +3,7 @@ package net.finmath.marketdata2.products;
 import net.finmath.marketdata2.model.AnalyticModel;
 import net.finmath.marketdata2.model.curves.DiscountCurveInterface;
 import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.Schedule;
 
 /**
@@ -28,7 +29,7 @@ import net.finmath.time.Schedule;
 public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 
 	private final Schedule	schedule;
-	private final double				rate;
+	private final RandomVariable				rate;
 	private final String				discountCurveName;
 
 	/**
@@ -37,6 +38,11 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 	 * @param discountCurveName The discount curve name.
 	 */
 	public Deposit(final Schedule schedule, final double rate, final String discountCurveName) {
+		this(schedule, new Scalar(rate), discountCurveName);
+	}
+
+	/** Creates the product with a selected RV contractual input. */
+	public Deposit(final Schedule schedule, final RandomVariable rate, final String discountCurveName) {
 		super();
 		this.schedule =  schedule;
 		this.rate = rate;
@@ -63,7 +69,7 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 
 		if (evaluationTime > maturity)
 		{
-			model.getRandomVariableForConstant(0.0); // after maturity the contract is worth nothing
+			return model.getRandomVariableForConstant(0.0); // after maturity the contract is worth nothing
 		}
 
 		final double payoutDate	= schedule.getPeriodStart(0);
@@ -73,10 +79,10 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 
 		RandomVariable value;
 		if (evaluationTime > payoutDate) {
-			value = discountFactor.mult(1.0 + rate * periodLength);
+			value = discountFactor.mult(rate.mult(periodLength).add(1.0));
 		}
 		else {
-			value = discountFactor.mult(1.0 + rate * periodLength).sub(discountFactorPayout);
+			value = discountFactor.mult(rate.mult(periodLength).add(1.0)).sub(discountFactorPayout);
 		}
 
 		return value.div(discountCurve.getDiscountFactor(model, evaluationTime));
@@ -116,8 +122,12 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 		return discountCurveName;
 	}
 
+	/** @return The contractual rate retaining selected dependencies. */
+	public RandomVariable getRateAsRandomVariable() { return rate; }
+
+	/** @return Contractual rate at an explicit deterministic reporting boundary. */
 	public double getRate() {
-		return rate;
+		return rate.doubleValue();
 	}
 
 	public double getPeriodEndTime() {

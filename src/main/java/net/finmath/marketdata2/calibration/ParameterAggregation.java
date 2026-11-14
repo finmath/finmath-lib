@@ -6,7 +6,7 @@
 package net.finmath.marketdata2.calibration;
 
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -106,9 +106,11 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 
 	@Override
 	public void setParameter(final RandomVariable[] parameter) {
+		validateParameterLength(parameter);
 		int parameterIndex = 0;
 		for(final ParameterObject parametrizedObject : parameters) {
-			final RandomVariable[] parameterVectorOfDouble = parametrizedObject.getParameter();
+			final RandomVariable[] objectParameters = parametrizedObject.getParameter();
+			final RandomVariable[] parameterVectorOfDouble = objectParameters == null ? null : objectParameters.clone();
 			if(parameterVectorOfDouble != null) {
 				// Copy parameter starting from parameterIndex to parameterVectorOfDouble
 				System.arraycopy(parameter, parameterIndex, parameterVectorOfDouble, 0, parameterVectorOfDouble.length);
@@ -119,10 +121,12 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 	}
 
 	public Map<E, RandomVariable[]> getObjectsToModifyForParameter(final RandomVariable[] parameter) {
-		final Map<E, RandomVariable[]> result = new HashMap<>();
+		validateParameterLength(parameter);
+		final Map<E, RandomVariable[]> result = new LinkedHashMap<>();
 		int parameterIndex = 0;
 		for(final ParameterObject parametrizedObject : parameters) {
-			final RandomVariable[] parameterVectorOfDouble = parametrizedObject.getParameter().clone();
+			final RandomVariable[] objectParameters = parametrizedObject.getParameter();
+			final RandomVariable[] parameterVectorOfDouble = objectParameters == null ? null : objectParameters.clone();
 			if(parameterVectorOfDouble != null) {
 				// Copy parameter starting from parameterIndex to parameterVectorOfDouble
 				System.arraycopy(parameter, parameterIndex, parameterVectorOfDouble, 0, parameterVectorOfDouble.length);
@@ -131,6 +135,10 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 			}
 		}
 		return result;
+	}
+
+	private void validateParameterLength(final RandomVariable[] parameter) {
+		if(parameter == null || parameter.length != getParameter().length) { throw new IllegalArgumentException("Parameter length does not match aggregate."); }
 	}
 
 	@Override

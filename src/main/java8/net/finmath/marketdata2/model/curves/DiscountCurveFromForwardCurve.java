@@ -7,8 +7,8 @@ package net.finmath.marketdata2.model.curves;
 import java.io.Serializable;
 
 import net.finmath.marketdata2.model.AnalyticModel;
-import net.finmath.montecarlo.RandomVariableFromDoubleArray;
 import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * A discount curve derived from a given forward curve.
@@ -127,7 +127,7 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 		if(forwardCurve == null) {
 			throw new IllegalArgumentException("No forward curve given and no forward curve found in the model under the name " + forwardCurveName + ".");
 		}
-		RandomVariable discountFactor = new RandomVariableFromDoubleArray(1.0);
+		RandomVariable discountFactor = new Scalar(1.0);
 		double	time			= 0;
 		double paymentOffset = 0;
 		while(time < maturity) {

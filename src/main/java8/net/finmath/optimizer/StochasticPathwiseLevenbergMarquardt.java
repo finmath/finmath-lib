@@ -202,7 +202,7 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @param weights Weights applied to the error.
 	 * @param parameterSteps Step used for finite difference approximation.
 	 * @param maxIteration Maximum number of iterations.
-	 * @param errorTolerance Error tolerance / accuracy.
+	 * @param errorTolerance Tolerance on the improvement in pathwise root mean squared residual, not an absolute residual bound. All paths must meet the stopping criterion.
 	 * @param executorService Executor to be used for concurrent valuation of the derivatives. This is only performed if setDerivative is not overwritten. <i>Warning</i>: The implementation of setValues has to be thread safe!
 	 */
 	public StochasticPathwiseLevenbergMarquardt(final RandomVariable[] initialParameters, final RandomVariable[] targetValues, final RandomVariable[] weights, final RandomVariable[] parameterSteps, final int maxIteration, final RandomVariable errorTolerance, final ExecutorService executorService) {
@@ -226,6 +226,23 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	}
 
 	/**
+	 * Creates a pathwise solver owning any threads used for finite-difference derivatives.
+	 * Internally created threads are shut down when {@link #run()} completes or fails.
+	 *
+	 * @param initialParameters Initial solver parameters.
+	 * @param targetValues Values to achieve independently on each path.
+	 * @param weights Weights applied to the squared residuals, or null for unit weights.
+	 * @param parameterSteps Finite-difference parameter steps, or null for adaptive steps.
+	 * @param maxIteration Maximum iteration count.
+	 * @param errorTolerance Tolerance on improvement of each path's root mean squared residual, or null for zero.
+	 * @param numberOfThreads Maximum derivative-evaluation threads; values at most one use the calling thread. The objective must be thread safe when greater than one.
+	 */
+	public StochasticPathwiseLevenbergMarquardt(final RandomVariable[] initialParameters, final RandomVariable[] targetValues, final RandomVariable[] weights, final RandomVariable[] parameterSteps, final int maxIteration, final RandomVariable errorTolerance, final int numberOfThreads) {
+		this(initialParameters, targetValues, weights, parameterSteps, maxIteration, errorTolerance, numberOfThreads > 1 ? Executors.newFixedThreadPool(numberOfThreads) : null);
+		executorShutdownWhenDone = true;
+	}
+
+	/**
 	 * Create a Levenberg-Marquardt solver.
 	 *
 	 * @param initialParameters Initial value for the parameters where the solver starts its search.
@@ -234,7 +251,7 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @param numberOfThreads Maximum number of threads. <i>Warning</i>: If this number is larger than one, the implementation of setValues has to be thread safe!
 	 */
 	public StochasticPathwiseLevenbergMarquardt(final RandomVariable[] initialParameters, final RandomVariable[] targetValues, final int maxIteration, final int numberOfThreads) {
-		this(initialParameters, targetValues, null, null, maxIteration, null, numberOfThreads > 1 ? Executors.newFixedThreadPool(numberOfThreads) : null);
+		this(initialParameters, targetValues, null, null, maxIteration, null, numberOfThreads);
 	}
 
 	/**

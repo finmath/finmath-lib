@@ -5,12 +5,15 @@
  */
 package net.finmath.marketdata2.products;
 
+import java.io.Serializable;
+
 import net.finmath.marketdata2.model.AnalyticModel;
 import net.finmath.marketdata2.model.AnalyticModelFromCurvesAndVols;
 import net.finmath.marketdata2.model.curves.Curve;
 import net.finmath.marketdata2.model.curves.DiscountCurveFromForwardCurve;
 import net.finmath.marketdata2.model.curves.DiscountCurveInterface;
 import net.finmath.marketdata2.model.curves.ForwardCurveInterface;
+import net.finmath.modelling.DescribedProduct;
 import net.finmath.stochastic.RandomVariable;
 import net.finmath.time.RegularSchedule;
 import net.finmath.time.Schedule;
@@ -28,7 +31,9 @@ import net.finmath.time.TimeDiscretization;
  * @author Christian Fries
  * @version 1.0
  */
-public class Swap extends AbstractAnalyticProduct implements AnalyticProduct {
+public class Swap extends AbstractAnalyticProduct implements AnalyticProduct, DescribedProduct<SwapDescriptor>, Serializable {
+
+	private static final long serialVersionUID = 1L;
 
 	private final AnalyticProduct legReceiver;
 	private final AnalyticProduct legPayer;
@@ -43,6 +48,39 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct {
 		super();
 		this.legReceiver = legReceiver;
 		this.legPayer = legPayer;
+	}
+
+	/**
+	 * Create a swap with selected RV coupons and unit notionals.
+	 * @param receiveSchedule Receiver schedule.
+	 * @param receiveForward Receiver projection curve, or null for fixed.
+	 * @param receiveSpread Receiver coupon or spread.
+	 * @param receiveDiscount Receiver discount curve.
+	 * @param paySchedule Payer schedule.
+	 * @param payForward Payer projection curve, or null for fixed.
+	 * @param paySpread Payer coupon or spread.
+	 * @param payDiscount Payer discount curve.
+	 * @param notionalExchange Whether to exchange notionals.
+	 */
+	public Swap(final Schedule receiveSchedule, final String receiveForward, final RandomVariable receiveSpread,
+			final String receiveDiscount, final Schedule paySchedule, final String payForward, final RandomVariable paySpread,
+			final String payDiscount, final boolean notionalExchange) {
+		this(new SwapLeg(receiveSchedule,receiveForward,receiveSpread,receiveDiscount,notionalExchange),
+				new SwapLeg(paySchedule,payForward,paySpread,payDiscount,notionalExchange));
+	}
+
+	/**
+	 * Create a fixed-receiver swap with unit notional and notional exchange.
+	 * @param receiveSchedule Fixed schedule.
+	 * @param receiveCoupon Fixed coupon.
+	 * @param receiveDiscount Receiver discount curve.
+	 * @param paySchedule Floating schedule.
+	 * @param payForward Payer projection curve.
+	 * @param payDiscount Payer discount curve.
+	 */
+	public Swap(final Schedule receiveSchedule, final double receiveCoupon, final String receiveDiscount,
+			final Schedule paySchedule, final String payForward, final String payDiscount) {
+		this(receiveSchedule,null,receiveCoupon,receiveDiscount,paySchedule,payForward,0.0,payDiscount,true);
 	}
 
 	/**
@@ -133,7 +171,7 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct {
 		double payment			= floatSchedule.getPayment(0);
 		double periodLength		= floatSchedule.getPeriodLength(0);
 
-		RandomVariable forward			= forwardCurve.getForward(model, fixing);
+		RandomVariable forward			= forwardCurve.getForward(model, fixing, payment-fixing);
 		RandomVariable discountFactor	= discountCurve.getDiscountFactor(model, payment);
 
 		RandomVariable floatLeg = forward.mult(discountFactor).mult(periodLength);
@@ -143,7 +181,7 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct {
 			payment			= floatSchedule.getPayment(periodIndex);
 			periodLength		= floatSchedule.getPeriodLength(periodIndex);
 
-			forward			= forwardCurve.getForward(model, fixing);
+			forward			= forwardCurve.getForward(model, fixing, payment-fixing);
 			discountFactor	= discountCurve.getDiscountFactor(model, payment);
 
 			floatLeg = floatLeg.add(forward.mult(discountFactor).mult(periodLength));
@@ -170,6 +208,15 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct {
 	 */
 	public AnalyticProduct getLegPayer() {
 		return legPayer;
+	}
+
+	/** @return Dependency-preserving leg descriptors; no economic RV is converted to a double. */
+	@Override
+	public SwapDescriptor getDescriptor() {
+		if(!(legReceiver instanceof DescribedProduct<?>) || !(legPayer instanceof DescribedProduct<?>)) {
+			throw new IllegalStateException("Both swap legs must support a product descriptor.");
+		}
+		return new SwapDescriptor(((DescribedProduct<?>)legReceiver).getDescriptor(),((DescribedProduct<?>)legPayer).getDescriptor());
 	}
 
 	@Override

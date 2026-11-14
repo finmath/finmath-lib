@@ -194,6 +194,25 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	}
 
 	/**
+	 * Creates a zero-rate curve without a reference date, preserving selected rate inputs.
+	 * @param name Curve name.
+	 * @param times Passive maturity coordinates.
+	 * @param givenZeroRates Continuous zero rates in decimal units.
+	 * @param isParameter Flags selecting calibratable curve points.
+	 * @param interpolationMethod Interpolation method.
+	 * @param extrapolationMethod Extrapolation method.
+	 * @param interpolationEntity Interpolated entity.
+	 * @return Discount curve with RV discount factors.
+	 * @deprecated Prefer the overload accepting a LocalDate reference date.
+	 */
+	@Deprecated
+	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(final String name,
+			final double[] times, final RandomVariable[] givenZeroRates, final boolean[] isParameter,
+			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
+		return createDiscountCurveFromZeroRates(name,(LocalDate)null,times,givenZeroRates,isParameter,interpolationMethod,extrapolationMethod,interpolationEntity);
+	}
+
+	/**
 	 * Create a discount curve from given times and given zero rates using given interpolation and extrapolation methods.
 	 * The discount factor is determined by
 	 * <code>

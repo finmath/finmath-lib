@@ -1,0 +1,79 @@
+package net.finmath.marketdata2.model.bond;
+
+import java.time.LocalDate;
+import java.util.Arrays;
+
+import net.finmath.marketdata2.model.AnalyticModel;
+import net.finmath.marketdata2.model.curves.AbstractCurve;
+import net.finmath.marketdata2.model.curves.Curve;
+import net.finmath.marketdata2.model.curves.CurveBuilder;
+import net.finmath.marketdata2.model.curves.DiscountCurveInterface;
+import net.finmath.stochastic.RandomVariable;
+
+/**
+ * Product of reference and spread curves, each represented by discount factors or
+ * zero rates. Embedded curve parameters are ordered reference first, spread second.
+ * All transformations preserve dependencies and pass the model to both children.
+ * Unlike the primitive baseline, name and reference date use the initialized base
+ * fields instead of uninitialized shadow fields.
+ */
+public final class BondCurve extends AbstractCurve implements DiscountCurveInterface {
+	private static final long serialVersionUID = 1L;
+	/** Representation of reference and spread curves, respectively. */
+	public enum Type {
+		DISCOUNTFACTOR_DISCOUNTFACTOR, ZERORATE_DISCOUNTFACTOR,
+		DISCOUNTFACTOR_ZERORATE, ZERORATE_ZERORATE
+	}
+	private final Curve referenceCurve;
+	private final Curve spreadCurve;
+	private final Type type;
+
+	/** Creates a bond curve with dependency-preserving embedded component curves. */
+	public BondCurve(final String name, final LocalDate referenceDate, final Curve referenceCurve, final Curve spreadCurve, final Type type) {
+		super(name, referenceDate);
+		this.referenceCurve = referenceCurve;
+		this.spreadCurve = spreadCurve;
+		this.type = type;
+	}
+
+	@Override
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+		RandomVariable reference = referenceCurve.getValue(model, time);
+		RandomVariable spread = spreadCurve.getValue(model, time);
+		if(type == Type.ZERORATE_DISCOUNTFACTOR || type == Type.ZERORATE_ZERORATE) { reference = reference.mult(-time).exp(); }
+		if(type == Type.DISCOUNTFACTOR_ZERORATE || type == Type.ZERORATE_ZERORATE) { spread = spread.mult(-time).exp(); }
+		return reference.mult(spread);
+	}
+	@Override
+	public RandomVariable getDiscountFactor(final double time) { return getValue(time); }
+	@Override
+	public RandomVariable getDiscountFactor(final AnalyticModel model, final double time) { return getValue(model, time); }
+	public RandomVariable getZeroRate(final double maturity) {
+		return maturity == 0.0 ? getZeroRate(1E-14) : getValue(maturity).log().div(-maturity);
+	}
+	public Curve getReferenceCurve() { return referenceCurve; }
+	public Curve getSpreadCurve() { return spreadCurve; }
+	public String getType() { return type.toString(); }
+	@Override
+	public RandomVariable[] getParameter() {
+		final RandomVariable[] reference = parameters(referenceCurve), spread = parameters(spreadCurve);
+		final RandomVariable[] result = Arrays.copyOf(reference, reference.length+spread.length);
+		System.arraycopy(spread, 0, result, reference.length, spread.length);
+		return result;
+	}
+	@Override
+	public BondCurve getCloneForParameter(final RandomVariable[] parameter) throws CloneNotSupportedException {
+		final int referenceLength = parameters(referenceCurve).length, spreadLength = parameters(spreadCurve).length;
+		if(parameter.length != referenceLength+spreadLength) { throw new IllegalArgumentException("Wrong bond-curve parameter dimension."); }
+		return new BondCurve(getName(), getReferenceDate(), referenceLength == 0 ? referenceCurve : referenceCurve.getCloneForParameter(Arrays.copyOfRange(parameter, 0, referenceLength)),
+				spreadLength == 0 ? spreadCurve : spreadCurve.getCloneForParameter(Arrays.copyOfRange(parameter, referenceLength, parameter.length)), type);
+	}
+	@Override
+	public void setParameter(final RandomVariable[] parameter) { throw new UnsupportedOperationException("Use getCloneForParameter on immutable bond curves."); }
+	@Override
+	public CurveBuilder getCloneBuilder() { throw new UnsupportedOperationException("A derived bond curve has no interpolation-point builder; clone its component parameters."); }
+	private static RandomVariable[] parameters(final Curve curve) {
+		final RandomVariable[] parameters = curve.getParameter();
+		return parameters == null ? new RandomVariable[0] : parameters;
+	}
+}

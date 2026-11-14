@@ -11,8 +11,8 @@ import net.finmath.marketdata2.model.curves.Curve;
 import net.finmath.marketdata2.model.curves.DiscountCurveFromForwardCurve;
 import net.finmath.marketdata2.model.curves.DiscountCurveInterface;
 import net.finmath.marketdata2.model.curves.ForwardCurveInterface;
-import net.finmath.montecarlo.RandomVariableFromDoubleArray;
 import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.RegularSchedule;
 import net.finmath.time.Schedule;
 import net.finmath.time.TimeDiscretization;
@@ -117,7 +117,7 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	 * @return The swap annuity.
 	 */
 	public static RandomVariable getSwapAnnuity(final double evaluationTime, final Schedule schedule, final DiscountCurveInterface discountCurve, final AnalyticModel model) {
-		RandomVariable value = new RandomVariableFromDoubleArray(0.0);
+		RandomVariable value = new Scalar(0.0);
 		for(int periodIndex=0; periodIndex<schedule.getNumberOfPeriods(); periodIndex++) {
 			final double paymentDate		= schedule.getPayment(periodIndex);
 			if(paymentDate <= evaluationTime) {

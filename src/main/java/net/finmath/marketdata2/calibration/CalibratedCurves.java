@@ -30,6 +30,8 @@ import net.finmath.marketdata2.products.ForwardRateAgreement;
 import net.finmath.marketdata2.products.Swap;
 import net.finmath.marketdata2.products.SwapLeg;
 import net.finmath.optimizer.SolverException;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.RegularSchedule;
 import net.finmath.time.Schedule;
 import net.finmath.time.TimeDiscretizationFromArray;
@@ -112,12 +114,12 @@ public class CalibratedCurves {
 
 		private final	Schedule	swapTenorDefinitionReceiver;
 		private final String				forwardCurveReceiverName;
-		private final double				spreadReceiver;
+		private final RandomVariable				spreadReceiver;
 		private final String				discountCurveReceiverName;
 
 		private Schedule	swapTenorDefinitionPayer;
 		private String				forwardCurvePayerName;
-		private double				spreadPayer;
+		private RandomVariable				spreadPayer = new Scalar(0);
 		private String				discountCurvePayerName;
 
 		private final String				calibrationCurveName;
@@ -147,6 +149,21 @@ public class CalibratedCurves {
 				final String discountCurveReceiverName,
 				final Schedule swapTenorDefinitionPayer,
 				final String forwardCurvePayerName, final double spreadPayer,
+				final String discountCurvePayerName,
+				final String calibrationCurveName,
+				final double calibrationTime) {
+			this(symbol, type, swapTenorDefinitionReceiver, forwardCurveReceiverName, new Scalar(spreadReceiver), discountCurveReceiverName, swapTenorDefinitionPayer, forwardCurvePayerName, new Scalar(spreadPayer), discountCurvePayerName, calibrationCurveName, calibrationTime);
+		}
+
+		/** Creates a specification with selected RV quotes. */
+		public CalibrationSpec(
+				final String symbol,
+				final String type,
+				final Schedule swapTenorDefinitionReceiver,
+				final String forwardCurveReceiverName, final RandomVariable spreadReceiver,
+				final String discountCurveReceiverName,
+				final Schedule swapTenorDefinitionPayer,
+				final String forwardCurvePayerName, final RandomVariable spreadPayer,
 				final String discountCurvePayerName,
 				final String calibrationCurveName,
 				final double calibrationTime) {
@@ -190,6 +207,20 @@ public class CalibratedCurves {
 				final String discountCurvePayerName,
 				final String calibrationCurveName,
 				final double calibrationTime) {
+			this(type, swapTenorDefinitionReceiver, forwardCurveReceiverName, new Scalar(spreadReceiver), discountCurveReceiverName, swapTenorDefinitionPayer, forwardCurvePayerName, new Scalar(spreadPayer), discountCurvePayerName, calibrationCurveName, calibrationTime);
+		}
+
+		/** Creates a specification with selected RV quotes. */
+		public CalibrationSpec(
+				final String type,
+				final Schedule swapTenorDefinitionReceiver,
+				final String forwardCurveReceiverName, final RandomVariable spreadReceiver,
+				final String discountCurveReceiverName,
+				final Schedule swapTenorDefinitionPayer,
+				final String forwardCurvePayerName, final RandomVariable spreadPayer,
+				final String discountCurvePayerName,
+				final String calibrationCurveName,
+				final double calibrationTime) {
 			this(null, type, swapTenorDefinitionReceiver, forwardCurveReceiverName, spreadReceiver, discountCurveReceiverName, swapTenorDefinitionPayer, forwardCurvePayerName, spreadPayer, discountCurvePayerName, calibrationCurveName, calibrationTime);
 		}
 
@@ -215,6 +246,20 @@ public class CalibratedCurves {
 				final String discountCurveReceiverName,
 				final double[] swapTenorDefinitionPayer,
 				final String forwardCurvePayerName, final double spreadPayer,
+				final String discountCurvePayerName,
+				final String calibrationCurveName,
+				final double calibrationTime) {
+			this(type, swapTenorDefinitionReceiver, forwardCurveReceiverName, new Scalar(spreadReceiver), discountCurveReceiverName, swapTenorDefinitionPayer, forwardCurvePayerName, new Scalar(spreadPayer), discountCurvePayerName, calibrationCurveName, calibrationTime);
+		}
+
+		/** Creates a specification with selected RV quotes. */
+		public CalibrationSpec(
+				final String type,
+				final double[] swapTenorDefinitionReceiver,
+				final String forwardCurveReceiverName, final RandomVariable spreadReceiver,
+				final String discountCurveReceiverName,
+				final double[] swapTenorDefinitionPayer,
+				final String forwardCurvePayerName, final RandomVariable spreadPayer,
 				final String discountCurvePayerName,
 				final String calibrationCurveName,
 				final double calibrationTime) {
@@ -250,6 +295,17 @@ public class CalibratedCurves {
 				final String discountCurveReceiverName,
 				final String calibrationCurveName,
 				final double calibrationTime) {
+			this(type, swapTenorDefinitionReceiver, forwardCurveReceiverName, new Scalar(spreadReceiver), discountCurveReceiverName, calibrationCurveName, calibrationTime);
+		}
+
+		/** Creates a specification with selected RV quotes. */
+		public CalibrationSpec(
+				final String type,
+				final double[] swapTenorDefinitionReceiver,
+				final String forwardCurveReceiverName, final RandomVariable spreadReceiver,
+				final String discountCurveReceiverName,
+				final String calibrationCurveName,
+				final double calibrationTime) {
 			super();
 			this.type = type;
 			this.swapTenorDefinitionReceiver = new RegularSchedule(new TimeDiscretizationFromArray(swapTenorDefinitionReceiver[0] /* initial */, swapTenorDefinitionReceiver[1] /* numberOfTimeSteps */, swapTenorDefinitionReceiver[2] /* deltaT */, TimeDiscretizationFromArray.ShortPeriodLocation.SHORT_PERIOD_AT_START));
@@ -260,12 +316,31 @@ public class CalibratedCurves {
 			this.calibrationTime = calibrationTime;
 		}
 
+		/** @return Receiver quote retaining its selected input identity. */
+		public RandomVariable getReceiverQuote() { return spreadReceiver; }
+		/** @return Stable market instrument symbol, or null for an unnamed specification. */
+		public String getSymbol() { return symbol; }
+		/** @return Calibration product type, determining the quote convention. */
+		public String getType() { return type; }
+		/** @return Curve whose node is introduced by this specification. */
+		public String getCalibrationCurveName() { return calibrationCurveName; }
+		/** @return Calibration node time in years. */
+		public double getCalibrationTime() { return calibrationTime; }
+		/** @return Payer quote retaining its selected input identity. */
+		public RandomVariable getPayerQuote() { return spreadPayer; }
+
+		private CalibrationSpec withoutQuoteActivity() {
+			return new CalibrationSpec(symbol,type,swapTenorDefinitionReceiver,forwardCurveReceiverName,spreadReceiver.getValues(),
+					discountCurveReceiverName,swapTenorDefinitionPayer,forwardCurvePayerName,spreadPayer == null ? new Scalar(0) : spreadPayer.getValues(),
+					discountCurvePayerName,calibrationCurveName,calibrationTime);
+		}
+
 		public CalibrationSpec getCloneShifted(final double shift) {
 			if(discountCurvePayerName == null || type.toLowerCase().equals("swapleg")  || type.toLowerCase().equals("deposit")  || type.toLowerCase().equals("fra")) {
-				return new CalibrationSpec(symbol, type, swapTenorDefinitionReceiver, forwardCurveReceiverName, spreadReceiver+shift, discountCurveReceiverName, swapTenorDefinitionPayer, forwardCurvePayerName, spreadPayer, discountCurvePayerName, calibrationCurveName, calibrationTime);
+				return new CalibrationSpec(symbol, type, swapTenorDefinitionReceiver, forwardCurveReceiverName, spreadReceiver.add(shift), discountCurveReceiverName, swapTenorDefinitionPayer, forwardCurvePayerName, spreadPayer, discountCurvePayerName, calibrationCurveName, calibrationTime);
 			}
 			else {
-				return new CalibrationSpec(symbol, type, swapTenorDefinitionReceiver, forwardCurveReceiverName, spreadReceiver, discountCurveReceiverName, swapTenorDefinitionPayer, forwardCurvePayerName, spreadPayer+shift, discountCurvePayerName, calibrationCurveName, calibrationTime);
+				return new CalibrationSpec(symbol, type, swapTenorDefinitionReceiver, forwardCurveReceiverName, spreadReceiver, discountCurveReceiverName, swapTenorDefinitionPayer, forwardCurvePayerName, spreadPayer.add(shift), discountCurvePayerName, calibrationCurveName, calibrationTime);
 			}
 		}
 
@@ -488,7 +563,7 @@ public class CalibratedCurves {
 		}
 		else if(calibrationSpec.type.toLowerCase().equals("future")){
 			// like a fra but future price needs to be translated into rate
-			product = new ForwardRateAgreement(calibrationSpec.swapTenorDefinitionReceiver, 1.0-calibrationSpec.spreadReceiver/100.0, forwardCurveReceiverName, calibrationSpec.discountCurveReceiverName);
+			product = new ForwardRateAgreement(calibrationSpec.swapTenorDefinitionReceiver, calibrationSpec.spreadReceiver.div(-100).add(1), forwardCurveReceiverName, calibrationSpec.discountCurveReceiverName);
 		}
 		else if(calibrationSpec.type.toLowerCase().equals("swapleg")) {
 			// note that a swapLeg is always assumed to have a notional reset
@@ -525,6 +600,26 @@ public class CalibratedCurves {
 	 *
 	 * @return The calibrated model.
 	 */
+	/**
+	 * Returns current calibrated parameter objects in the declared calibration order.
+	 * Use fresh selected parameter leaves and getCalibrationProductForSpec to build
+	 * converged residual equations for CalibrationSensitivity; optimizer gradients
+	 * are not economic quote sensitivities.
+	 * @return An unmodifiable ordered set of current curve objects.
+	 */
+	public Set<ParameterObject> getCalibratedParameterObjects() {
+		final Set<ParameterObject> result = new LinkedHashSet<>();
+		for(final ParameterObject object : objectsToCalibrate) {
+			result.add(model.getCurve(((Curve)object).getName()));
+		}
+		return java.util.Collections.unmodifiableSet(result);
+	}
+
+	/** @return Immutable ordered list of calibration specifications and their quote identities. */
+	public List<CalibrationSpec> getCalibrationSpecifications() {
+		return java.util.Collections.unmodifiableList(new ArrayList<>(calibrationSpecs));
+	}
+
 	public AnalyticModel getModel() {
 		return model;
 	}
@@ -563,7 +658,7 @@ public class CalibratedCurves {
 		// Clone calibration specs, shifting the desired symbol
 		final List<CalibrationSpec> calibrationSpecsShifted = new ArrayList<>();
 		for(final CalibrationSpec calibrationSpec : calibrationSpecs) {
-			if(calibrationSpec.symbol.equals(symbol)) {
+			if(java.util.Objects.equals(calibrationSpec.symbol,symbol)) {
 				calibrationSpecsShifted.add(calibrationSpec.getCloneShifted(shift));
 			}
 			else {
@@ -588,8 +683,8 @@ public class CalibratedCurves {
 		// Clone calibration specs, shifting the desired symbol
 		final List<CalibrationSpec> calibrationSpecsShifted = new ArrayList<>();
 		for(final CalibrationSpec calibrationSpec : calibrationSpecs) {
-			if(shifts.containsKey(calibrationSpec)) {
-				calibrationSpecsShifted.add(calibrationSpec.getCloneShifted(shifts.get(calibrationSpec)));
+			if(shifts.containsKey(calibrationSpec.symbol)) {
+				calibrationSpecsShifted.add(calibrationSpec.getCloneShifted(shifts.get(calibrationSpec.symbol)));
 			}
 			else {
 				calibrationSpecsShifted.add(calibrationSpec);
@@ -619,8 +714,8 @@ public class CalibratedCurves {
 		final List<CalibrationSpec> calibrationSpecsShifted = new ArrayList<>();
 
 		for(final CalibrationSpec calibrationSpec : calibrationSpecs) {
-			final Matcher matcher = symbolRegExp.matcher(calibrationSpec.symbol);
-			if(matcher.matches()) {
+			final Matcher matcher = calibrationSpec.symbol==null ? null : symbolRegExp.matcher(calibrationSpec.symbol);
+			if(matcher!=null && matcher.matches()) {
 				calibrationSpecsShifted.add(calibrationSpec.getCloneShifted(shift));
 			}
 			else {
@@ -685,7 +780,13 @@ public class CalibratedCurves {
 	}
 
 	private int calibrate(final double accuracy) throws SolverException {
-		final Solver solver = new Solver(model, calibrationProducts, evaluationTime, accuracy);
+		// The optimizer sees quote values, not economic quote leaves. Quote risk must
+		// be obtained from fresh converged residuals through CalibrationSensitivity.
+		final Vector<AnalyticProduct> optimizationProducts = new Vector<>();
+		for(final CalibrationSpec specification : calibrationSpecs) {
+			optimizationProducts.add(getCalibrationProductForSpec(specification.withoutQuoteActivity()));
+		}
+		final Solver solver = new Solver(model, optimizationProducts, evaluationTime, accuracy);
 		model = solver.getCalibratedModel(objectsToCalibrate);
 
 		lastAccuracy = solver.getAccuracy();

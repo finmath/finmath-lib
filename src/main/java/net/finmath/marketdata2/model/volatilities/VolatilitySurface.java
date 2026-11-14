@@ -8,7 +8,9 @@ package net.finmath.marketdata2.model.volatilities;
 
 import java.time.LocalDate;
 
-import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
+
+import net.finmath.marketdata2.model.AnalyticModel;
 
 /**
  * Interface for classes representing a volatility surface,
@@ -54,7 +56,7 @@ public interface VolatilitySurface {
 	 * @param quotingConvention The quoting convention to be used for the return value.
 	 * @return The price or implied volatility depending on the quoting convention.
 	 */
-	double getValue(double maturity, double strike, QuotingConvention quotingConvention);
+	RandomVariable getValue(double maturity, double strike, QuotingConvention quotingConvention);
 
 	/**
 	 * Returns the price or implied volatility for the corresponding maturity and strike.
@@ -65,7 +67,25 @@ public interface VolatilitySurface {
 	 * @param quotingConvention The quoting convention to be used for the return value.
 	 * @return The price or implied volatility depending on the quoting convention.
 	 */
-	double getValue(AnalyticModel model, double maturity, double strike, QuotingConvention quotingConvention);
+	RandomVariable getValue(AnalyticModel model, double maturity, double strike, QuotingConvention quotingConvention);
+
+	/**
+	 * Evaluate with a selected strike input. Implementations supporting active or
+	 * scenario-valued strikes override this method. The compatibility default only
+	 * extracts a passive deterministic strike and explicitly rejects unsupported
+	 * dependencies instead of silently dropping them.
+	 * @param model Model context.
+	 * @param maturity Passive maturity.
+	 * @param strike Strike input.
+	 * @param quotingConvention Output convention.
+	 * @return Surface observation with supported strike dependencies.
+	 */
+	default RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention quotingConvention) {
+		if(strike instanceof net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiable || !strike.isDeterministic()) {
+			throw new UnsupportedOperationException("This surface does not implement active/scenario strike evaluation.");
+		}
+		return getValue(model, maturity, strike.doubleValue(), quotingConvention);
+	}
 
 	/**
 	 * Return the default quoting convention of this surface.

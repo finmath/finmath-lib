@@ -10,6 +10,8 @@ import java.time.LocalDate;
 
 import net.finmath.marketdata2.model.AnalyticModel;
 import net.finmath.stochastic.RandomVariable;
+import net.finmath.time.FloatingpointDate;
+import net.finmath.time.daycount.DayCountConvention;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendar;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingWeekends;
 
@@ -34,8 +36,38 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 	private static final long serialVersionUID = -4126228588123963885L;
 	private final String referenceDiscountCurveForForwardsName; // The (pseudo-)discount curve that the forwards are calculated from. Note that this is in general different from the discount curve associated with the forwards
 
+	private final DayCountConvention daycountConvention;
 	private final double daycountScaling;
 	private final double periodOffset;
+
+	/**
+	 * Creates a forward curve using the specified calendar daycount convention.
+	 * The daycount is evaluated between fixingTime and fixingTime + paymentOffset,
+	 * matching the primitive API; periodOffset shifts the discount-factor dates.
+	 * @param name Forward-curve name.
+	 * @param referenceDiscountCurveName Projection discount-curve name.
+	 * @param discountCurveName Associated collateral discount-curve name.
+	 * @param referenceDate Date represented by time zero.
+	 * @param paymentOffsetCode Calendar tenor, or null for explicit payment offsets.
+	 * @param paymentOffsetBusinessdayCalendar Calendar for tenor adjustment.
+	 * @param paymentOffsetDateRollConvention Payment date roll convention.
+	 * @param daycountConvention Accrual daycount, or null for unscaled ACT/365 time.
+	 * @param periodOffset Offset from fixing to projection period start in ACT/365.
+	 */
+	public ForwardCurveFromDiscountCurve(final String name, final String referenceDiscountCurveName,
+			final String discountCurveName, final LocalDate referenceDate, final String paymentOffsetCode,
+			final BusinessdayCalendar paymentOffsetBusinessdayCalendar,
+			final BusinessdayCalendar.DateRollConvention paymentOffsetDateRollConvention,
+			final DayCountConvention daycountConvention, final double periodOffset) {
+		super(name, referenceDate, paymentOffsetCode, paymentOffsetBusinessdayCalendar, paymentOffsetDateRollConvention, discountCurveName);
+		if(daycountConvention != null && referenceDate == null) {
+			throw new IllegalArgumentException("Calendar daycount requires a reference date.");
+		}
+		referenceDiscountCurveForForwardsName = referenceDiscountCurveName;
+		this.daycountConvention = daycountConvention;
+		daycountScaling = 1.0;
+		this.periodOffset = periodOffset;
+	}
 
 	/**
 	 * Create a forward curve using a given referenceDiscountCurveForForwards.
@@ -54,6 +86,7 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 		super(name, referenceDate, paymentOffsetCode, paymentOffsetBusinessdayCalendar, paymentOffsetDateRollConvention, discountCurveName);
 
 		referenceDiscountCurveForForwardsName = referenceDiscountCurveName;
+		daycountConvention = null;
 		this.daycountScaling = daycountScaling;
 		this.periodOffset = periodOffset;
 	}
@@ -145,7 +178,10 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 			throw new IllegalArgumentException(this.getName() + ": Requesting forward with paymentOffset " + paymentOffset + " not allowed.");
 		}
 
-		final double daycount = paymentOffset * daycountScaling;
+		final double daycount = (daycountConvention == null ? paymentOffset : daycountConvention.getDaycountFraction(
+				FloatingpointDate.getDateFromFloatingPointDate(getReferenceDate(), fixingTime),
+				FloatingpointDate.getDateFromFloatingPointDate(getReferenceDate(), fixingTime+paymentOffset))) * daycountScaling;
+		if(!Double.isFinite(daycount) || daycount <= 0) { throw new IllegalArgumentException("Positive finite accrual daycount required."); }
 		return referenceDiscountCurveForForwards.getDiscountFactor(model, fixingTime+periodOffset).div(referenceDiscountCurveForForwards.getDiscountFactor(model, fixingTime+paymentOffset+periodOffset)).sub(1.0).div(daycount);
 	}
 

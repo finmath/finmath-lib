@@ -9,6 +9,7 @@ import net.finmath.marketdata2.model.AnalyticModel;
 import net.finmath.marketdata2.model.curves.DiscountCurveInterface;
 import net.finmath.marketdata2.model.curves.ForwardCurveInterface;
 import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * Implements the valuation of a forward using curves (discount curve, forward curve).
@@ -26,7 +27,7 @@ public class Forward extends AbstractAnalyticProduct implements AnalyticProduct 
 	private final double						maturity;
 	private final double						paymentOffset;
 	private final String						forwardCurveName;
-	private final double						spread;
+	private final RandomVariable						spread;
 	private final String						discountCurveName;
 
 	/**
@@ -39,6 +40,11 @@ public class Forward extends AbstractAnalyticProduct implements AnalyticProduct 
 	 * @param discountCurveName Name of the discount curve for the forward.
 	 */
 	public Forward(final double maturity, final double paymentOffset, final String forwardCurveName, final double spread, final String discountCurveName) {
+		this(maturity, paymentOffset, forwardCurveName, new Scalar(spread), discountCurveName);
+	}
+
+	/** Creates the product with a selected RV contractual input. */
+	public Forward(final double maturity, final double paymentOffset, final String forwardCurveName, final RandomVariable spread, final String discountCurveName) {
 		super();
 		this.maturity = maturity;
 		this.paymentOffset = paymentOffset;
@@ -66,12 +72,12 @@ public class Forward extends AbstractAnalyticProduct implements AnalyticProduct 
 			}
 		}
 
-		RandomVariable forward = model.getRandomVariableForConstant(spread);
+		RandomVariable forward = spread;
 		if(forwardCurve != null) {
 			forward = forward.add(forwardCurve.getForward(model, maturity));
 		}
 		else if(discountCurveForForward != null) {
-			forward = forward.add(discountCurveForForward.getDiscountFactor(maturity).div(discountCurveForForward.getDiscountFactor(maturity+paymentOffset)).sub(1.0).div(paymentOffset));
+			forward = forward.add(discountCurveForForward.getDiscountFactor(model, maturity).div(discountCurveForForward.getDiscountFactor(model, maturity+paymentOffset)).sub(1.0).div(paymentOffset));
 		}
 
 		final RandomVariable discountFactor	= maturity+paymentOffset > evaluationTime ? discountCurve.getDiscountFactor(model, maturity+paymentOffset) : model.getRandomVariableForConstant(0.0);

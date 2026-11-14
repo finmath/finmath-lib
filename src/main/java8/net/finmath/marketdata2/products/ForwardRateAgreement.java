@@ -3,8 +3,8 @@ package net.finmath.marketdata2.products;
 import net.finmath.marketdata2.model.AnalyticModel;
 import net.finmath.marketdata2.model.curves.DiscountCurveInterface;
 import net.finmath.marketdata2.model.curves.ForwardCurveInterface;
-import net.finmath.montecarlo.RandomVariableFromDoubleArray;
 import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.Schedule;
 
 /**
@@ -26,7 +26,7 @@ public class ForwardRateAgreement extends AbstractAnalyticProduct implements Ana
 
 	private final Schedule					schedule;
 	private final String						forwardCurveName;
-	private final double						spread;
+	private final RandomVariable						spread;
 	private final String						discountCurveName;
 	private final boolean						isPayer;
 
@@ -40,6 +40,11 @@ public class ForwardRateAgreement extends AbstractAnalyticProduct implements Ana
 	 * @param isPayer If true, the fra pays fix, i.e., the payoff is forward - spread. Otherwise it is spread - forward.
 	 */
 	public ForwardRateAgreement(final Schedule schedule,  final double spread, final String forwardCurveName, final String discountCurveName, final boolean isPayer) {
+		this(schedule, new Scalar(spread), forwardCurveName, discountCurveName, isPayer);
+	}
+
+	/** Creates the product with a selected RV contractual input. */
+	public ForwardRateAgreement(final Schedule schedule,  final RandomVariable spread, final String forwardCurveName, final String discountCurveName, final boolean isPayer) {
 		super();
 		this.schedule = schedule;
 		this.forwardCurveName = forwardCurveName;
@@ -62,6 +67,11 @@ public class ForwardRateAgreement extends AbstractAnalyticProduct implements Ana
 	 * @param discountCurveName Name of the discount curve (possibly multi curve setting).
 	 */
 	public ForwardRateAgreement(final Schedule schedule,  final double spread, final String forwardCurveName, final String discountCurveName) {
+		this(schedule, new Scalar(spread), forwardCurveName, discountCurveName);
+	}
+
+	/** Creates the product with a selected RV contractual input. */
+	public ForwardRateAgreement(final Schedule schedule,  final RandomVariable spread, final String forwardCurveName, final String discountCurveName) {
 		this(schedule, spread, forwardCurveName, discountCurveName, true /* isPayer */);
 	}
 
@@ -85,14 +95,14 @@ public class ForwardRateAgreement extends AbstractAnalyticProduct implements Ana
 		final double paymentDate = schedule.getPayment(0);
 		final double periodLength = schedule.getPeriodLength(0);
 
-		RandomVariable forward = new RandomVariableFromDoubleArray(0.0);
+		RandomVariable forward = new Scalar(0.0);
 		if(forwardCurve != null) {
 			forward = forwardCurve.getForward(model, fixingDate, paymentDate-fixingDate);
 		}
 
 		// Valuation of the market FRA for payer and receiver direction, neglecting convexity adjustment
 		final double notional = isPayer ? 1.0 : -1.0;
-		final RandomVariable discountFactorFixingDate = fixingDate > evaluationTime ? discountCurve.getDiscountFactor(model, fixingDate) : new RandomVariableFromDoubleArray(0.0);
+		final RandomVariable discountFactorFixingDate = fixingDate > evaluationTime ? discountCurve.getDiscountFactor(model, fixingDate) : new Scalar(0.0);
 		return forward.sub(spread).div(forward.mult(periodLength).add(1.0)).mult(discountFactorFixingDate).mult(periodLength*notional);
 	}
 

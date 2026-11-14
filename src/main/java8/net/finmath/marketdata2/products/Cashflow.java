@@ -8,6 +8,7 @@ package net.finmath.marketdata2.products;
 import net.finmath.marketdata2.model.AnalyticModel;
 import net.finmath.marketdata2.model.curves.DiscountCurveInterface;
 import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * Implements the valuation of a single cashflow by a discount curve.
@@ -19,7 +20,7 @@ import net.finmath.stochastic.RandomVariable;
  */
 public class Cashflow extends AbstractAnalyticProduct implements AnalyticProduct {
 
-	private final double	flowAmount;
+	private final RandomVariable	flowAmount;
 	private final double	flowDate;
 	private final boolean	isPayer;
 	private final String	discountCurveName;
@@ -34,6 +35,11 @@ public class Cashflow extends AbstractAnalyticProduct implements AnalyticProduct
 	 * @param discountCurveName Name of the discount curve for the cashflow.
 	 */
 	public Cashflow(final String currency, final double flowAmount, final double flowDate, final boolean isPayer, final String discountCurveName) {
+		this(currency, new Scalar(flowAmount), flowDate, isPayer, discountCurveName);
+	}
+
+	/** Creates the product with a selected RV contractual input. */
+	public Cashflow(final String currency, final RandomVariable flowAmount, final double flowDate, final boolean isPayer, final String discountCurveName) {
 		super();
 		this.flowAmount = flowAmount;
 		this.flowDate = flowDate;
@@ -54,7 +60,7 @@ public class Cashflow extends AbstractAnalyticProduct implements AnalyticProduct
 		}
 
 		final RandomVariable discountFactor = flowDate > evaluationTime ? discountCurve.getDiscountFactor(model, flowDate) : model.getRandomVariableForConstant(0.0);
-		final RandomVariable value = discountFactor.mult(flowAmount * (isPayer ? -1.0 : 1.0));
+		final RandomVariable value = discountFactor.mult(flowAmount.mult(isPayer ? -1.0 : 1.0));
 
 		return value.div(discountCurve.getDiscountFactor(model, evaluationTime));
 	}

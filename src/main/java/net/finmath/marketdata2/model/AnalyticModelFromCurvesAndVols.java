@@ -6,6 +6,7 @@
 package net.finmath.marketdata2.model;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -37,6 +38,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	 *
 	 */
 	private static final long serialVersionUID = -1551367852009541732L;
+	private final LocalDate referenceDate;
 	private final RandomVariableFactory			randomVariableFactory;
 	private final Map<String, Curve>			curvesMap					= new HashMap<>();
 	private final Map<String, VolatilitySurface>	volatilitySurfaceMap	= new HashMap<>();
@@ -45,7 +47,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	 * Create an empty analytic model.
 	 */
 	public AnalyticModelFromCurvesAndVols() {
-		randomVariableFactory = new RandomVariableFromArrayFactory();
+		this(new RandomVariableFromArrayFactory(), (LocalDate)null);
 	}
 
 	/**
@@ -54,7 +56,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	 * @param randomVariableFactory given AbstractRandomVariableFactory for construction of result types.
 	 */
 	public AnalyticModelFromCurvesAndVols(final RandomVariableFactory randomVariableFactory) {
-		this.randomVariableFactory = randomVariableFactory;
+		this(randomVariableFactory, (LocalDate)null);
 	}
 
 	/**
@@ -65,6 +67,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	public AnalyticModelFromCurvesAndVols(final Curve[] curves) {
 		this();
 		for (final Curve curve : curves) {
+			validateDate(curve.getReferenceDate());
 			curvesMap.put(curve.getName(), curve);
 		}
 	}
@@ -78,6 +81,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	public AnalyticModelFromCurvesAndVols(final RandomVariableFactory randomVariableFactory, final Curve[] curves) {
 		this(randomVariableFactory);
 		for (final Curve curve : curves) {
+			validateDate(curve.getReferenceDate());
 			curvesMap.put(curve.getName(), curve);
 		}
 	}
@@ -90,8 +94,40 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	public AnalyticModelFromCurvesAndVols(final Collection<Curve> curves) {
 		this();
 		for(final Curve curve : curves) {
+			validateDate(curve.getReferenceDate());
 			curvesMap.put(curve.getName(), curve);
 		}
+	}
+
+	/** @param referenceDate Common reference date. */
+	public AnalyticModelFromCurvesAndVols(final LocalDate referenceDate) {
+		this(new RandomVariableFromArrayFactory(), referenceDate);
+	}
+	/** @param factory Numerical backend. @param referenceDate Common reference date. */
+	public AnalyticModelFromCurvesAndVols(final RandomVariableFactory factory, final LocalDate referenceDate) {
+		this.randomVariableFactory = java.util.Objects.requireNonNull(factory, "factory");
+		this.referenceDate = referenceDate;
+	}
+	/** @param referenceDate Common reference date. @param curves Curves to register. */
+	public AnalyticModelFromCurvesAndVols(final LocalDate referenceDate, final Curve[] curves) {
+		this(referenceDate);
+		for(final Curve curve : curves) { validateDate(curve.getReferenceDate()); curvesMap.put(curve.getName(),curve); }
+	}
+	/** @param referenceDate Common reference date. @param curves Curves to register. */
+	public AnalyticModelFromCurvesAndVols(final LocalDate referenceDate, final Collection<Curve> curves) {
+		this(referenceDate,curves.toArray(new Curve[0]));
+	}
+	/** @param referenceDate Common reference date. @param curves Named curves. @param surfaces Named surfaces. */
+	public AnalyticModelFromCurvesAndVols(final LocalDate referenceDate, final Map<String, Curve> curves, final Map<String, VolatilitySurface> surfaces) {
+		this(referenceDate);
+		for(final Curve curve : curves.values()) { validateDate(curve.getReferenceDate()); }
+		for(final VolatilitySurface surface : surfaces.values()) { validateDate(surface.getReferenceDate()); }
+		curvesMap.putAll(curves); volatilitySurfaceMap.putAll(surfaces);
+	}
+	@Override
+	public LocalDate getReferenceDate() { return referenceDate; }
+	private void validateDate(final LocalDate date) {
+		if(referenceDate != null && date != null && !referenceDate.equals(date)) { throw new IllegalArgumentException("Market data reference date differs from model reference date."); }
 	}
 
 	@Override
@@ -114,12 +150,14 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	@Override
 	public AnalyticModel addCurve(final String name, final Curve curve) {
 		final AnalyticModelFromCurvesAndVols newModel = clone();
+		validateDate(curve.getReferenceDate());
 		newModel.curvesMap.put(name, curve);
 		return newModel;
 	}
 
 	public AnalyticModel addCurve(final Curve curve) {
 		final AnalyticModelFromCurvesAndVols newModel = clone();
+		validateDate(curve.getReferenceDate());
 		newModel.curvesMap.put(curve.getName(), curve);
 		return newModel;
 	}
@@ -128,6 +166,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	public AnalyticModel addCurves(final Curve... curves) {
 		final AnalyticModelFromCurvesAndVols newModel = clone();
 		for(final Curve curve : curves) {
+			validateDate(curve.getReferenceDate());
 			newModel.curvesMap.put(curve.getName(), curve);
 		}
 		return newModel;
@@ -137,6 +176,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	public AnalyticModel addCurves(final Set<Curve> curves) {
 		final AnalyticModelFromCurvesAndVols newModel = clone();
 		for(final Curve curve : curves) {
+			validateDate(curve.getReferenceDate());
 			newModel.curvesMap.put(curve.getName(), curve);
 		}
 		return newModel;
@@ -149,6 +189,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	@Deprecated
 	public void setCurve(final Curve curve)
 	{
+		validateDate(curve.getReferenceDate());
 		curvesMap.put(curve.getName(), curve);
 	}
 
@@ -200,6 +241,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	public AnalyticModel addVolatilitySurface(final VolatilitySurface volatilitySurface)
 	{
 		final AnalyticModelFromCurvesAndVols newModel = clone();
+		validateDate(volatilitySurface.getReferenceDate());
 		newModel.volatilitySurfaceMap.put(volatilitySurface.getName(), volatilitySurface);
 		return newModel;
 	}
@@ -209,6 +251,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	{
 		final AnalyticModelFromCurvesAndVols newModel = clone();
 		for(final VolatilitySurface volatilitySurface : volatilitySurfaces) {
+			validateDate(volatilitySurface.getReferenceDate());
 			newModel.volatilitySurfaceMap.put(volatilitySurface.getName(), volatilitySurface);
 		}
 		return newModel;
@@ -218,6 +261,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	public AnalyticModel addVolatilitySurfaces(final Set<VolatilitySurface> volatilitySurfaces) {
 		final AnalyticModelFromCurvesAndVols newModel = clone();
 		for(final VolatilitySurface volatilitySurface : volatilitySurfaces) {
+			validateDate(volatilitySurface.getReferenceDate());
 			newModel.volatilitySurfaceMap.put(volatilitySurface.getName(), volatilitySurface);
 		}
 		return newModel;
@@ -225,6 +269,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 
 	private void setVolatilitySurface(final VolatilitySurface volatilitySurface)
 	{
+		validateDate(volatilitySurface.getReferenceDate());
 		volatilitySurfaceMap.put(volatilitySurface.getName(), volatilitySurface);
 	}
 
@@ -241,7 +286,7 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 	@Override
 	public AnalyticModelFromCurvesAndVols clone()
 	{
-		final AnalyticModelFromCurvesAndVols newModel = new AnalyticModelFromCurvesAndVols();
+		final AnalyticModelFromCurvesAndVols newModel = new AnalyticModelFromCurvesAndVols(randomVariableFactory, referenceDate);
 		newModel.curvesMap.putAll(curvesMap);
 		newModel.volatilitySurfaceMap.putAll(volatilitySurfaceMap);
 		return newModel;
@@ -256,7 +301,15 @@ public class AnalyticModelFromCurvesAndVols implements AnalyticModel, Serializab
 		// Add modified clones of curves to model clone
 		if(curveParameterPairs != null) {
 			for(final Entry<ParameterObject, RandomVariable[]> curveParameterPair : curveParameterPairs.entrySet()) {
-				final ParameterObject newCurve = curveParameterPair.getKey().getCloneForParameter(curveParameterPair.getValue());
+				final ParameterObject original = curveParameterPair.getKey();
+				final ParameterObject newCurve = original.getCloneForParameter(curveParameterPair.getValue());
+				// A registered alias refers to the same economic object and must receive the same new graph.
+				for(final Entry<String, Curve> entry : modelClone.curvesMap.entrySet()) {
+					if(entry.getValue() == original) { entry.setValue((Curve)newCurve); }
+				}
+				for(final Entry<String, VolatilitySurface> entry : modelClone.volatilitySurfaceMap.entrySet()) {
+					if(entry.getValue() == original) { entry.setValue((VolatilitySurface)newCurve); }
+				}
 				modelClone.set(newCurve);
 			}
 		}
