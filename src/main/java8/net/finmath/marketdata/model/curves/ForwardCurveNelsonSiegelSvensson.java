@@ -5,10 +5,13 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 import net.finmath.time.FloatingpointDate;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendar;
 import net.finmath.time.daycount.DayCountConvention;
@@ -50,7 +53,7 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 	 * @param timeScaling A scaling factor applied to t when converting from global double time to the parametric function argument t.
 	 * @param periodOffset An offset in ACT/365 applied to the fixing to construct the period start (the negative of the fixingOffset of the period).
 	 */
-	public ForwardCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final DayCountConvention daycountConvention, final double[] parameter, final double timeScaling, final double periodOffset) {
+	public ForwardCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final DayCountConvention daycountConvention, final RandomVariable[] parameter, final double timeScaling, final double periodOffset) {
 		super(name, referenceDate);
 		this.paymentOffsetCode = paymentOffsetCode;
 		this.paymentBusinessdayCalendar = paymentBusinessdayCalendar;
@@ -71,17 +74,17 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 	 * @param parameter The Nelson-Siegel-Svensson parameters in the order \( ( \beta_0, \beta_1, \beta_2, \beta_3, \tau_0, \tau_1 ) \).
 	 * @param timeScaling A scaling factor applied to t when converting from global double time to the parametric function argument t.
 	 */
-	public ForwardCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final DayCountConvention daycountConvention, final double[] parameter, final double timeScaling) {
+	public ForwardCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final DayCountConvention daycountConvention, final RandomVariable[] parameter, final double timeScaling) {
 		this(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, daycountConvention, parameter, timeScaling, 0.0);
 	}
 
 	@Override
-	public double getForward(final AnalyticModel model, final double fixingTime) {
-		return getForward(model, fixingTime, getPaymentOffset(fixingTime+periodOffset));
+	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime) {
+		return getForwardAsRandomVariable(model, fixingTime, getPaymentOffset(fixingTime+periodOffset));
 	}
 
 	@Override
-	public double getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset) {
+	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime, final double paymentOffset) {
 		double daycountFraction = (paymentOffset*discountCurve.getTimeScaling());
 		if(daycountConvention != null) {
 			final LocalDate fixingDate		= getDateFromModelTime(fixingTime+periodOffset);
@@ -89,7 +92,7 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 			daycountFraction = Math.max(daycountConvention.getDaycountFraction(fixingDate, paymentDate), 1.0/365.0);
 		}
 
-		return (discountCurve.getDiscountFactor(model, fixingTime+periodOffset) / discountCurve.getDiscountFactor(model, fixingTime+periodOffset + paymentOffset) - 1.0) / daycountFraction;
+		return discountCurve.getDiscountFactorAsRandomVariable(model, fixingTime+periodOffset).div(discountCurve.getDiscountFactorAsRandomVariable(model, fixingTime+periodOffset + paymentOffset)).sub(1).div(daycountFraction);
 	}
 
 	@Override
@@ -106,9 +109,12 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 			}
 
 			@Override
-			public CurveBuilder addPoint(final double time, final double value, final boolean isParameter) {
+			public CurveBuilder addPoint(final double time, final RandomVariable value, final boolean isParameter) {
 				throw new UnsupportedOperationException("NSS curve does not support adding points.");
 			}
+
+			/** Legacy passive scalar adapter to the RV implementation. */
+			public CurveBuilder addPoint(final double time, final double value, final boolean isParameter) { return addPoint(time, ScalarAdapter.toRandomVariable(value), isParameter); }
 		};
 	}
 
@@ -118,18 +124,18 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 	}
 
 	@Override
-	public ForwardCurveNelsonSiegelSvensson getCloneForParameter(final double[] value) throws CloneNotSupportedException {
+	public ForwardCurveNelsonSiegelSvensson getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException {
 		return new ForwardCurveNelsonSiegelSvensson(getName(), getReferenceDate(), paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, daycountConvention, value, discountCurve.getTimeScaling(), periodOffset);
 	}
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
-		return getForward(model, time, getPaymentOffset(time));
+	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
+		return getForwardAsRandomVariable(model, time, getPaymentOffset(time));
 	}
 
 	@Override
-	public double[] getParameter() {
-		return discountCurve.getParameter();
+	public RandomVariable[] getParameterAsRandomVariable() {
+		return discountCurve.getParameterAsRandomVariable();
 	}
 
 	/**
@@ -139,19 +145,19 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 	 * @param fixingTimes The given fixing times.
 	 * @return The forward rates.
 	 */
-	public double[] getForwards(final AnalyticModel model, final double[] fixingTimes)
+	public RandomVariable[] getForwardsAsRandomVariable(final AnalyticModel model, final double[] fixingTimes)
 	{
-		final double[] values = new double[fixingTimes.length];
+		final RandomVariable[] values = new RandomVariable[fixingTimes.length];
 
 		for(int i=0; i<fixingTimes.length; i++) {
-			values[i] = getForward(model, fixingTimes[i]);
+			values[i] = getForwardAsRandomVariable(model, fixingTimes[i]);
 		}
 
 		return values;
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
+	public void setParameter(final RandomVariable[] parameter) {
 		discountCurve.setParameter(parameter);
 	}
 
@@ -170,4 +176,31 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 	private LocalDate getDateFromModelTime(final double fixingTime) {
 		return getReferenceDate().plusDays((int)Math.round(fixingTime*365.0));
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public ForwardCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final DayCountConvention daycountConvention, final double[] parameter, final double timeScaling, final double periodOffset) { this(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, daycountConvention, ScalarAdapter.toRandomVariableArray(parameter), timeScaling, periodOffset); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public ForwardCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final DayCountConvention daycountConvention, final double[] parameter, final double timeScaling) { this(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, daycountConvention, ScalarAdapter.toRandomVariableArray(parameter), timeScaling); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getForward(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime, paymentOffset)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public ForwardCurveNelsonSiegelSvensson getCloneForParameter(final double[] value) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double[] getForwards(final AnalyticModel model, final double[] fixingTimes) { return ScalarAdapter.toDoubleArray(getForwardsAsRandomVariable(model, fixingTimes)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
 }

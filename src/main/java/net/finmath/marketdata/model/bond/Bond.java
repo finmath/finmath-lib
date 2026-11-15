@@ -1,9 +1,6 @@
-/*
- * (c) Copyright finmath.net, Germany. Contact: info@finmath.net.
- *
- * Created on 01.06.2018
- */
 package net.finmath.marketdata.model.bond;
+
+import net.finmath.marketdata.internal.ScalarAdapter;
 
 import java.time.LocalDate;
 
@@ -13,359 +10,245 @@ import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.DiscountCurveInterpolation;
 import net.finmath.marketdata.model.curves.ForwardCurve;
 import net.finmath.marketdata.products.AbstractAnalyticProduct;
-import net.finmath.marketdata.products.AnalyticProduct;
-import net.finmath.optimizer.GoldenSectionSearch;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.FloatingpointDate;
 import net.finmath.time.Period;
 import net.finmath.time.Schedule;
-import net.finmath.time.daycount.DayCountConvention;
 
 /**
- * Implements the valuation of a bond (zero-coupon, fixed coupon or floating coupon)
- * with unit notional of 1 using curves:
- * <ul>
- * 	<li>a forward curve, if the bond has floating rate coupons</li>
- * 	<li>a discount curve as a base curve for discounting</li>
- * 	<li>a survival probability curve for additional credit risk related discount factor</li>
- * 	<li>a basis factor curve for additional bond related discount factor</li>
- * </ul>
+ * Fixed/floating coupon bond with optional survival, basis and recovery inputs.
+ * Primitive constructor arguments are passive contractual data; RV arguments retain
+ * selected dependencies. Recovery at zero retains its local derivative, rather than
+ * branching on its numerical value. Payments at or before evaluation are excluded.
+ * As in the primitive API, forward values are normalized by the discount curve only.
  *
- * Support for day counting is provided via the class implementing
- * <code>Schedule</code>.
- *
- * The effective bond curve is a combination of the discount curve (risk free curve), the basis factor curve
- * (which could be considers as an additional industry specific factor) and the issuer specific
- * survival probalbilty. The effective discount factor is the product of the three:
- * discountFactor * survivalProbabilityFactor * basisFactorFactor
- *
- * You may set the arguments for the survival probability curve and the basis factor curve to null.
- *
- * @author Moritz Scherrmann
- * @author Chrisitan Fries
- * @version 1.1
+ * Yield and spread inversions are deterministic explicit implicit-derivative
+ * boundaries: the root is solved without recording iterations, then its first-order
+ * dependence on price, coupons and reference-curve values is attached analytically.
  */
-public class Bond extends AbstractAnalyticProduct implements AnalyticProduct {
-
-	private final Schedule	schedule;
+public class Bond extends AbstractAnalyticProduct {
+	private final Schedule schedule;
 	private final String discountCurveName;
-	private final String forwardCurveName; //Set null if fixed- or zero-coupon bond
+	private final String forwardCurveName;
 	private final String survivalProbabilityCurveName;
 	private final String basisFactorCurveName;
-	private final double fixedCoupon; //Set equal zero if floating rate note
-	private final double floatingSpread;
-	private final double recoveryRate;
+	private final RandomVariable fixedCoupon;
+	private final RandomVariable floatingSpread;
+	private final RandomVariable recoveryRate;
 
-
-	/**
-	 * Creates a bond.
-	 *
-	 * @param schedule ScheduleFromPeriods of the bond.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param forwardCurveName Name of the forward curve, leave empty if this is a fix coupon bond or a zero-coupon bond.
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param basisFactorCurveName Name of the basis factor curve.
-	 * @param fixedCoupon The fixed coupon of the bond expressed as absolute value.
-	 * @param floatingSpread The floating spread of the bond expressed as absolute value.
-	 * @param recoveryRate The recovery rate of the bond.
-	 */
-	public Bond(final Schedule                    schedule,
-			final String             discountCurveName,
-			final String              forwardCurveName,
-			final String  survivalProbabilityCurveName,
-			final String          basisFactorCurveName,
-			final double                   fixedCoupon,
-			final double                floatingSpread,
-			final double                  recoveryRate) {
-		super();
+	/** Creates a bond with selected active coupons, floating spread or recovery. */
+	public Bond(final Schedule schedule, final String discountCurveName, final String forwardCurveName, final String survivalProbabilityCurveName,
+			final String basisFactorCurveName, final RandomVariable fixedCoupon, final RandomVariable floatingSpread, final RandomVariable recoveryRate) {
+		if(schedule.getNumberOfPeriods() == 0) { throw new IllegalArgumentException("A bond requires at least one period."); }
 		this.schedule = schedule;
 		this.discountCurveName = discountCurveName;
 		this.forwardCurveName = forwardCurveName;
 		this.survivalProbabilityCurveName = survivalProbabilityCurveName;
-		this.basisFactorCurveName=basisFactorCurveName;
-		this.fixedCoupon=fixedCoupon;
-		this.floatingSpread=floatingSpread;
-		this.recoveryRate=recoveryRate;
+		this.basisFactorCurveName = basisFactorCurveName;
+		this.fixedCoupon = fixedCoupon;
+		this.floatingSpread = floatingSpread;
+		this.recoveryRate = recoveryRate;
 	}
-
-	/**
-	 * Creates a fixed coupon bond with recovery rate.
-	 *
-	 * @param schedule ScheduleFromPeriods of the bond.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param basisFactorCurveName Name of the basis factor curve.
-	 * @param fixedCoupon The fixed coupon of the bond expressed as absolute value.
-	 * @param recoveryRate The recovery rate of the bond.
-	 */
-	public Bond(final Schedule schedule, final String discountCurveName, final String survivalProbabilityCurveName ,final String basisFactorCurveName, final double fixedCoupon, final double recoveryRate) {
-		this(schedule, discountCurveName, null,survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon,0, recoveryRate);
+	/** Creates a bond with passive contractual amounts. */
+	public Bond(final Schedule schedule, final String discountCurveName, final String forwardCurveName, final String survivalProbabilityCurveName,
+			final String basisFactorCurveName, final double fixedCoupon, final double floatingSpread, final double recoveryRate) {
+		this(schedule, discountCurveName, forwardCurveName, survivalProbabilityCurveName, basisFactorCurveName, new Scalar(fixedCoupon), new Scalar(floatingSpread), new Scalar(recoveryRate));
 	}
-
-	/**
-	 * Creates a fixed or floating bond without recovery rate.
-	 *
-	 * @param schedule ScheduleFromPeriods of the bond.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param forwardCurveName Name of the forward curve, leave empty if this is a fix coupon bond or a zero-coupon bond.
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param basisFactorCurveName Name of the basis factor curve.
-	 * @param fixedCoupon The fixed coupon of the bond expressed as absolute value.
-	 * @param floatingSpread The floating spread of the bond expressed as absolute value.
-	 */
-	public Bond(final Schedule schedule, final String discountCurveName,final String forwardCurveName, final String survivalProbabilityCurveName ,final String basisFactorCurveName, final double fixedCoupon, final double floatingSpread) {
-		this(schedule, discountCurveName, forwardCurveName,survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon,floatingSpread, 0);
+	/** Creates a fixed-coupon bond with recovery. */
+	public Bond(final Schedule schedule, final String discountCurveName, final String survivalProbabilityCurveName, final String basisFactorCurveName, final double fixedCoupon, final double recoveryRate) {
+		this(schedule, discountCurveName, null, survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon, 0.0, recoveryRate);
 	}
-
-	/**
-	 * Creates a fixed coupon bond without recovery rate.
-	 *
-	 * @param schedule ScheduleFromPeriods of the bond.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param basisFactorCurveName Name of the basis factor curve.
-	 * @param fixedCoupon The fixed coupon of the bond expressed as absolute value.
-	 */
-	public Bond(final Schedule schedule, final String discountCurveName, final String survivalProbabilityCurveName ,final String basisFactorCurveName, final double fixedCoupon) {
-		this(schedule, discountCurveName, null,survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon,0, 0);
+	/** Creates a fixed/floating bond without recovery. */
+	public Bond(final Schedule schedule, final String discountCurveName, final String forwardCurveName, final String survivalProbabilityCurveName, final String basisFactorCurveName, final double fixedCoupon, final double floatingSpread) {
+		this(schedule, discountCurveName, forwardCurveName, survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon, floatingSpread, 0.0);
 	}
-
-	/**
-	 * Creates a fixed coupon bond using a single discount curve only.
-	 *
-	 * @param schedule ScheduleFromPeriods of the bond.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param fixedCoupon The fixed coupon of the bond expressed as absolute value.
-	 */
+	/** Creates a fixed-coupon bond without recovery. */
+	public Bond(final Schedule schedule, final String discountCurveName, final String survivalProbabilityCurveName, final String basisFactorCurveName, final double fixedCoupon) {
+		this(schedule, discountCurveName, null, survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon, 0.0, 0.0);
+	}
+	/** Creates a bond with one discount curve and a passive fixed coupon. */
 	public Bond(final Schedule schedule, final String discountCurveName, final double fixedCoupon) {
-		this(schedule, discountCurveName, null,null, null, fixedCoupon,0, 0);
+		this(schedule, discountCurveName, null, null, null, fixedCoupon, 0.0, 0.0);
+	}
+	/** Creates a bond with one discount curve and a possibly active fixed coupon. */
+	public Bond(final Schedule schedule, final String discountCurveName, final RandomVariable fixedCoupon) {
+		this(schedule, discountCurveName, null, null, null, fixedCoupon, new Scalar(0), new Scalar(0));
 	}
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
-
-		final boolean positiveRecoveryRate = recoveryRate>0;
-
-		if(model==null) {
-			throw new IllegalArgumentException("model==null");
+	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+		final DiscountCurve discount = model.getDiscountCurve(discountCurveName);
+		if(discount == null) { throw new IllegalArgumentException("Missing discount curve " + discountCurveName); }
+		final Curve survival = optionalCurve(model, survivalProbabilityCurveName), basis = optionalCurve(model, basisFactorCurveName);
+		RandomVariable value = new Scalar(0.0);
+		for(int i=0; i<schedule.getNumberOfPeriods(); i++) {
+			final double payment = schedule.getPayment(i);
+			if(payment <= evaluationTime) { continue; }
+			final RandomVariable d = discount.getDiscountFactorAsRandomVariable(model, payment);
+			final RandomVariable s = survival == null ? new Scalar(1) : survival.getValueAsRandomVariable(model, payment);
+			final RandomVariable b = basis == null ? new Scalar(1) : basis.getValueAsRandomVariable(model, payment);
+			value = value.add(getCouponPaymentAsRandomVariable(i, model).mult(d).mult(s).mult(b));
+			final double previousPayment = i == 0 ? 0.0 : schedule.getPayment(i-1);
+			final RandomVariable previousSurvival = survival != null && previousPayment > evaluationTime ? survival.getValueAsRandomVariable(model, previousPayment) : new Scalar(1);
+			value = value.add(recoveryRate.mult(d).mult(previousSurvival.sub(s)).mult(b));
+			if(i == schedule.getNumberOfPeriods()-1) { value = value.add(d.mult(s).mult(b)); }
 		}
+		return value.div(discount.getDiscountFactorAsRandomVariable(model, evaluationTime));
+	}
 
-		final ForwardCurve forwardCurve = model.getForwardCurve(forwardCurveName);
-		if(forwardCurve == null && forwardCurveName != null && forwardCurveName.length() > 0) {
-			throw new IllegalArgumentException("No forward curve with name '" + forwardCurveName + "' was found in the model:\n" + model.toString());
+	/** @return Accrued-period coupon amount, preserving fixed or projected rate dependencies. */
+	public RandomVariable getCouponPaymentAsRandomVariable(final int periodIndex, final AnalyticModel model) {
+		final ForwardCurve forward = model.getForwardCurve(forwardCurveName);
+		if(forward == null && forwardCurveName != null && !forwardCurveName.isEmpty()) { throw new IllegalArgumentException("Missing forward curve " + forwardCurveName); }
+		final RandomVariable rate = forward == null ? fixedCoupon : forward.getForwardAsRandomVariable(model, schedule.getFixing(periodIndex)).add(floatingSpread);
+		return rate.mult(schedule.getPeriodLength(periodIndex));
+	}
+
+	/** Values promised cashflows under a reference curve plus a continuously compounded spread. */
+	public RandomVariable getValueWithGivenSpreadOverCurveAsRandomVariable(final double evaluationTime, final Curve referenceCurve, final RandomVariable spread, final AnalyticModel model) {
+		RandomVariable value = new Scalar(0);
+		for(int i=0; i<schedule.getNumberOfPeriods(); i++) {
+			final double payment = schedule.getPayment(i);
+			if(payment <= evaluationTime) { continue; }
+			final RandomVariable cashflow = i == schedule.getNumberOfPeriods()-1 ? getCouponPaymentAsRandomVariable(i, model).add(1) : getCouponPaymentAsRandomVariable(i, model);
+			value = value.add(cashflow.mult(spread.mult(-payment).exp()).mult(referenceCurve.getValueAsRandomVariable(model, payment)));
 		}
-
-		final DiscountCurve discountCurve = model.getDiscountCurve(discountCurveName);
-		if(discountCurve == null) {
-			throw new IllegalArgumentException("No discount curve with name '" + discountCurveName + "' was found in the model:\n" + model.toString());
-		}
-
-		final Curve survivalProbabilityCurve = model.getCurve(survivalProbabilityCurveName);
-		final Curve basisFactorCurve = model.getCurve(basisFactorCurveName);
-
-		double value = 0.0;
-		for(int periodIndex=0; periodIndex<schedule.getNumberOfPeriods(); periodIndex++) {
-			final double paymentDate	= schedule.getPayment(periodIndex);
-			final double periodLength	= schedule.getPeriodLength(periodIndex);
-
-			final double discountFactor	= paymentDate > evaluationTime ? discountCurve.getDiscountFactor(model, paymentDate) : 0.0;
-
-			final double survivalProbabilityFactor	= survivalProbabilityCurve != null ? (paymentDate > evaluationTime ? survivalProbabilityCurve.getValue(model, paymentDate) : 0.0) : 1.0;
-
-			final double basisFactorFactor	= basisFactorCurve != null ? (paymentDate > evaluationTime ? basisFactorCurve.getValue(model, paymentDate) : 0.0) : 1.0;
-
-			double couponPayment=fixedCoupon ;
-			if(forwardCurve != null ) {
-				couponPayment = floatingSpread+forwardCurve.getForward(model, schedule.getFixing(periodIndex));
-			}
-
-			value += couponPayment * periodLength * discountFactor * survivalProbabilityFactor * basisFactorFactor;
-
-			// Consider notional payments if required
-			if(positiveRecoveryRate) {
-				double previousPaymentDate = 0	;
-				if(periodIndex>0) {
-					previousPaymentDate	= schedule.getPayment(periodIndex-1);
-				}
-
-				final double previousSurvivalProbabilityFactor	= previousPaymentDate > evaluationTime ? survivalProbabilityCurve.getValue(model, previousPaymentDate) : 1.0;
-
-				value += recoveryRate * discountFactor * (previousSurvivalProbabilityFactor- survivalProbabilityFactor) *  basisFactorFactor;
-			}
-		}
-
-		final double paymentDate	= schedule.getPayment(schedule.getNumberOfPeriods()-1);
-
-		final double discountFactor	= paymentDate > evaluationTime ? discountCurve.getDiscountFactor(model, paymentDate) : 0.0;
-
-		final double survivalProbabilityFactor	= survivalProbabilityCurve != null ? (paymentDate > evaluationTime ? survivalProbabilityCurve.getValue(model, paymentDate) : 0.0) : 1.0;
-
-		final double basisFactorFactor	= basisFactorCurve != null ? (paymentDate > evaluationTime ? basisFactorCurve.getValue(model, paymentDate) : 0.0) : 1.0;
-
-		value +=  discountFactor * survivalProbabilityFactor * basisFactorFactor;
-
-		// @TODO The forward value should use division of all curves
-		return value / discountCurve.getDiscountFactor(model, evaluationTime);
+		return value;
+	}
+	/** Values promised cashflows with a passive spread. */
+	public RandomVariable getValueWithGivenSpreadOverCurveAsRandomVariable(final double evaluationTime, final Curve referenceCurve, final double spread, final AnalyticModel model) {
+		return getValueWithGivenSpreadOverCurveAsRandomVariable(evaluationTime, referenceCurve, new Scalar(spread), model);
+	}
+	/** Values promised cashflows at a continuously compounded yield. */
+	public RandomVariable getValueWithGivenYieldAsRandomVariable(final double evaluationTime, final RandomVariable rate, final AnalyticModel model) {
+		return getValueWithGivenSpreadOverCurveAsRandomVariable(evaluationTime, unitCurve(), rate, model);
+	}
+	/** Values promised cashflows at a passive yield. */
+	public RandomVariable getValueWithGivenYieldAsRandomVariable(final double evaluationTime, final double rate, final AnalyticModel model) {
+		return getValueWithGivenYieldAsRandomVariable(evaluationTime, new Scalar(rate), model);
 	}
 
 	/**
-	 * Returns the coupon payment of the period with the given index. The analytic model is needed in case of floating bonds.
-	 *
-	 * @param periodIndex The index of the period of interest.
-	 * @param model The model under which the product is valued.
-	 * @return The value of the coupon payment in the given period.
+	 * Returns a deterministic spread with implicit first derivatives. The selected
+	 * root must be bracketed in [-2,2]; missing roots and slopes below 1e-12 in
+	 * price per decimal-rate units fail explicitly. Scenario inversion is unsupported.
 	 */
-	public double getCouponPayment(final int periodIndex, final AnalyticModel model) {
-
-		final ForwardCurve forwardCurve = model.getForwardCurve(forwardCurveName);
-		if(forwardCurve == null && forwardCurveName != null && forwardCurveName.length() > 0) {
-			throw new IllegalArgumentException("No forward curve with name '" + forwardCurveName + "' was found in the model:\n" + model.toString());
+	public RandomVariable getSpreadAsRandomVariable(final RandomVariable bondPrice, final Curve referenceCurve, final AnalyticModel model) {
+		final double target = scalar(bondPrice);
+		final int count = schedule.getNumberOfPeriods();
+		final RandomVariable[] discountedCashflows = new RandomVariable[count];
+		final double[] values = new double[count];
+		for(int i=0; i<count; i++) {
+			final double payment = schedule.getPayment(i);
+			final RandomVariable cashflow = i == count-1 ? getCouponPaymentAsRandomVariable(i, model).add(1) : getCouponPaymentAsRandomVariable(i, model);
+			discountedCashflows[i] = payment > 0 ? cashflow.mult(referenceCurve.getValueAsRandomVariable(model, payment)) : new Scalar(0);
+			// Explicit inverse boundary: passive root search, with the input graph retained separately.
+			values[i] = scalar(discountedCashflows[i]);
 		}
-
-		final double periodLength	= schedule.getPeriodLength(periodIndex);
-		double couponPayment=fixedCoupon ;
-		if(forwardCurve != null ) {
-			couponPayment = floatingSpread+forwardCurve.getForward(model, schedule.getFixing(periodIndex));
+		double low = -2.0, high = 2.0;
+		double lowResidual = priceAtSpread(values, low)-target;
+		final double highResidual = priceAtSpread(values, high)-target;
+		if(!Double.isFinite(lowResidual) || !Double.isFinite(highResidual) || lowResidual*highResidual > 0.0) {
+			throw new IllegalArgumentException("Bond spread root is not finitely bracketed in [-2,2].");
 		}
-		return couponPayment*periodLength;
-	}
-
-	/**
-	 * Returns the value of the sum of discounted cash flows of the bond where
-	 * the discounting is done with the given reference curve and an additional spread.
-	 * This method can be used for optimizer.
-	 *
-	 * @param evaluationTime The evaluation time as double. Cash flows prior and including this time are not considered.
-	 * @param referenceCurve The reference curve used for discounting the coupon payments.
-	 * @param spread The spread which should be added to the discount curve.
-	 * @param model The model under which the product is valued.
-	 * @return The value of the bond for the given curve and spread.
-	 */
-	public double getValueWithGivenSpreadOverCurve(final double evaluationTime,final Curve referenceCurve, final double spread, final AnalyticModel model) {
-		double value=0;
-		for(int periodIndex=0; periodIndex<schedule.getNumberOfPeriods();periodIndex++) {
-			final double paymentDate	= schedule.getPayment(periodIndex);
-			value+= paymentDate>evaluationTime ? getCouponPayment(periodIndex,model)*Math.exp(-spread*paymentDate)*referenceCurve.getValue(paymentDate): 0.0;
+		for(int i=0; i<100 && high-low > 1E-14; i++) {
+			final double mid = 0.5*(low+high);
+			final double residual = priceAtSpread(values, mid)-target;
+			if((residual >= 0) == (lowResidual >= 0)) { low = mid; lowResidual = residual; } else { high = mid; }
 		}
-
-		final double paymentDate	= schedule.getPayment(schedule.getNumberOfPeriods()-1);
-		return paymentDate>evaluationTime ? value+Math.exp(-spread*paymentDate)*referenceCurve.getValue(paymentDate):0.0;
-	}
-
-	/**
-	 * Returns the value of the sum of discounted cash flows of the bond where
-	 * the discounting is done with the given yield curve.
-	 * This method can be used for optimizer.
-	 *
-	 * @param evaluationTime The evaluation time as double. Cash flows prior and including this time are not considered.
-	 * @param rate The yield which is used for discounted the coupon payments.
-	 * @param model The model under which the product is valued.
-	 * @return The value of the bond for the given yield.
-	 */
-	public double getValueWithGivenYield(final double evaluationTime, final double rate, final AnalyticModel model) {
-		final DiscountCurve referenceCurve = DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors("referenceCurve", new double[] {0.0, 1.0}, new double[]  {1.0, 1.0});
-		return getValueWithGivenSpreadOverCurve(evaluationTime, referenceCurve, rate, model);
-	}
-
-	/**
-	 * Returns the spread value such that the sum of cash flows of the bond discounted with a given reference curve
-	 * with the additional spread coincides with a given price.
-	 *
-	 * @param bondPrice The target price as double.
-	 * @param referenceCurve The reference curve used for discounting the coupon payments.
-	 * @param model The model under which the product is valued.
-	 * @return The optimal spread value.
-	 */
-	public double getSpread(final double bondPrice, final Curve referenceCurve, final AnalyticModel model) {
-		final GoldenSectionSearch search = new GoldenSectionSearch(-2.0, 2.0);
-		while(search.getAccuracy() > 1E-11 && !search.isDone()) {
-			final double x = search.getNextPoint();
-			final double fx=getValueWithGivenSpreadOverCurve(0.0,referenceCurve,x,model);
-			final double y = (bondPrice-fx)*(bondPrice-fx);
-
-			search.setValue(y);
+		final double root = 0.5*(low+high);
+		double derivative = 0;
+		RandomVariable price = new Scalar(0);
+		for(int i=0; i<count; i++) {
+			final double payment = schedule.getPayment(i);
+			if(payment <= 0) { continue; }
+			final double discountFactor = Math.exp(-root*payment);
+			derivative -= payment*values[i]*discountFactor;
+			price = price.add(discountedCashflows[i].mult(discountFactor));
 		}
-		return search.getBestPoint();
+		if(!Double.isFinite(derivative) || Math.abs(derivative) < 1E-12) { throw new IllegalArgumentException("Degenerate bond spread inversion: price derivative " + derivative); }
+		final RandomVariable residual = price.sub(bondPrice);
+		if(Math.abs(scalar(residual)) > 1E-11*Math.max(1, Math.abs(target))) { throw new IllegalArgumentException("Bond spread inversion failed to converge."); }
+		// Explicit first-order implicit rule ds/dx = -(partial_x PV - partial_x price)/partial_s PV.
+		return residual.div(-derivative).add(root);
 	}
 
-	/**
-	 * Returns the yield value such that the sum of cash flows of the bond discounted with the yield curve
-	 * coincides with a given price.
-	 *
-	 * @param bondPrice The target price as double.
-	 * @param model The model under which the product is valued.
-	 * @return The optimal yield value.
-	 */
-	public double getYield(final double bondPrice, final AnalyticModel model) {
-		final GoldenSectionSearch search = new GoldenSectionSearch(-2.0, 2.0);
-		while(search.getAccuracy() > 1E-11 && !search.isDone()) {
-			final double x = search.getNextPoint();
-			final double fx=getValueWithGivenYield(0.0,x,model);
-			final double y = (bondPrice-fx)*(bondPrice-fx);
-
-			search.setValue(y);
+	private double priceAtSpread(final double[] cashflows, final double spread) {
+		double price = 0;
+		for(int i=0; i<cashflows.length; i++) {
+			if(schedule.getPayment(i) > 0) { price += cashflows[i]*Math.exp(-spread*schedule.getPayment(i)); }
 		}
-		return search.getBestPoint();
+		return price;
 	}
 
-	/**
-	 * Returns the accrued interest of the bond for a given date.
-	 *
-	 * @param date The date of interest.
-	 * @param model The model under which the product is valued.
-	 * @return The accrued interest.
-	 */
-	public double getAccruedInterest(final LocalDate date, final AnalyticModel model) {
-		final int periodIndex=schedule.getPeriodIndex(date);
-		final Period period=schedule.getPeriod(periodIndex);
-		final DayCountConvention dcc= schedule.getDaycountconvention();
-		final double accruedInterest=getCouponPayment(periodIndex,model)*(dcc.getDaycountFraction(period.getPeriodStart(), date))/schedule.getPeriodLength(periodIndex);
-		return accruedInterest;
+	/** Returns a spread for a passive target price. */
+	public RandomVariable getSpreadAsRandomVariable(final double bondPrice, final Curve referenceCurve, final AnalyticModel model) { return getSpreadAsRandomVariable(new Scalar(bondPrice), referenceCurve, model); }
+	/** Returns a continuously compounded yield with implicit first derivatives. */
+	public RandomVariable getYieldAsRandomVariable(final RandomVariable bondPrice, final AnalyticModel model) { return getSpreadAsRandomVariable(bondPrice, unitCurve(), model); }
+	/** Returns a yield for a passive target price. */
+	public RandomVariable getYieldAsRandomVariable(final double bondPrice, final AnalyticModel model) { return getYieldAsRandomVariable(new Scalar(bondPrice), model); }
+	/** Returns accrued interest under the schedule's day-count convention. */
+	public RandomVariable getAccruedInterestAsRandomVariable(final LocalDate date, final AnalyticModel model) {
+		final int i = schedule.getPeriodIndex(date);
+		final Period period = schedule.getPeriod(i);
+		return getCouponPaymentAsRandomVariable(i, model).mult(schedule.getDaycountconvention().getDaycountFraction(period.getPeriodStart(), date)/schedule.getPeriodLength(i));
 	}
+	/** Returns accrued interest at a time in the schedule's reference-date coordinates. */
+	public RandomVariable getAccruedInterestAsRandomVariable(final double time, final AnalyticModel model) { return getAccruedInterestAsRandomVariable(FloatingpointDate.getDateFromFloatingPointDate(schedule.getReferenceDate(), time), model); }
+	public Schedule getSchedule() { return schedule; }
+	public String getDiscountCurveName() { return discountCurveName; }
+	public String getForwardCurveName() { return forwardCurveName; }
+	public String getSurvivalProbabilityCurveName() { return survivalProbabilityCurveName; }
+	public String getBasisFactorCurveName() { return basisFactorCurveName; }
+	public RandomVariable getFixedCouponAsRandomVariable() { return fixedCoupon; }
+	public RandomVariable getFloatingSpreadAsRandomVariable() { return floatingSpread; }
+	public RandomVariable getRecoveryRateAsRandomVariable() { return recoveryRate; }
 
-	/**
-	 * Returns the accrued interest of the bond for a given time.
-	 *
-	 * @param time The time of interest as double.
-	 * @param model The model under which the product is valued.
-	 * @return The accrued interest.
-	 */
-	public double getAccruedInterest(final double time, final AnalyticModel model) {
-		final LocalDate date= FloatingpointDate.getDateFromFloatingPointDate(schedule.getReferenceDate(), time);
-		return getAccruedInterest(date, model);
+	private static Curve optionalCurve(final AnalyticModel model, final String name) {
+		if(name == null || name.isEmpty()) { return null; }
+		final Curve curve = model.getCurve(name);
+		if(curve == null) { throw new IllegalArgumentException("Missing curve " + name); }
+		return curve;
 	}
-
-	public Schedule getSchedule() {
-		return schedule;
+	private static Curve unitCurve() { return DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors("unit", new double[] { 0, 1 }, new double[] { 1, 1 }); }
+	private static double scalar(final RandomVariable value) {
+		if(!value.isDeterministic() || !Double.isFinite(value.doubleValue())) { throw new IllegalArgumentException("Bond inverse requires finite deterministic values."); }
+		return value.doubleValue();
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
 
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getCouponPayment(final int periodIndex, final AnalyticModel model) { return ScalarAdapter.toDouble(getCouponPaymentAsRandomVariable(periodIndex, model)); }
 
-	public String getDiscountCurveName() {
-		return discountCurveName;
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValueWithGivenSpreadOverCurve(final double evaluationTime,final Curve referenceCurve, final double spread, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueWithGivenSpreadOverCurveAsRandomVariable(evaluationTime, referenceCurve, spread, model)); }
 
-	public String getForwardCurveName() {
-		return forwardCurveName;
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValueWithGivenYield(final double evaluationTime, final double rate, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueWithGivenYieldAsRandomVariable(evaluationTime, rate, model)); }
 
-	public String getSurvivalProbabilityCurveName() {
-		return survivalProbabilityCurveName;
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getSpread(final double bondPrice, final Curve referenceCurve, final AnalyticModel model) { return ScalarAdapter.toDouble(getSpreadAsRandomVariable(bondPrice, referenceCurve, model)); }
 
-	public String getBasisFactorCurveName() {
-		return basisFactorCurveName;
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getYield(final double bondPrice, final AnalyticModel model) { return ScalarAdapter.toDouble(getYieldAsRandomVariable(bondPrice, model)); }
 
-	public double getFixedCoupon() {
-		return fixedCoupon;
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getAccruedInterest(final LocalDate date, final AnalyticModel model) { return ScalarAdapter.toDouble(getAccruedInterestAsRandomVariable(date, model)); }
 
-	public double getFloatingSpread() {
-		return floatingSpread;
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getAccruedInterest(final double time, final AnalyticModel model) { return ScalarAdapter.toDouble(getAccruedInterestAsRandomVariable(time, model)); }
 
-	public double getRecoveryRate() {
-		return recoveryRate;
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getFixedCoupon() { return ScalarAdapter.toDouble(getFixedCouponAsRandomVariable()); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getFloatingSpread() { return ScalarAdapter.toDouble(getFloatingSpreadAsRandomVariable()); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getRecoveryRate() { return ScalarAdapter.toDouble(getRecoveryRateAsRandomVariable()); }
+
 
 	@Override
 	public String toString() {
@@ -378,6 +261,5 @@ public class Bond extends AbstractAnalyticProduct implements AnalyticProduct {
 				+ ", floatingSpread=" + floatingSpread
 				+ ", recoveryRate=" + recoveryRate + "]";
 	}
-
 
 }

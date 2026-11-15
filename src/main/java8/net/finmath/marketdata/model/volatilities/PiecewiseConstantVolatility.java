@@ -1,5 +1,9 @@
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -43,7 +47,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	/**
 	 * The volatilities.
 	 */
-	private final double[] volatilities;
+	private final RandomVariable[] volatilities;
 
 	/**
 	 * Creates a piecewise constant volatility from a time discretization and an
@@ -55,7 +59,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 */
 	public PiecewiseConstantVolatility(
 			final TimeDiscretization timeDiscretization,
-			final double[] volatilities) {
+			final RandomVariable[] volatilities) {
 
 		this.timeDiscretization = Objects.requireNonNull(
 				timeDiscretization,
@@ -79,7 +83,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 
 		this.volatilities = volatilities.clone();
 
-		for (final double volatility : this.volatilities) {
+		for (final RandomVariable volatility : this.volatilities) {
 			checkVolatility(volatility);
 		}
 	}
@@ -98,7 +102,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @return The piecewise constant volatility at the given time.
 	 */
 	@Override
-	public double getValue(final double time, final double assetValue) {
+	public RandomVariable getValueAsRandomVariable(final double time, final double assetValue) {
 
 		if (Double.isNaN(time) || Double.isInfinite(time)) {
 			throw new IllegalArgumentException("The time must be finite.");
@@ -123,7 +127,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @param timeIndex The time index.
 	 * @return The volatility value.
 	 */
-	public double getVolatility(final int timeIndex) {
+	public RandomVariable getVolatilityAsRandomVariable(final int timeIndex) {
 
 		if (timeIndex < 0 || timeIndex >= volatilities.length) {
 			throw new IllegalArgumentException(
@@ -140,8 +144,8 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @param time The running time.
 	 * @return The volatility value.
 	 */
-	public double getVolatility(final double time) {
-		return getValue(time, 0.0);
+	public RandomVariable getVolatilityAsRandomVariable(final double time) {
+		return getValueAsRandomVariable(time, 0.0);
 	}
 
 	/**
@@ -158,7 +162,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 *
 	 * @return The volatility array.
 	 */
-	public double[] getVolatilities() {
+	public RandomVariable[] getVolatilitiesAsRandomVariable() {
 		return volatilities.clone();
 	}
 
@@ -179,7 +183,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @return The modified volatility function.
 	 */
 	public PiecewiseConstantVolatility getCloneForModifiedVolatilities(
-			final double[] newVolatilities) {
+			final RandomVariable[] newVolatilities) {
 
 		return new PiecewiseConstantVolatility(
 				timeDiscretization,
@@ -204,13 +208,13 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 				);
 	}
 
-	private static void checkVolatility(final double volatility) {
+	private static void checkVolatility(final RandomVariable volatility) {
 
-		if (Double.isNaN(volatility) || Double.isInfinite(volatility)) {
+		if (!Double.isFinite(volatility.getMax()) || volatility.isNaN().getMax() > 0) {
 			throw new IllegalArgumentException("Volatility must be finite.");
 		}
 
-		if (volatility < 0.0) {
+		if (volatility.getMin() < 0.0) {
 			throw new IllegalArgumentException("Volatility must be non-negative.");
 		}
 	}
@@ -222,5 +226,43 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 				+ ", volatilities="
 				+ Arrays.toString(volatilities)
 				+ "]";
+	}
+	@Override
+	public RandomVariable getValueAsRandomVariable(final double time, final RandomVariable assetValue) {
+		return getValueAsRandomVariable(time, 0.0);
+	}
+
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public PiecewiseConstantVolatility(
+			final TimeDiscretization timeDiscretization,
+			final double[] volatilities) {
+		this(timeDiscretization, ScalarAdapter.toRandomVariableArray(volatilities));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValue(final double time, final double assetValue) {
+		return ScalarAdapter.toDouble(getValueAsRandomVariable(time, assetValue));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getVolatility(final int timeIndex) {
+		return ScalarAdapter.toDouble(getVolatilityAsRandomVariable(timeIndex));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getVolatility(final double time) {
+		return ScalarAdapter.toDouble(getVolatilityAsRandomVariable(time));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[] getVolatilities() {
+		return ScalarAdapter.toDoubleArray(getVolatilitiesAsRandomVariable());
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public PiecewiseConstantVolatility getCloneForModifiedVolatilities(
+			final double[] newVolatilities) {
+		return getCloneForModifiedVolatilities(ScalarAdapter.toRandomVariableArray(newVolatilities));
 	}
 }

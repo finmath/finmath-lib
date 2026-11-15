@@ -5,6 +5,9 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
 import net.finmath.marketdata.model.AnalyticModel;
 
 /**
@@ -46,4 +49,9 @@ public interface ForwardCurve extends Curve {
 	 * @return The payment offset associated with this forward curve.
 	 */
 	double getPaymentOffset(double fixingTime);
+
+	/** Passive fallback for legacy forward curves. RV curves override this calculation. */
+	default RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime) { if(model != null) { model.requireScalarInputs(); } return ScalarAdapter.toRandomVariable(getForward(model,fixingTime)); }
+	/** Passive fallback for legacy forward curves. RV curves override this calculation. */
+	default RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime, final double paymentOffset) { if(model != null) { model.requireScalarInputs(); } return ScalarAdapter.toRandomVariable(getForward(model,fixingTime,paymentOffset)); }
 }

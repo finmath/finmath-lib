@@ -6,6 +6,9 @@
 
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
@@ -73,4 +76,19 @@ public interface VolatilitySurface {
 	 * @return the quotingConvention
 	 */
 	QuotingConvention getQuotingConvention();
+
+	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
+	default RandomVariable getValueAsRandomVariable(double maturity, double strike, QuotingConvention quotingConvention) {
+		return ScalarAdapter.toRandomVariable(getValue(maturity, strike, quotingConvention));
+	}
+
+	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
+	default RandomVariable getValueAsRandomVariable(AnalyticModel model, double maturity, double strike, QuotingConvention quotingConvention) {
+		return ScalarAdapter.toRandomVariable(getValue(model, maturity, strike, quotingConvention));
+	}
+
+	/** Evaluate a selected strike, rejecting unsupported active or scenario coordinates. */
+	default RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
+		return getValueAsRandomVariable(model, maturity, ScalarAdapter.toDouble(strike), convention);
+	}
 }

@@ -1,16 +1,22 @@
 package net.finmath.marketdata.model.volatility.caplet;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import net.finmath.exception.CalculationException;
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.ForwardCurve;
-import net.finmath.marketdata.model.volatilities.VolatilitySurface;
 import net.finmath.marketdata.model.volatilities.VolatilitySurface.QuotingConvention;
 import net.finmath.marketdata.model.volatility.caplet.tenorconversion.CorrelationProvider;
 import net.finmath.marketdata.model.volatility.caplet.tenorconversion.TenorConverter;
-import net.finmath.rootfinder.BisectionSearch;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.Schedule;
 import net.finmath.time.ScheduleGenerator;
 import net.finmath.time.ScheduleGenerator.DaycountConvention;
@@ -22,357 +28,215 @@ import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingTARGETHo
 import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingWeekends;
 
 /**
- * This class implements a caplet volatility bootstrapper. Given an object of type CapVolMarketData
- * which contains market volatilities for caps it calculates the caplet volatilities.
+ * Exact cap-price bootstrap in expiry blocks. New caplets between quoted expiries
+ * share a volatility per strike. Each whole strike block is solved jointly because
+ * nearest-maturity iso-moneyness shifts can couple adjacent smile columns. Unlike
+ * the primitive sequential neighbor-overwrite algorithm, every quote in a block is
+ * repriced by the final matrix. Caller market-data arrays are never mutated.
  *
- * @author Daniel Willhalm (initial version)
- * @author Christian Fries (review and fixes)
+ * Numerical iterations are passive and independent per scenario. At the converged
+ * solution, analytic vega Jacobians in the solved log-volatility coordinates are
+ * factored and connected residual graphs supply the implicit derivative. Quote,
+ * strike, shift, curve and earlier-block dependencies are retained. Nonpositive
+ * seeds, invalid option domains, excessive residuals and singular/ill-conditioned
+ * blocks fail explicitly. No AAD graphs are cached between calls.
  */
 public class CapletVolBootstrapping {
-
-	private final CapVolMarketData capVolMarketData;
+	private final CapVolMarketData marketData;
 	private final DiscountCurve discountCurve;
 	private final ForwardCurve forwardCurve;
-
-	private double[][] capletVolMatrix;
-	private double[] capletFixingTimeVectorInYears;
 	private final CorrelationProvider correlationProvider;
+	private final AnalyticModel model;
+	private final double[] maturities;
 
-	private transient AnalyticModel analyticModel;
-
-	/**
-	 * The constructor of the caplet bootstrapping class.
-	 *
-	 * @param correlationProvider The correlationProvider which is necessary only if the underlying cap data changes its tenor (common for EUR cap data).
-	 * @param capVolMarketData The market data for the caps.
-	 * @param parsedModel The analytic model for forward and discount curves.
-	 */
-	public CapletVolBootstrapping(final CorrelationProvider correlationProvider, final CapVolMarketData capVolMarketData, final AnalyticModel parsedModel) {
-		super();
-		this.capVolMarketData = capVolMarketData;
+	/** Creates a bootstrap using a defensive market-data snapshot. */
+	public CapletVolBootstrapping(final CorrelationProvider correlationProvider, final CapVolMarketData marketData, final AnalyticModel parsedModel) {
+		this.marketData = marketData.snapshot();
 		this.correlationProvider = correlationProvider;
-		this.analyticModel = parsedModel;
-		String currency = null;
-		switch (capVolMarketData.getCapTenorStructure()) {
-		case EUR:
-			currency = "EUR";
-			break;
-
-		case USD:
-			currency = "USD";
-			break;
-		default:
-			throw new IllegalArgumentException("Unknown currency " + capVolMarketData.getCapTenorStructure() + ".");
+		model = parsedModel;
+		final String currency = marketData.getCapTenorStructure().name();
+		forwardCurve = parsedModel.getForwardCurve("Forward_" + currency + "_" + marketData.getIndex());
+		discountCurve = parsedModel.getDiscountCurve(currency + "_" + marketData.getDiscountIndex());
+		if(forwardCurve == null || discountCurve == null || discountCurve.getReferenceDate() == null) { throw new IllegalArgumentException("Cap bootstrap requires the named projection/discount curves and a discount reference date."); }
+		final int tenor = marketData.getUnderlyingTenorInMonths();
+		final int count = marketData.getMaxExpiryInMonths()/tenor-1;
+		if(count < 1) { throw new IllegalArgumentException("Cap quotes must contain at least one future caplet."); }
+		maturities = new double[count];
+		for(int i=0; i<count; i++) { maturities[i] = (i+1)*tenor/12.0; }
+		for(int row=0; row<marketData.getNumberOfExpiryDates(); row++) {
+			if(marketData.getExpiryInMonths(row)%tenor != 0 || marketData.getExpiryInMonths(row) <= tenor) { throw new IllegalArgumentException("Cap expiries must align with the underlying tenor and contain future caplets."); }
 		}
-		forwardCurve = parsedModel.getForwardCurve("Forward_" + currency + "_" + capVolMarketData.getIndex());
-		discountCurve = parsedModel.getDiscountCurve(currency + "_" + capVolMarketData.getDiscountIndex());
+	}
+	/** Creates a bootstrap without a tenor-change correlation provider. */
+	public CapletVolBootstrapping(final CapVolMarketData marketData, final AnalyticModel model) { this(null, marketData, model); }
+
+	/** @return Bootstrapped maturity-by-strike RV volatilities. @throws CalculationException If tenor conversion fails. */
+	public RandomVariable[][] getCapletVolMatrixAsRandomVariable() throws CalculationException {
+		return getResult().getCapletVolatilities();
 	}
 
 	/**
-	 * Overloaded constructor of the caplet bootstrapping class if a correlation provider isn't necessary.
-	 *
-	 * @param capVolMarketData The market data for the caps.
-	 * @param parsedModel The analytic model for forward and discount curves.
+	 * Computes one bootstrap result with immutable successful-solve diagnostics.
+	 * Each invocation computes afresh; retain this result to retrieve values and
+	 * diagnostics without solving twice. No previous result is cached on the bootstrap.
+	 * @return Values and per-expiry/per-path exact-derivative diagnostics.
+	 * @throws CalculationException If tenor conversion fails.
 	 */
-	public CapletVolBootstrapping(final CapVolMarketData capVolMarketData, final AnalyticModel parsedModel) {
-		this(null, capVolMarketData, parsedModel);
+	public BootstrapResult getResult() throws CalculationException {
+		final List<BlockDiagnostics> diagnostics = new ArrayList<>();
+		final CapVolMarketData quotes = convertedMarketData();
+		final int columns = quotes.getNumberOfStrikes();
+		final RandomVariable[][] matrix = filled(maturities.length, columns, new Scalar(1));
+		int previousCount = 0;
+		for(int expiry=0; expiry<quotes.getNumberOfExpiryDates(); expiry++) {
+			final int currentCount = quotes.getExpiryInMonths(expiry)/quotes.getUnderlyingTenorInMonths()-1;
+			final CapletVolatilitySurface referenceSurface = surface(matrix);
+			final CapletVolatilitySurface[] basisSurfaces = new CapletVolatilitySurface[columns];
+			for(int column=0; column<columns; column++) {
+				final RandomVariable[][] basis = copy(matrix);
+				for(int row=previousCount; row<currentCount; row++) { basis[row][column] = new Scalar(2); }
+				basisSurfaces[column] = surface(basis);
+			}
+			final List<List<CapletCalibrationKernel.Coupon>> equations = new ArrayList<>();
+			final RandomVariable[] targets = new RandomVariable[columns], initial = new RandomVariable[columns];
+			for(int column=0; column<columns; column++) {
+				final RandomVariable strike = quotes.getStrikeAsRandomVariable(column);
+				final CapShiftedVol cap = cap(quotes.getExpiryInMonths(expiry), strike);
+				initial[column] = quotes.getCapVolDataAsRandomVariable(expiry, column);
+				targets[column] = cap.getValueAsPriceAsRandomVariable(0, model.addVolatilitySurfaces(new CapletVolatilitySurface("bootstrap", discountCurve.getReferenceDate(), initial[column], maturities, quotes.getStrikeVectorAsRandomVariable(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve)));
+				final List<CapletCalibrationKernel.Coupon> coupons = new ArrayList<>();
+				for(final CapShiftedVol.Observation observation : cap.observations(0, model)) {
+					final RandomVariable referenceVol = referenceSurface.getValueAsRandomVariable(model, observation.getMaturity(), strike, QuotingConvention.VOLATILITYLOGNORMAL);
+					final RandomVariable[] weights = new RandomVariable[columns];
+					RandomVariable known = referenceVol;
+					for(int parameter=0; parameter<columns; parameter++) {
+						weights[parameter] = basisSurfaces[parameter].getValueAsRandomVariable(model, observation.getMaturity(), strike, QuotingConvention.VOLATILITYLOGNORMAL).sub(referenceVol);
+						known = known.sub(weights[parameter]);
+					}
+					coupons.add(new CapletCalibrationKernel.Coupon(observation.getForwardAsRandomVariable().add(quotes.getShiftAsRandomVariable()), strike.add(quotes.getShiftAsRandomVariable()), observation.getUnit(), observation.getMaturity(), known, weights, true));
+				}
+				equations.add(coupons);
+			}
+			final CapletCalibrationKernel.Result fitted = CapletCalibrationKernel.solveWithDiagnostics(equations, targets, initial);
+			diagnostics.add(new BlockDiagnostics(quotes.getExpiryInMonths(expiry), fitted.getResidualNorms(), fitted.getConditionNumbers()));
+			for(int row=previousCount; row<currentCount; row++) { matrix[row] = fitted.getVolatilitiesAsRandomVariable(); }
+			previousCount = currentCount;
+		}
+		return new BootstrapResult(matrix, diagnostics);
+	}
+
+	/** Immutable result; RV values retain this calculation's graph, diagnostics do not. */
+	public static final class BootstrapResult {
+		private final RandomVariable[][] volatilities;
+		private final List<BlockDiagnostics> diagnostics;
+		private BootstrapResult(final RandomVariable[][] volatilities, final List<BlockDiagnostics> diagnostics) {
+			this.volatilities = copy(volatilities);
+			this.diagnostics = Collections.unmodifiableList(new ArrayList<>(diagnostics));
+		}
+		/** @return Defensive matrix retaining the original active identities. */
+		public RandomVariable[][] getCapletVolatilities() { return copy(volatilities); }
+		/** @return Ordered successful expiry-block diagnostics. */
+		public List<BlockDiagnostics> getDiagnostics() { return diagnostics; }
+	}
+
+	/** Successful exact-equation calibration diagnostics in log-volatility coordinates. */
+	public static final class BlockDiagnostics {
+		private final int expiryInMonths;
+		private final double[] residualNorms, conditionNumbers;
+		private BlockDiagnostics(final int expiryInMonths, final double[] residualNorms, final double[] conditionNumbers) {
+			this.expiryInMonths = expiryInMonths;
+			this.residualNorms = residualNorms.clone(); this.conditionNumbers = conditionNumbers.clone();
+		}
+		/** @return Expiry identifying this simultaneous strike block. */
+		public int getExpiryInMonths() { return expiryInMonths; }
+		/** @return Euclidean price-residual norms, one per independently fitted scenario. */
+		public double[] getResidualNorms() { return residualNorms.clone(); }
+		/** @return Spectral condition numbers of the log-volatility equation Jacobians. */
+		public double[] getConditionNumbers() { return conditionNumbers.clone(); }
+		/** @return True: unsuccessful or invalid solves throw instead of creating this result. */
+		public boolean isConverged() { return true; }
+		/** @return True for the analytic implicit derivative of the converged exact equations. */
+		public boolean isExactDerivative() { return true; }
+		/** @return Derivative provider: analytic vega Jacobians and RV-connected residuals. */
+		public String getDerivativeMethod() { return "ANALYTIC_IMPLICIT"; }
 	}
 
 	/**
-	 * Method that bootstraps the caplet volatilities from the cap volatility data.
-	 * It is assumed that the caplet volatilities between available cap volatility data is constant.
-	 * The bisection method is used as a root finder to align the cap price and the sum of caplets price.
-	 *
-	 * @return The bootstrapped caplet volatility matrix.
-	 * @throws CalculationException Thrown if calculation fails arithmetically.
+	 * Inverts each cap price under the supplied caplet matrix to a flat shifted cap quote.
+	 * All output quotes use the target tenor, including expiries preceding a tenor change.
+	 * The original mixed-tenor market-data container remains unchanged.
 	 */
+	public RandomVariable[][] calculateCapVolsFromCapletVolsAsRandomVariable(final RandomVariable[][] capletVolatilities) {
+		final CapletVolatilitySurface surface = surface(capletVolatilities);
+		final RandomVariable[][] result = new RandomVariable[marketData.getNumberOfExpiryDates()][marketData.getNumberOfStrikes()];
+		for(int expiry=0; expiry<result.length; expiry++) {
+			for(int column=0; column<result[expiry].length; column++) {
+				final CapShiftedVol cap = cap(marketData.getExpiryInMonths(expiry), marketData.getStrikeAsRandomVariable(column));
+				result[expiry][column] = cap.getImpliedVolatilityAsRandomVariable(0, model.addVolatilitySurfaces(surface), QuotingConvention.VOLATILITYLOGNORMAL);
+			}
+		}
+		return result;
+	}
+	public AnalyticModel getParsedModel() { return model; }
+	public DiscountCurve getDiscountCurve() { return discountCurve; }
+	public ForwardCurve getForwardCurve() { return forwardCurve; }
+	public double[] getCapletFixingTimeVectorInYears() { return maturities.clone(); }
+
+	private CapVolMarketData convertedMarketData() throws CalculationException {
+		final CapVolMarketData result = marketData.snapshot();
+		if(marketData.getUnderlyingTenorInMonths() == marketData.getUnderlyingTenorInMonthsBeforeChange()) { return result; }
+		if(correlationProvider == null) { throw new IllegalArgumentException("Tenor-changing cap data requires a correlation provider."); }
+		int before = 0;
+		while(before < marketData.getNumberOfExpiryDates() && marketData.getExpiryInMonths(before) <= marketData.getTenorChangeTimeInMonths()) { before++; }
+		if(before == 0) { return result; }
+		final int[] expiries = new int[before];
+		final RandomVariable[][] quotes = new RandomVariable[before][];
+		for(int i=0; i<before; i++) { expiries[i] = marketData.getExpiryInMonths(i); quotes[i] = marketData.getVolMatrixAsRandomVariable()[i]; }
+		final CapVolMarketData oldData = new CapVolMarketData(marketData.getIndexBeforeChange(), marketData.getDiscountIndex(), marketData.getCapTenorStructure(), expiries, marketData.getStrikeVectorAsRandomVariable(), quotes, marketData.getShiftAsRandomVariable(), marketData.getUnderlyingTenorInMonthsBeforeChange());
+		final CapletVolBootstrapping oldBootstrap = new CapletVolBootstrapping(oldData, model);
+		final TenorConverter converter = new TenorConverter(correlationProvider, marketData.getUnderlyingTenorInMonthsBeforeChange(), marketData.getUnderlyingTenorInMonths(), oldBootstrap.getCapletFixingTimeVectorInYears(), marketData.getStrikeVectorAsRandomVariable(), oldBootstrap.getCapletVolMatrixAsRandomVariable(), marketData.getCapTenorStructure(), model, marketData.getDiscountIndex(), marketData.getIndexBeforeChange(), marketData.getIndex(), marketData.getShiftAsRandomVariable(), marketData.getShiftAsRandomVariable());
+		final CapVolMarketData newData = new CapVolMarketData(marketData.getIndex(), marketData.getDiscountIndex(), marketData.getCapTenorStructure(), expiries, marketData.getStrikeVectorAsRandomVariable(), quotes, marketData.getShiftAsRandomVariable(), marketData.getUnderlyingTenorInMonths());
+		final RandomVariable[][] converted = new CapletVolBootstrapping(newData, model).calculateCapVolsFromCapletVolsAsRandomVariable(converter.convertTenorAsRandomVariable());
+		for(int row=0; row<before; row++) { for(int column=0; column<result.getNumberOfStrikes(); column++) { result.setCapVolMatrixEntry(row, column, converted[row][column]); } }
+		return result;
+	}
+	private CapletVolatilitySurface surface(final RandomVariable[][] matrix) {
+		if(matrix.length != maturities.length) { throw new IllegalArgumentException("Caplet matrix row count differs from bootstrap maturity grid."); }
+		return new CapletVolatilitySurface("bootstrap", discountCurve.getReferenceDate(), matrix, maturities, marketData.getStrikeVectorAsRandomVariable(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);
+	}
+	private CapShiftedVol cap(final int expiry, final RandomVariable strike) {
+		final BusinessdayCalendar calendar = new BusinessdayCalendarExcludingTARGETHolidays(new BusinessdayCalendarExcludingWeekends());
+		final LocalDate reference = discountCurve.getReferenceDate(), start = calendar.getRolledDate(reference, 2);
+		final Schedule schedule = ScheduleGenerator.createScheduleFromConventions(reference, start, reference.plusMonths(expiry), frequency(), DaycountConvention.ACT_365, ShortPeriodConvention.FIRST, DateRollConvention.MODIFIED_FOLLOWING, calendar, -2, 0);
+		return new CapShiftedVol(schedule, forwardCurve.getName(), strike, false, discountCurve.getName(), "bootstrap", marketData.getShiftAsRandomVariable());
+	}
+	private Frequency frequency() {
+		switch(marketData.getUnderlyingTenorInMonths()) {
+		case 1: return Frequency.MONTHLY;
+		case 3: return Frequency.QUARTERLY;
+		case 6: return Frequency.SEMIANNUAL;
+		case 12: return Frequency.ANNUAL;
+		default: throw new IllegalArgumentException("Unsupported cap underlying tenor " + marketData.getUnderlyingTenorInMonths());
+		}
+	}
+	private static RandomVariable[][] filled(final int rows, final int columns, final RandomVariable value) {
+		final RandomVariable[][] matrix = new RandomVariable[rows][columns];
+		for(final RandomVariable[] row : matrix) { Arrays.fill(row, value); }
+		return matrix;
+	}
+	private static RandomVariable[][] copy(final RandomVariable[][] source) {
+		final RandomVariable[][] copy = new RandomVariable[source.length][];
+		for(int i=0; i<source.length; i++) { copy[i] = source[i].clone(); }
+		return copy;
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public double[][] getCapletVolMatrix() throws CalculationException {
-		//initialize the caplet volatility matrix. It has 2 * highest cap expiry - 1 entries since the first caplet has value 0
-		capletVolMatrix = new double[capVolMarketData.getMaxExpiryInMonths()/capVolMarketData.getUnderlyingTenorInMonths()-1][capVolMarketData.getNumberOfStrikes()];
-		capletFixingTimeVectorInYears = new double[capVolMarketData.getMaxExpiryInMonths()/capVolMarketData.getUnderlyingTenorInMonths()-1];
-		for (int i = 0; i < capletFixingTimeVectorInYears.length; i++) {
-			capletFixingTimeVectorInYears[i] = (i+1)*capVolMarketData.getUnderlyingTenorInMonths()/12.0;
-		}
-
-		Frequency frequency = null;
-		switch (capVolMarketData.getUnderlyingTenorInMonths()) {
-		case 1:
-			frequency = Frequency.MONTHLY;
-			break;
-		case 3:
-			frequency = Frequency.QUARTERLY;
-			break;
-		case 6:
-			frequency = Frequency.SEMIANNUAL;
-			break;
-		case 12:
-			frequency = Frequency.ANNUAL;
-			break;
-		default:
-			throw new IllegalArgumentException("Unknown tenor " + capVolMarketData.getUnderlyingTenorInMonths() + ".");
-		}
-
-		//Conversion if underlying tenors are different; not tested yet
-		//analytic model has to contain two forward curves
-		if (capVolMarketData.getUnderlyingTenorInMonths() != capVolMarketData.getUnderlyingTenorInMonthsBeforeChange()) {
-
-			int numberOfExpiriesBeforeChange = 0;
-			while(capVolMarketData.getExpiryInMonths(numberOfExpiriesBeforeChange) <= capVolMarketData.getTenorChangeTimeInMonths()) {
-				numberOfExpiriesBeforeChange++;
-			}
-
-			final int[] expiryVectorInMonthsBeforeChange = new int[numberOfExpiriesBeforeChange];
-			for (int i = 0; i < numberOfExpiriesBeforeChange; i++) {
-				expiryVectorInMonthsBeforeChange[i] = capVolMarketData.getExpiryInMonths(i);
-			}
-			final double[][] capVolMatrixBeforeChange = new double[numberOfExpiriesBeforeChange][capVolMarketData.getNumberOfStrikes()];
-			for (int j = 0; j < capVolMarketData.getNumberOfStrikes(); j++) {
-				for (int i = 0; i < numberOfExpiriesBeforeChange; i++) {
-					capVolMatrixBeforeChange[i][j] = capVolMarketData.getVolMatrix()[i][j];
-				}
-			}
-			final double[] capletFixingTimeVectorInYearsBeforeChange = new double[capVolMarketData.getMaxExpiryInMonths()/capVolMarketData.getUnderlyingTenorInMonths()-1];
-			for (int i = 0; i < capletFixingTimeVectorInYearsBeforeChange.length; i++) {
-				capletFixingTimeVectorInYearsBeforeChange[i] = (i+1)*capVolMarketData.getUnderlyingTenorInMonthsBeforeChange()/12.0;
-			}
-
-			final CapVolMarketData capVolMarketDataBeforeChange = new CapVolMarketData(
-					capVolMarketData.getIndexBeforeChange(),
-					capVolMarketData.getDiscountIndex(),
-					capVolMarketData.getCapTenorStructure(),
-					expiryVectorInMonthsBeforeChange, capVolMarketData.getStrikeVector(),
-					capVolMatrixBeforeChange, capVolMarketData.getShift(),
-					capVolMarketData.getUnderlyingTenorInMonthsBeforeChange());
-
-			final CapletVolBootstrapping capletVolBootstrapperBeforeChange = new CapletVolBootstrapping(capVolMarketDataBeforeChange, analyticModel);
-
-			final TenorConverter tenorConverterBeforeChange = new TenorConverter(
-					correlationProvider,
-					capVolMarketDataBeforeChange.getUnderlyingTenorInMonthsBeforeChange(),
-					capVolMarketData.getUnderlyingTenorInMonths(),
-					capletFixingTimeVectorInYearsBeforeChange,
-					capVolMarketDataBeforeChange.getStrikeVector(),
-					capletVolBootstrapperBeforeChange.getCapletVolMatrix(),
-					capVolMarketDataBeforeChange.getCapTenorStructure(),
-					analyticModel, capVolMarketData.getDiscountIndex(),
-					capVolMarketDataBeforeChange.getIndex(),
-					capVolMarketData.getIndex());
-
-			final double[][] capVolMatrixBeforeChangeNewTenor = capletVolBootstrapperBeforeChange.calculateCapVolsFromCapletVols(tenorConverterBeforeChange.convertTenor());
-
-			for (int j = 0; j < capVolMarketData.getNumberOfStrikes(); j++) {
-				for (int i = 0; i < numberOfExpiriesBeforeChange; i++) {
-					capVolMarketData.setCapVolMatrixEntry(i, j, capVolMatrixBeforeChangeNewTenor[i][j]);
-				}
-			}
-		}
-
-		//loop over the number of strikes of the market cap volatilities
-		for (int j = 0; j < capVolMarketData.getNumberOfStrikes(); j++) {
-			int lastExpiryInMonths = 0;
-			int currentExpiryInMonths = capVolMarketData.getExpiryInMonths(0);
-			int lastCaplet = 0;
-			boolean isFirstCap = true;
-
-			//loop over the number of caplets
-			for (int i = 0; i < capVolMarketData.getMaxExpiryInMonths()/capVolMarketData.getUnderlyingTenorInMonths(); i++) {
-				if (currentExpiryInMonths != (i+1)*capVolMarketData.getUnderlyingTenorInMonths()) {
-					continue;
-				}
-				if (isFirstCap) {
-					for (int k = 0; k < i; k++) {
-						capletVolMatrix[k][j] = capVolMarketData.getCapVolData(0, j);
-						//next line due to numerical errors from strike interpolation
-						if (j+1 < capVolMarketData.getNumberOfStrikes()) {
-							capletVolMatrix[k][j+1] = capletVolMatrix[k][j];
-						}
-					}
-					isFirstCap = false;
-				}
-				else {
-					//rootfinder
-					//bisection method
-					final int currentExpiryRow = capVolMarketData.getRowIndex(currentExpiryInMonths);
-					final BusinessdayCalendar businessdayCalendar = new BusinessdayCalendarExcludingTARGETHolidays(new BusinessdayCalendarExcludingWeekends());
-					final LocalDate localDate = discountCurve.getReferenceDate();
-					final LocalDate startDate = businessdayCalendar.getRolledDate(localDate, 2);
-					//Quoting convention k�nnte auch �bergeben werden
-					VolatilitySurface capletVolatilities = new CapletVolatilitySurface("Cap volatility surface", localDate, capVolMarketData.getCapVolData(currentExpiryRow, j), capletFixingTimeVectorInYears, capVolMarketData.getStrikeVector(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);
-					//Schedule k�nnte auch �bergeben werden
-					final Schedule schedule = ScheduleGenerator.createScheduleFromConventions(localDate, startDate, localDate.plusMonths(currentExpiryInMonths), frequency, DaycountConvention.ACT_365, ShortPeriodConvention.FIRST, DateRollConvention.MODIFIED_FOLLOWING, businessdayCalendar, -2, 0);
-					final CapShiftedVol cap = new CapShiftedVol(schedule, forwardCurve.getName(), capVolMarketData.getStrike(j), false, discountCurve.getName(), capletVolatilities.getName(), capVolMarketData.getShift());
-					final double capPrice = cap.getValueAsPrice(0, analyticModel.addVolatilitySurfaces(capletVolatilities));
-					double sumCapletPrices = Double.MAX_VALUE;
-					double leftPoint = capVolMarketData.getCapVolData(currentExpiryRow, j)*2;
-					while (capPrice - sumCapletPrices <= 0) {
-						leftPoint /= 1.5;
-						for (int l = i; l > lastCaplet; l--) {
-							capletVolMatrix[l-1][j] = leftPoint;
-							if (j+1 < capVolMarketData.getNumberOfStrikes()) {
-								capletVolMatrix[l-1][j+1] = capletVolMatrix[l-1][j];
-							}
-						}
-						capletVolatilities = new CapletVolatilitySurface("Cap volatility surface", localDate, capletVolMatrix, capletFixingTimeVectorInYears, capVolMarketData.getStrikeVector(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);
-						sumCapletPrices = cap.getValueAsPrice(0, analyticModel.addVolatilitySurfaces(capletVolatilities));
-						if(capPrice - sumCapletPrices == 0) {
-							break;
-						}
-					}
-					final double leftValue = capPrice - sumCapletPrices;
-					double rightPoint = leftPoint;
-					while (capPrice - sumCapletPrices >= 0) {
-						rightPoint += 0.1;
-						for (int l = i; l > lastCaplet; l--) {
-							capletVolMatrix[l-1][j] = rightPoint;
-							if (j+1 < capVolMarketData.getNumberOfStrikes()) {
-								capletVolMatrix[l-1][j+1] = capletVolMatrix[l-1][j];
-							}
-						}
-						capletVolatilities = new CapletVolatilitySurface("Cap volatility surface", localDate, capletVolMatrix, capletFixingTimeVectorInYears, capVolMarketData.getStrikeVector(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);
-						sumCapletPrices = cap.getValueAsPrice(0, analyticModel.addVolatilitySurfaces(capletVolatilities));
-						if(capPrice - sumCapletPrices == 0) {
-							break;
-						}
-					}
-					final double rightValue = capPrice - sumCapletPrices;
-					final BisectionSearch bisectionSearch = new BisectionSearch(leftPoint, rightPoint);
-					bisectionSearch.setValue(leftValue);
-					bisectionSearch.setValue(rightValue);
-					while (!bisectionSearch.isDone()) {
-						for (int l = i; l > lastCaplet; l--) {
-							capletVolMatrix[l-1][j] = bisectionSearch.getNextPoint();
-							if (j+1 < capVolMarketData.getNumberOfStrikes()) {
-								capletVolMatrix[l-1][j+1] = capletVolMatrix[l-1][j];
-							}
-						}
-						capletVolatilities = new CapletVolatilitySurface("Cap volatility surface", localDate, capletVolMatrix, capletFixingTimeVectorInYears, capVolMarketData.getStrikeVector(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);
-						sumCapletPrices = cap.getValueAsPrice(0, analyticModel.addVolatilitySurfaces(capletVolatilities));
-						bisectionSearch.setValue(capPrice - sumCapletPrices);
-					}
-					final double volaBestPoint = bisectionSearch.getBestPoint();
-
-					for (int m = i; i - m < (currentExpiryInMonths-lastExpiryInMonths)/capVolMarketData.getUnderlyingTenorInMonths(); m--) {
-						capletVolMatrix[m-1][j] = volaBestPoint;
-					}
-				}
-				lastExpiryInMonths = currentExpiryInMonths;
-				lastCaplet = i;
-				if (capVolMarketData.getRowIndex(currentExpiryInMonths)+1 < capVolMarketData.getNumberOfExpiryDates()) {
-					currentExpiryInMonths = capVolMarketData.getExpiryInMonths(capVolMarketData.getRowIndex(currentExpiryInMonths)+1);
-				}
-			}
-		}
-		return capletVolMatrix;
+		return ScalarAdapter.toDoubleArray(getCapletVolMatrixAsRandomVariable());
 	}
 
-	/**
-	 * Method that implements the opposite direction. That means using a caplet volatility matrix
-	 * the cap volatility matrix is calculated
-	 *
-	 * @param inputCapletVolMatrix The caplet volatility matrix.
-	 * @return The cap volatility matrix.
-	 */
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public double[][] calculateCapVolsFromCapletVols(final double[][] inputCapletVolMatrix) {
-		final double[][] capVolMatrix = new double[capVolMarketData.getNumberOfExpiryDates()][capVolMarketData.getNumberOfStrikes()];
-		final double[] capletFixingTimeVectorInYears = new double[capVolMarketData.getMaxExpiryInMonths()/capVolMarketData.getUnderlyingTenorInMonths()-1];
-		for (int i = 0; i < capletFixingTimeVectorInYears.length; i++) {
-			capletFixingTimeVectorInYears[i] = (i+1)*capVolMarketData.getUnderlyingTenorInMonths()/12.0;
-		}
-
-		Frequency frequency = null;
-		switch (capVolMarketData.getUnderlyingTenorInMonths()) {
-		case 1:
-			frequency = Frequency.MONTHLY;
-			break;
-		case 3:
-			frequency = Frequency.QUARTERLY;
-			break;
-		case 6:
-			frequency = Frequency.SEMIANNUAL;
-			break;
-		case 12:
-			frequency = Frequency.ANNUAL;
-			break;
-		default:
-			throw new IllegalArgumentException("Unknown tenor " + capVolMarketData.getUnderlyingTenorInMonths() + ".");
-		}
-		//loop over the number of strikes of the market cap volatilities
-		for (int j = 0; j < capVolMarketData.getNumberOfStrikes(); j++) {
-			int lastExpiryInMonths = 0;
-			int currentExpiryInMonths = capVolMarketData.getExpiryInMonths(0);
-			boolean isFirstCaplet = true;
-			//loop over the number of caps
-			for (int i = 0; i < capVolMarketData.getNumberOfExpiryDates(); i++) {
-				if (isFirstCaplet) {
-					capVolMatrix[0][j] = inputCapletVolMatrix[0][j];
-					//next line due to numerical errors from strike interpolation
-					if (j+1 < capVolMarketData.getNumberOfStrikes()) {
-						capVolMatrix[0][j+1] = capVolMatrix[0][j];
-					}
-					isFirstCaplet = false;
-				}
-				else {
-					//rootfinder
-					//bisection method
-					final LocalDate localDate = discountCurve.getReferenceDate();
-					VolatilitySurface capletVolatilities = new CapletVolatilitySurface("Cap volatility surface", localDate, inputCapletVolMatrix, capletFixingTimeVectorInYears, capVolMarketData.getStrikeVector(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);
-					final Schedule schedule = ScheduleGenerator.createScheduleFromConventions(localDate, localDate, localDate.plusMonths(currentExpiryInMonths), frequency, DaycountConvention.ACT_365, ShortPeriodConvention.FIRST, DateRollConvention.MODIFIED_FOLLOWING, new BusinessdayCalendarExcludingTARGETHolidays(new BusinessdayCalendarExcludingWeekends()), -2, 0);
-					final CapShiftedVol cap = new CapShiftedVol(schedule, forwardCurve.getName(), capVolMarketData.getStrike(j), false, discountCurve.getName(), capletVolatilities.getName(), capVolMarketData.getShift());
-					final double sumCapletPrices = cap.getValueAsPrice(0, analyticModel.addVolatilitySurfaces(capletVolatilities));
-					double capPrice = Double.MAX_VALUE;
-					double leftPoint = inputCapletVolMatrix[lastExpiryInMonths/capVolMarketData.getUnderlyingTenorInMonths()-1][j];
-					while (capPrice - sumCapletPrices >= 0) {
-						leftPoint /= 1.5;
-						capletVolatilities = new CapletVolatilitySurface("Cap volatility surface", localDate, leftPoint, capletFixingTimeVectorInYears, capVolMarketData.getStrikeVector(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);
-						capPrice = cap.getValueAsPrice(0, analyticModel.addVolatilitySurfaces(capletVolatilities));
-						if(capPrice - sumCapletPrices == 0) {
-							break;
-						}
-					}
-					final double leftValue = capPrice - sumCapletPrices;
-					double rightPoint = leftPoint;
-					while (capPrice - sumCapletPrices <= 0) {
-						rightPoint += 0.1;
-						capletVolatilities = new CapletVolatilitySurface("Cap volatility surface", localDate, rightPoint, capletFixingTimeVectorInYears, capVolMarketData.getStrikeVector(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);
-						capPrice = cap.getValueAsPrice(0, analyticModel.addVolatilitySurfaces(capletVolatilities));
-						if(capPrice - sumCapletPrices == 0) {
-							break;
-						}
-					}
-					final double rightValue = capPrice - sumCapletPrices;
-					final BisectionSearch bisectionSearch = new BisectionSearch(leftPoint, rightPoint);
-					bisectionSearch.setValue(leftValue);
-					bisectionSearch.setValue(rightValue);
-					while (!bisectionSearch.isDone()) {
-						capletVolatilities = new CapletVolatilitySurface("Cap volatility surface", localDate, bisectionSearch.getNextPoint(), capletFixingTimeVectorInYears, capVolMarketData.getStrikeVector(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);
-						capPrice = cap.getValueAsPrice(0, analyticModel.addVolatilitySurfaces(capletVolatilities));
-						bisectionSearch.setValue(capPrice - sumCapletPrices);
-					}
-					final double volaBestPoint = bisectionSearch.getBestPoint();
-					capVolMatrix[i][j] = volaBestPoint;
-				}
-				lastExpiryInMonths = currentExpiryInMonths;
-				if (capVolMarketData.getRowIndex(currentExpiryInMonths)+1 < capVolMarketData.getNumberOfExpiryDates()) {
-					currentExpiryInMonths = capVolMarketData.getExpiryInMonths(capVolMarketData.getRowIndex(currentExpiryInMonths)+1);
-				}
-			}
-		}
-		return capVolMatrix;
-	}
-
-	public AnalyticModel getParsedModel() {
-		return analyticModel;
-	}
-
-	public DiscountCurve getDiscountCurve() {
-		return discountCurve;
-	}
-
-	public ForwardCurve getForwardCurve() {
-		return forwardCurve;
-	}
-
-	public double[] getCapletFixingTimeVectorInYears() {
-		return capletFixingTimeVectorInYears;
+		return ScalarAdapter.toDoubleArray(calculateCapVolsFromCapletVolsAsRandomVariable(ScalarAdapter.toRandomVariableArray(inputCapletVolMatrix)));
 	}
 }

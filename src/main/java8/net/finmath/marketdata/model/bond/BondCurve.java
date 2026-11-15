@@ -1,164 +1,106 @@
-/*
- * (c) Copyright finmath.net, Germany. Contact: info@finmath.net.
- *
- * Created on 01.06.2018
- */
 package net.finmath.marketdata.model.bond;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
+import java.util.Arrays;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.AbstractCurve;
 import net.finmath.marketdata.model.curves.Curve;
 import net.finmath.marketdata.model.curves.CurveBuilder;
+import net.finmath.marketdata.model.curves.DiscountCurve;
+import net.finmath.stochastic.RandomVariable;
 
 /**
- * Implements the bond curve as a curve object, see {@link net.finmath.marketdata.model.curves.Curve}.
- *
- * The bond curve is built as a product of a given reference discount curve and spread curve.
- * Since it is not clear in general if the reference curve or the spread curve are given in terms of
- * discount factors or zero rates, this class distinguishes between all possible cases of types.
- *
- * For the curve types provided see {@link net.finmath.marketdata.model.bond.BondCurve.Type}.
- *
- * @author Moritz Scherrmann
- * @version 1.0
+ * Product of reference and spread curves, each represented by discount factors or
+ * zero rates. Embedded curve parameters are ordered reference first, spread second.
+ * All transformations preserve dependencies and pass the model to both children.
+ * Unlike the primitive baseline, name and reference date use the initialized base
+ * fields instead of uninitialized shadow fields.
  */
-public class BondCurve extends AbstractCurve  {
-
+public class BondCurve extends AbstractCurve implements DiscountCurve {
 	private static final long serialVersionUID = -7832169179168188306L;
-
-	/**
-	 * Possible curve types, where the first term stands for the reference discount curve and the
-	 * second term stands for the spread curve.
-	 *
-	 * Example:
-	 * "DISCOUNTFACTOR_ZERORATE" means that the "getValue" method of the reference discount curve returns a value expressed as
-	 * discount factor and the "getValue" method of the spread curve returns a value expressed as
-	 * zero rate.
-	 *
-	 * @author Moritz Scherrmann
-	 */
+	/** Representation of reference and spread curves, respectively. */
 	public enum Type {
-		DISCOUNTFACTOR_DISCOUNTFACTOR,
-		ZERORATE_DISCOUNTFACTOR,
-		DISCOUNTFACTOR_ZERORATE,
-		ZERORATE_ZERORATE,
+		DISCOUNTFACTOR_DISCOUNTFACTOR, ZERORATE_DISCOUNTFACTOR,
+		DISCOUNTFACTOR_ZERORATE, ZERORATE_ZERORATE
 	}
-
-	private String name;
-	private LocalDate referenceDate;
 	private final Curve referenceCurve;
 	private final Curve spreadCurve;
 	private final Type type;
 
-	/**
-	 * Creates a bond curve.
-	 *
-	 * @param name Name of the curve.
-	 * @param referenceDate The reference date for this curve, i.e., the date which defined t=0.
-	 * @param referenceCurve The reference discount curve.
-	 * @param spreadCurve The given spread curve.
-	 * @param type The types of the given curves "referenceCurve" and "spreadCurve" (discount factor or zero rate)
-	 */
-	public BondCurve(
-			final String name,
-			final LocalDate referenceDate,
-			final Curve referenceCurve,
-			final Curve spreadCurve,
-			final Type type
-			) {
-		super(name,referenceDate);
-		this.referenceCurve=referenceCurve;
-		this.spreadCurve=spreadCurve;
-		this.type=type;
+	/** Creates a bond curve with dependency-preserving embedded component curves. */
+	public BondCurve(final String name, final LocalDate referenceDate, final Curve referenceCurve, final Curve spreadCurve, final Type type) {
+		super(name, referenceDate);
+		this.referenceCurve = referenceCurve;
+		this.spreadCurve = spreadCurve;
+		this.type = type;
 	}
 
 	@Override
-	public double getValue(final double time) {
-		return getValue(null,time);
+	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
+		RandomVariable reference = referenceCurve.getValueAsRandomVariable(model, time);
+		RandomVariable spread = spreadCurve.getValueAsRandomVariable(model, time);
+		if(type == Type.ZERORATE_DISCOUNTFACTOR || type == Type.ZERORATE_ZERORATE) { reference = reference.mult(-time).exp(); }
+		if(type == Type.DISCOUNTFACTOR_ZERORATE || type == Type.ZERORATE_ZERORATE) { spread = spread.mult(-time).exp(); }
+		return reference.mult(spread);
 	}
+	@Override
+	public RandomVariable getDiscountFactorAsRandomVariable(final double time) { return getValueAsRandomVariable(time); }
+	@Override
+	public RandomVariable getDiscountFactorAsRandomVariable(final AnalyticModel model, final double time) { return getValueAsRandomVariable(model, time); }
+	public RandomVariable getZeroRateAsRandomVariable(final double maturity) {
+		return maturity == 0.0 ? getZeroRateAsRandomVariable(1E-14) : getValueAsRandomVariable(maturity).log().div(-maturity);
+	}
+	public Curve getReferenceCurve() { return referenceCurve; }
+	public Curve getSpreadCurve() { return spreadCurve; }
+	public String getType() { return type.toString(); }
+	@Override
+	public RandomVariable[] getParameterAsRandomVariable() {
+		final RandomVariable[] reference = parameters(referenceCurve), spread = parameters(spreadCurve);
+		final RandomVariable[] result = Arrays.copyOf(reference, reference.length+spread.length);
+		System.arraycopy(spread, 0, result, reference.length, spread.length);
+		return result;
+	}
+	@Override
+	public BondCurve getCloneForParameter(final RandomVariable[] parameter) throws CloneNotSupportedException {
+		final int referenceLength = parameters(referenceCurve).length, spreadLength = parameters(spreadCurve).length;
+		if(parameter.length != referenceLength+spreadLength) { throw new IllegalArgumentException("Wrong bond-curve parameter dimension."); }
+		return new BondCurve(getName(), getReferenceDate(), referenceLength == 0 ? referenceCurve : referenceCurve.getCloneForParameter(Arrays.copyOfRange(parameter, 0, referenceLength)),
+				spreadLength == 0 ? spreadCurve : spreadCurve.getCloneForParameter(Arrays.copyOfRange(parameter, referenceLength, parameter.length)), type);
+	}
+	@Override
+	public void setParameter(final RandomVariable[] parameter) { throw new UnsupportedOperationException("Use getCloneForParameter on immutable bond curves."); }
+	@Override
+	public CurveBuilder getCloneBuilder() { throw new UnsupportedOperationException("A derived bond curve has no interpolation-point builder; clone its component parameters."); }
+	private static RandomVariable[] parameters(final Curve curve) {
+		final RandomVariable[] parameters = curve.getParameterAsRandomVariable();
+		return parameters == null ? new RandomVariable[0] : parameters;
+	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getDiscountFactor(final double time) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getDiscountFactor(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(model, time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getZeroRate(final double maturity) { return ScalarAdapter.toDouble(getZeroRateAsRandomVariable(maturity)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
-		switch(type) {
-		case DISCOUNTFACTOR_DISCOUNTFACTOR:
-			return referenceCurve.getValue(model, time)*spreadCurve.getValue(model, time);
-		case ZERORATE_DISCOUNTFACTOR:
-			return Math.exp(-time*referenceCurve.getValue(time))*spreadCurve.getValue(model, time);
-		case DISCOUNTFACTOR_ZERORATE:
-			return referenceCurve.getValue(model, time)*Math.exp(-time*spreadCurve.getValue(time));
-		case ZERORATE_ZERORATE:
-		default:
-			return Math.exp(-time*referenceCurve.getValue(time))*Math.exp(-time*spreadCurve.getValue(time));
-		}
+	public BondCurve getCloneForParameter(final double[] parameter) throws CloneNotSupportedException {
+		return getCloneForParameter(ScalarAdapter.toRandomVariableArray(parameter));
 	}
-
-	public double getDiscountFactor(final double time) {
-		return getValue(time);
-	}
-
-	public double getDiscountFactor(final AnalyticModel model, final double time) {
-		return getValue(model, time);
-	}
-
-	/**
-	 * Returns the zero rate for a given maturity, i.e., -ln(df(T)) / T where T is the given maturity and df(T) is
-	 * the discount factor at time $T$.
-	 *
-	 * @param maturity The given maturity.
-	 * @return The zero rate.
-	 */
-	public double getZeroRate(final double maturity)
-	{
-		if(maturity == 0) {
-			return this.getZeroRate(1.0E-14);
-		}
-
-		return -Math.log(getDiscountFactor(null, maturity))/maturity;
-	}
-
 	@Override
-	public CurveBuilder getCloneBuilder() throws CloneNotSupportedException {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
-	public String getName() {
-		return name;
-	}
-
-	@Override
-	public LocalDate getReferenceDate() {
-		return referenceDate;
-	}
-
-	public Curve getReferenceCurve() {
-		return referenceCurve;
-	}
-
-	public Curve getSpreadCurve() {
-		return spreadCurve;
-	}
-
-	public String getType() {
-		return type.toString();
-	}
-
-	@Override
-	public double[] getParameter() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override
-	public void setParameter(final double[] parameter) {
-		// TODO Auto-generated method stub
-
-	}
-
-
-
+	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
 
 }

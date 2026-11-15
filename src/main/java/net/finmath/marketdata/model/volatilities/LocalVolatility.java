@@ -1,5 +1,7 @@
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import net.finmath.stochastic.RandomVariable;
 
 /**
@@ -7,10 +9,10 @@ import net.finmath.stochastic.RandomVariable;
  * {@code sigma = sigma(t, S)}.
  *
  * <p>
- * The interface is intentionally framework-neutral. The scalar method
- * {@link #getValue(double, double)} is the primary method and is suitable for
- * finite-difference models. The random-variable overload is provided as a
- * default method for Monte Carlo models.
+ * The interface is intentionally framework-neutral. Built-in implementations evaluate through {@link #getValueAsRandomVariable(double, RandomVariable)}.
+ * The scalar method remains a compatibility boundary for finite-difference models.
+ * Third-party scalar implementations retain their passive pathwise default;
+ * selected asset derivatives require an explicit RV rule.
  * </p>
  *
  * <p>
@@ -52,7 +54,7 @@ public interface LocalVolatility {
 	 * @return The local volatility random variable.
 	 */
 	default RandomVariable getValue(final double time, final RandomVariable assetValue) {
-		return assetValue.apply(x -> getValue(time, x));
+		return getValueAsRandomVariable(time, assetValue);
 	}
 
 	/**
@@ -65,5 +67,26 @@ public interface LocalVolatility {
 	 */
 	default RandomVariable getLocalVolatility(final double time, final RandomVariable assetValue) {
 		return getValue(time, assetValue);
+	}
+
+	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
+	default RandomVariable getValueAsRandomVariable(double time, double assetValue) {
+		return ScalarAdapter.toRandomVariable(getValue(time, assetValue));
+	}
+
+	/** Evaluate selected asset values without erasing derivative dependencies. */
+	default RandomVariable getValueAsRandomVariable(final double time, final RandomVariable assetValue) {
+		if(assetValue instanceof net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiable) {
+			throw new UnsupportedOperationException("Implement an RV rule for active asset values.");
+		}
+		return assetValue.apply(value -> getValue(time, value));
+	}
+	/** RV local volatility alias. */
+	default RandomVariable getLocalVolatilityAsRandomVariable(final double time, final double assetValue) {
+		return getValueAsRandomVariable(time, assetValue);
+	}
+	/** RV local volatility alias. */
+	default RandomVariable getLocalVolatilityAsRandomVariable(final double time, final RandomVariable assetValue) {
+		return getValueAsRandomVariable(time, assetValue);
 	}
 }

@@ -5,6 +5,8 @@
  */
 package net.finmath.marketdata.calibration;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * An objects having a dependence on a parameter (double[]).
@@ -25,6 +27,16 @@ public interface ParameterObject {
 	double[] getParameter();
 
 	/**
+	 * Returns parameters with their dependency identities and scenario values.
+	 * Legacy implementations inherit a passive scalar adapter; RV implementations
+	 * override this method and retain {@link #getParameter()} as a scalar adapter.
+	 * @return The parameter vector, or null for an unparameterized object.
+	 */
+	default RandomVariable[] getParameterAsRandomVariable() {
+		return ScalarAdapter.toRandomVariableArray(getParameter());
+	}
+
+	/**
 	 * Create a clone with a modified parameter.
 	 *
 	 * @param value The new parameter.
@@ -34,11 +46,31 @@ public interface ParameterObject {
 	ParameterObject getCloneForParameter(double[] value) throws CloneNotSupportedException;
 
 	/**
+	 * Creates a clone retaining supplied RV dependencies. Legacy implementations
+	 * accept passive scalar values only; override to support AAD and scenarios.
+	 * @param value The new parameters.
+	 * @return A clone with modified parameters.
+	 * @throws CloneNotSupportedException If cloning is unsupported.
+	 */
+	default ParameterObject getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException {
+		return getCloneForParameter(ScalarAdapter.toDoubleArray(value));
+	}
+
+	/**
 	 * Set the current parameter and change the state of the objects.
 	 *
 	 * @param parameter The parameter associated with the new state of the objects.
 	 */
 	@Deprecated
 	void setParameter(double[] parameter);
+
+	/**
+	 * Legacy mutable parameter replacement; prefer immutable clones.
+	 * @param parameter New parameters.
+	 */
+	@Deprecated
+	default void setParameter(final RandomVariable[] parameter) {
+		setParameter(ScalarAdapter.toDoubleArray(parameter));
+	}
 
 }

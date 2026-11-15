@@ -1,200 +1,215 @@
-/*
- * (c) Copyright Christian P. Fries, Germany. Contact: email@christian-fries.de.
- *
- * Created on 30.08.2014
- */
-
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
-import java.util.function.DoubleUnaryOperator;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.ForwardCurve;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
- * A parametric caplet volatility surface created form the four parameter model
- * for the instantaneous forward rate lognormal volatility given by
- * \( \sigma(t) = (a + b t) \exp(- c t) + d \).
- *
- * In other words, the Black volatility for maturity T is given by
- * \[ \sqrt{ \frac{1}{T} \int_0^T ((a + b t) \exp(- c t) + d)^2 dt } \].
- *
- * Note: quoting convention of the functional form is LOGNORMAL, but container may
- * provide data in other conventions.
- *
- * @author Christian Fries
- * @version 1.0
+ * Integrated four-parameter volatility ((a+b*t)*exp(-c*t)+d).
+ * All four parameters retain their first-order and pathwise dependencies, including
+ * c=0. The exponential integral uses a convergent Taylor evaluation near zero
+ * instead of freezing c. Maturity and time scaling are passive conventions.
+ * The integrated root-mean-square output is interpreted in the supplied native
+ * quoting convention, including PRICE as supported by the primitive API. Price
+ * conversion diagnoses values outside the option inversion domain.
+ * At an identically zero integrated shape the norm has no unique classical
+ * derivative; this implementation selects the zero subgradient on each such path.
+ * Negative or nonfinite computed integrated variance is diagnosed explicitly.
  */
 public class CapletVolatilitiesParametric extends AbstractVolatilitySurfaceParametric {
-
+	private final RandomVariable a,b,c,d;
 	private final double timeScaling;
-	private final double a,b,c,d;
 
 	/**
-	 * Create a model with parameters a,b,c,d defining a lognormal volatility surface.
-	 *
-	 * @param name The name of this volatility surface.
-	 * @param referenceDate The reference date for this volatility surface, i.e., the date which defined t=0.
-	 * @param forwardCurve The underlying forward curve.
-	 * @param discountCurve The associated discount curve.
-	 * @param a The parameter a
-	 * @param b The parameter b
-	 * @param c The parameter c
-	 * @param d The parameter d
-	 * @param timeScaling A scaling factor applied to t when converting from global double time to the parametric function argument t.
-	 * @param quotingConvention The quoting convention reflected by the parametetric form (e.g. lognormal or normal).
+	 * Create a surface with selected RV parameters.
+	 * @param name Surface identity.
+	 * @param referenceDate Time origin.
+	 * @param forwardCurve Underlying forward curve for quote conversion.
+	 * @param discountCurve Discount curve for quote conversion.
+	 * @param a Constant exponential coefficient.
+	 * @param b Linear exponential coefficient.
+	 * @param c Decay rate.
+	 * @param d Constant volatility coefficient.
+	 * @param timeScaling Positive time scale.
+	 * @param quotingConvention Native quote convention, including PRICE.
 	 */
+	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
+			final ForwardCurve forwardCurve, final DiscountCurve discountCurve,
+			final RandomVariable a, final RandomVariable b, final RandomVariable c, final RandomVariable d,
+			final double timeScaling, final QuotingConvention quotingConvention) {
+		super(name,referenceDate,forwardCurve,discountCurve,quotingConvention,null);
+		if(!Double.isFinite(timeScaling) || timeScaling <= 0 || quotingConvention == null) {
+			throw new IllegalArgumentException("Positive time scale and native quote convention required.");
+		}
+		this.a=a; this.b=b; this.c=c; this.d=d; this.timeScaling=timeScaling;
+	}
+
+	/**
+	 * Create a lognormal surface with unit time scale and no conversion curves.
+	 * @param name Surface identity.
+	 * @param referenceDate Time origin.
+	 * @param a Constant exponential coefficient.
+	 * @param b Linear exponential coefficient.
+	 * @param c Decay rate.
+	 * @param d Constant volatility coefficient.
+	 */
+	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
+			final RandomVariable a, final RandomVariable b, final RandomVariable c, final RandomVariable d) {
+		this(name,referenceDate,null,null,a,b,c,d,1,QuotingConvention.VOLATILITYLOGNORMAL);
+	}
+
+	/**
+	 * Creates a lognormal surface with explicit conversion curves and time scaling.
+	 * @param name Surface name.
+	 * @param referenceDate Time origin.
+	 * @param forwardCurve Underlying forward curve.
+	 * @param discountCurve Associated discount curve.
+	 * @param a Constant exponential coefficient.
+	 * @param b Linear exponential coefficient.
+	 * @param c Decay rate.
+	 * @param d Constant volatility coefficient.
+	 * @param timeScaling Positive passive time scale.
+	 */
+	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
+			final ForwardCurve forwardCurve, final DiscountCurve discountCurve,
+			final RandomVariable a, final RandomVariable b, final RandomVariable c, final RandomVariable d, final double timeScaling) {
+		this(name,referenceDate,forwardCurve,discountCurve,a,b,c,d,timeScaling,QuotingConvention.VOLATILITYLOGNORMAL);
+	}
+
+	/**
+	 * Creates a lognormal surface without conversion curves and with explicit time scaling.
+	 * @param name Surface name.
+	 * @param referenceDate Time origin.
+	 * @param a Constant exponential coefficient.
+	 * @param b Linear exponential coefficient.
+	 * @param c Decay rate.
+	 * @param d Constant volatility coefficient.
+	 * @param timeScaling Positive passive time scale.
+	 */
+	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
+			final RandomVariable a, final RandomVariable b, final RandomVariable c, final RandomVariable d, final double timeScaling) {
+		this(name,referenceDate,null,null,a,b,c,d,timeScaling,QuotingConvention.VOLATILITYLOGNORMAL);
+	}
+
+	@Override
+	public RandomVariable getValueAsRandomVariable(final double maturity, final double strike, final QuotingConvention convention) {
+		return getValueAsRandomVariable(null,maturity,strike,convention);
+	}
+
+	@Override
+	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
+		return getValueAsRandomVariable(model,maturity,new Scalar(strike),convention);
+	}
+
+	@Override
+	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
+		if(maturity <= 0) { return new Scalar(0); }
+		final double t=maturity*timeScaling;
+		final RandomVariable variance=a.squared().mult(moment(c.mult(2),t,0))
+				.add(a.mult(b).mult(2).mult(moment(c.mult(2),t,1)))
+				.add(b.squared().mult(moment(c.mult(2),t,2)))
+				.add(a.mult(d).mult(2).mult(moment(c,t,0)))
+				.add(b.mult(d).mult(2).mult(moment(c,t,1))).add(d.squared().mult(t));
+		return convertFromToAsRandomVariable(model,maturity,strike,sqrtIntegratedVariance(variance.div(maturity)),getQuotingConvention(),convention);
+	}
+
+	@Override
+	public RandomVariable[] getParameterAsRandomVariable() { return new RandomVariable[] {a,b,c,d}; }
+	@Override
+	public void setParameter(final RandomVariable[] parameter) { throw new UnsupportedOperationException("Immutable surface: use getCloneForParameter."); }
+	@Override
+	public CapletVolatilitiesParametric getCloneForParameter(final RandomVariable[] parameter) {
+		if(parameter.length != 4) { throw new IllegalArgumentException("Four parameters required."); }
+		return new CapletVolatilitiesParametric(getName(),getReferenceDate(),getForwardCurve(),getDiscountCurve(),
+				parameter[0],parameter[1],parameter[2],parameter[3],timeScaling,getQuotingConvention());
+	}
+
+	/** Zero subgradient of the integrated norm at zero; the positive branch is unchanged. */
+	static RandomVariable sqrtIntegratedVariance(final RandomVariable variance) {
+		final RandomVariable passive = variance.getValues();
+		final double minimum = passive.getMin();
+		if(!Double.isFinite(minimum) || !Double.isFinite(passive.getMax()) || minimum < 0) {
+			throw new IllegalArgumentException("Integrated variance must be nonnegative and finite on every path.");
+		}
+		if(minimum > 0) { return variance.sqrt(); }
+		final RandomVariable one = new Scalar(1);
+		// Only regime selection is passive. Keep a safe, connected RV expression on
+		// zero paths so sqrt never generates infinity subsequently multiplied by zero.
+		final RandomVariable positive = passive.mult(-1).choose(new Scalar(0),one);
+		return variance.mult(positive).add(one.sub(positive)).sqrt().mult(positive);
+	}
+
+	private static RandomVariable moment(final RandomVariable decay, final double t, final int order) {
+		final RandomVariable x=decay.mult(t);
+		// Passive numerical-regime selection only; both economic branches remain RV expressions.
+		final RandomVariable small=x.getValues().abs().sub(0.1).choose(new Scalar(0),new Scalar(1));
+		final RandomVariable safe=x.add(small);
+		RandomVariable integral=safe.mult(-1).exp().mult(-1).add(1).div(safe);
+		for(int k=1;k<=order;k++) { integral=integral.mult(k).sub(safe.mult(-1).exp()).div(safe); }
+		RandomVariable term=new Scalar(1), series=term.div(order+1);
+		// Avoid evaluating powers at large x on the inactive Taylor branch.
+		final RandomVariable seriesX=x.mult(small);
+		for(int j=1;j<=16;j++) { term=term.mult(seriesX).div(-j); series=series.add(term.div(j+order+1)); }
+		return series.mult(small).add(integral.mult(small.mult(-1).add(1))).mult(Math.pow(t,order+1));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public CapletVolatilitiesParametric(
 			final String name,
 			final LocalDate referenceDate,
 			final ForwardCurve forwardCurve,
 			final DiscountCurve discountCurve,
 			final double a, final double b, final double c, final double d, final double timeScaling, final QuotingConvention quotingConvention) {
-		super(name, referenceDate, forwardCurve, discountCurve, quotingConvention, null);
-		this.timeScaling = timeScaling;
-		this.a = a;
-		this.b = b;
-		this.c = c;
-		this.d = d;
+		this(name, referenceDate, forwardCurve, discountCurve, ScalarAdapter.toRandomVariable(a), ScalarAdapter.toRandomVariable(b), ScalarAdapter.toRandomVariable(c), ScalarAdapter.toRandomVariable(d), timeScaling, quotingConvention);
 	}
 
-	/**
-	 * Create a model with parameters a,b,c,d defining a lognormal volatility surface.
-	 *
-	 * @param name The name of this volatility surface.
-	 * @param referenceDate The reference date for this volatility surface, i.e., the date which defined t=0.
-	 * @param forwardCurve The underlying forward curve.
-	 * @param discountCurve The associated discount curve.
-	 * @param a The parameter a
-	 * @param b The parameter b
-	 * @param c The parameter c
-	 * @param d The parameter d
-	 * @param timeScaling A scaling factor applied to t when converting from global double time to the parametric function argument t.
-	 */
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
 			final ForwardCurve forwardCurve,
 			final DiscountCurve discountCurve,
 			final double a, final double b, final double c, final double d, final double timeScaling) {
-		super(name, referenceDate, forwardCurve, discountCurve, QuotingConvention.VOLATILITYLOGNORMAL, null);
-		this.timeScaling = timeScaling;
-		this.a = a;
-		this.b = b;
-		this.c = c;
-		this.d = d;
+		this(name, referenceDate, forwardCurve, discountCurve, ScalarAdapter.toRandomVariable(a), ScalarAdapter.toRandomVariable(b), ScalarAdapter.toRandomVariable(c), ScalarAdapter.toRandomVariable(d), timeScaling);
 	}
 
-	/**
-	 * Create a model with parameters a,b,c,d.
-	 *
-	 * @param name The name of this volatility surface.
-	 * @param referenceDate The reference date for this volatility surface, i.e., the date which defined t=0.
-	 * @param a The parameter a
-	 * @param b The parameter b
-	 * @param c The parameter c
-	 * @param d The parameter d
-	 * @param timeScaling A scaling factor applied to t when converting from global double time to the parametric function argument t.
-	 */
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
 			final double a, final double b, final double c, final double d, final double timeScaling) {
-		this(name, referenceDate, null, null, a, b, c, d, timeScaling);
+		this(name, referenceDate, ScalarAdapter.toRandomVariable(a), ScalarAdapter.toRandomVariable(b), ScalarAdapter.toRandomVariable(c), ScalarAdapter.toRandomVariable(d), timeScaling);
 	}
 
-	/**
-	 * Create a model with parameters a,b,c,d.
-	 *
-	 * @param name The name of this volatility surface.
-	 * @param referenceDate The reference date for this volatility surface, i.e., the date which defined t=0.
-	 * @param a The parameter a
-	 * @param b The parameter b
-	 * @param c The parameter c
-	 * @param d The parameter d
-	 */
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate, final double a, final double b, final double c, final double d) {
-		this(name, referenceDate, a, b, c, d, 1.0);
+		this(name, referenceDate, ScalarAdapter.toRandomVariable(a), ScalarAdapter.toRandomVariable(b), ScalarAdapter.toRandomVariable(c), ScalarAdapter.toRandomVariable(d));
 	}
 
-	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValue(double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
-	 */
-	@Override
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public double getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return getValue(null, maturity, strike, quotingConvention);
+		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, strike, quotingConvention));
 	}
 
-	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValue(net.finmath.marketdata.model.AnalyticModelInterface, double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
-	 */
-	@Override
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public double getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		if(maturity <= 0) {
-			return 0;
-		}
-
-		final double T = maturity * timeScaling;
-
-		/*
-		 * Integral of the square of the instantaneous volatility function
-		 * ((a + b * T) * Math.exp(- c * T) + d);
-		 */
-		double integratedVariance;
-		if(Math.abs(c*T) > 1E-5) {
-			final double u = Math.exp(-c*T);
-			final double u2 = Math.exp(-2*c*T);
-
-			final DoubleUnaryOperator umxlogu = x -> (u-x)/Math.log(u);
-			final DoubleUnaryOperator u2mxlogu2 = x -> (u2-x)/Math.log(u2);
-
-			final double expA1 = umxlogu.applyAsDouble(1.0);
-			final double expA2 = umxlogu.applyAsDouble(expA1) * 2.0;
-			final double expB1 = u2mxlogu2.applyAsDouble(1.0);
-			final double expB2 = u2mxlogu2.applyAsDouble(expB1) * 2.0;
-			final double expB3 = u2mxlogu2.applyAsDouble(expB2) * 3.0;
-
-			/*
-			 * http://www.wolframalpha.com/input/?i=integrate+%28%28a+%2B+b+*+t%29+*+exp%28-+c+*+t%29+%2B+d%29%5E2+from+0+to+T
-			 * integral_0^T ((a+b t) exp(-(c t))+d)^2  dt = 1/4 ((e^(-2 c T) (-2 a^2 c^2-2 a b c (2 c T+1)+b^2 (-(2 c T (c T+1)+1))))/c^3+(2 a^2 c^2+2 a b c+b^2)/c^3-(8 d e^(-c T) (a c+b c T+b))/c^2+(8 d (a c+b))/c^2+4 d^2 T)
-			 */
-			integratedVariance = a*a*T*expB1
-					+ a*b*T*T*expB2
-					+ 2.0*a*d*T*expA1
-					+ b*b*T*T*T*expB3/3.0
-					+ b*d*T*T*expA2
-					+ d*d*T;
-		}
-		else {
-			// Treat c as c = 0
-
-			/*
-			 * http://www.wolframalpha.com/input/?i=expand+%28integrate+%28%28a+%2B+b+*+t%29+%2B+d%29%5E2+from+0+to+T%29
-			 */
-			integratedVariance = a*a*T + a*b*T*T + 2*a*d*T + (b*b*T*T*T)/3.0 + b*d*T*T + d*d*T;
-		}
-
-		final double value = Math.sqrt(integratedVariance/maturity);
-		return convertFromTo(model, maturity, strike, value, this.getQuotingConvention(), quotingConvention);
+		return ScalarAdapter.toDouble(getValueAsRandomVariable(model, maturity, strike, quotingConvention));
 	}
 
-	@Override
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public double[] getParameter() {
-		final double[] parameter = new double[4];
-		parameter[0] = a;
-		parameter[1] = b;
-		parameter[2] = c;
-		parameter[3] = d;
-
-		return parameter;
+		return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable());
 	}
 
-	@Override
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public void setParameter(final double[] parameter) {
-		throw new UnsupportedOperationException("This class is immutable.");
+		setParameter(ScalarAdapter.toRandomVariableArray(parameter));
 	}
 
-	@Override
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public AbstractVolatilitySurfaceParametric getCloneForParameter(final double[] value) throws CloneNotSupportedException {
-		return new CapletVolatilitiesParametric(getName(), getReferenceDate(), getForwardCurve(), getDiscountCurve(), value[0], value[1], value[2], value[3], timeScaling, getQuotingConvention());
+		return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value));
 	}
-
 }

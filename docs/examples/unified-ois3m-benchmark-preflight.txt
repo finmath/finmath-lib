@@ -1,0 +1,7 @@
+Quotes=40; fitted parameters=40; downstream trades=3; initial optimizer workers=1
+Double/RV PV=-0.03207057320744752 / -0.03207057320744776
+Double/RV cold calibration iterations=8 / 14
+Double/RV calibration RMS=1.4516015465322806E-16 / 1.6370685778703392E-16
+AAD equation norm=1.0353730783925982E-15; condition=86.03159259807809
+Maximum aggregate quote errors at [1.0E-4, 1.0E-5, 1.0E-6]=[1.972533100746965E-8, 1.8367798948482061E-10, 2.1902149538455262E-10]
+Double/RV/independent values, 3-by-40 quote bumps at three steps, aggregate/matrix consistency and full initial-request risk passed.

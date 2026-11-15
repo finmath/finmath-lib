@@ -17,20 +17,20 @@ import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameters;
 
-import net.finmath.marketdata2.calibration.ParameterObject;
-import net.finmath.marketdata2.calibration.Solver;
-import net.finmath.marketdata2.model.AnalyticModel;
-import net.finmath.marketdata2.model.AnalyticModelFromCurvesAndVols;
-import net.finmath.marketdata2.model.curves.Curve;
-import net.finmath.marketdata2.model.curves.CurveInterpolation.ExtrapolationMethod;
-import net.finmath.marketdata2.model.curves.CurveInterpolation.InterpolationEntity;
-import net.finmath.marketdata2.model.curves.CurveInterpolation.InterpolationMethod;
-import net.finmath.marketdata2.model.curves.DiscountCurveInterpolation;
-import net.finmath.marketdata2.model.curves.ForwardCurveFromDiscountCurve;
-import net.finmath.marketdata2.model.curves.ForwardCurveInterface;
-import net.finmath.marketdata2.model.curves.ForwardCurveInterpolation;
-import net.finmath.marketdata2.products.AnalyticProduct;
-import net.finmath.marketdata2.products.Swap;
+import net.finmath.marketdata.calibration.ParameterObject;
+import net.finmath.marketdata.calibration.Solver;
+import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.marketdata.model.AnalyticModelFromCurvesAndVols;
+import net.finmath.marketdata.model.curves.Curve;
+import net.finmath.marketdata.model.curves.CurveInterpolation.ExtrapolationMethod;
+import net.finmath.marketdata.model.curves.CurveInterpolation.InterpolationEntity;
+import net.finmath.marketdata.model.curves.CurveInterpolation.InterpolationMethod;
+import net.finmath.marketdata.model.curves.DiscountCurveInterpolation;
+import net.finmath.marketdata.model.curves.ForwardCurveFromDiscountCurve;
+import net.finmath.marketdata.model.curves.ForwardCurve;
+import net.finmath.marketdata.model.curves.ForwardCurveInterpolation;
+import net.finmath.marketdata.products.AnalyticProduct;
+import net.finmath.marketdata.products.Swap;
 import net.finmath.optimizer.SolverException;
 import net.finmath.stochastic.RandomVariable;
 import net.finmath.time.RegularSchedule;
@@ -100,7 +100,7 @@ public class CalibrationTest {
 				);
 
 		// Create a forward curve from that discount curve for semi-annual forward rates
-		final ForwardCurveInterface	forwardCurveFromDiscountCurve	= new ForwardCurveFromDiscountCurve(
+		final ForwardCurve	forwardCurveFromDiscountCurve	= new ForwardCurveFromDiscountCurve(
 				discountCurve.getName()						/* name of the discount curve to use */,
 				null										/* reference date: not specified since single curve setup */,
 				null										/* period length: not specified since single curve setup */
@@ -115,11 +115,11 @@ public class CalibrationTest {
 		// We may ask the forward curve for a forward.
 		final double fixingTime	= 1.0;
 		final double periodLength = 0.5;
-		final RandomVariable forwardRate	= forwardCurveFromDiscountCurve.getForward(model1, fixingTime, periodLength);
+		final RandomVariable forwardRate	= forwardCurveFromDiscountCurve.getForwardAsRandomVariable(model1, fixingTime, periodLength);
 		System.out.println("Semi-annual forward with fixing in " + fixingTime + " calculated from that discount curve is " + forwardRate);
 
 		// Check if we have the right value
-		final RandomVariable forwardRateFromDiscountFactor = discountCurve.getDiscountFactor(model1, fixingTime).div(discountCurve.getDiscountFactor(model1, fixingTime + periodLength)).sub(1.0).div(periodLength);
+		final RandomVariable forwardRateFromDiscountFactor = discountCurve.getDiscountFactorAsRandomVariable(model1, fixingTime).div(discountCurve.getDiscountFactorAsRandomVariable(model1, fixingTime + periodLength)).sub(1.0).div(periodLength);
 		Assert.assertTrue(Math.abs(forwardRate.sub(forwardRateFromDiscountFactor).getAverage()) < errorTolerance);
 
 		System.out.println("__________________________________________________________________________________________\n");
@@ -147,7 +147,7 @@ public class CalibrationTest {
 				);
 
 		// Create a forward curve from that discount curve for forward rates
-		final ForwardCurveInterface	forwardCurveFromDiscountCurve	= new ForwardCurveFromDiscountCurve(
+		final ForwardCurve	forwardCurveFromDiscountCurve	= new ForwardCurveFromDiscountCurve(
 				discountCurve.getName()						/* name of the discount curve to use */,
 				null										/* reference date: not specified since single curve setup */,
 				null										/* period length: not specified since single curve setup */
@@ -186,7 +186,7 @@ public class CalibrationTest {
 		double error = 0;
 		for(int calibrationProductIndex = 0; calibrationProductIndex < calibrationProducts1.size(); calibrationProductIndex++) {
 			final AnalyticProduct	calibrationProduct		= calibrationProducts1.get(calibrationProductIndex);
-			final RandomVariable		calibrationProductValue	= calibrationProduct.getValue(evaluationTime, calibratedModel1);
+			final RandomVariable		calibrationProductValue	= calibrationProduct.getValueAsRandomVariable(evaluationTime, calibratedModel1);
 			System.out.println("Calibration product " + calibrationProductIndex + ":\t" + calibrationProductValue);
 
 			error += calibrationProductValue.getVariance();
@@ -242,7 +242,7 @@ public class CalibrationTest {
 		double error2 = 0;
 		for(int calibrationProductIndex = 0; calibrationProductIndex < calibrationProducts2.size(); calibrationProductIndex++) {
 			final AnalyticProduct	calibrationProduct		= calibrationProducts2.get(calibrationProductIndex);
-			final RandomVariable		calibrationProductValue	= calibrationProduct.getValue(evaluationTime, calibratedModel2);
+			final RandomVariable		calibrationProductValue	= calibrationProduct.getValueAsRandomVariable(evaluationTime, calibratedModel2);
 			System.out.println("Calibration product " + calibrationProductIndex + ":\t" + calibrationProductValue);
 
 			error2 += calibrationProductValue.getVariance();

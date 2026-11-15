@@ -1,0 +1,14 @@
+Scalar book PV: 0.0018449999999999994
+AAD book PV: 0.0018449999999999994
+Calibration residual norm: 3.469446951953614E-18; condition: 2.0833333333333335
+Parameter coordinates: [EUR/discount/6M/discount-factor, EUR/discount/1Y/discount-factor, EUR/discount/18M/discount-factor, EUR/projection/6Mx6M/decimal-rate, EUR/projection/1Yx6M/decimal-rate]
+Parameter sensitivity: [0.0, 0.0206, -0.018999999999999993, 0.2925, 0.48]
+Quote coordinates: [EUR/zero/6M/discount-factor, EUR/zero/1Y/discount-factor, EUR/zero/18M/discount-factor, EUR/swap/6Mx6M/decimal-rate, EUR/swap/1Yx6M/decimal-rate]
+Quote sensitivity: [-0.0, 0.0206, -0.018999999999999996, 0.2925, 0.48]
+Rate quote sensitivities per bp: 2.925E-5, 4.8E-5
+Trade/hedge quote matrix (separate sweeps): [[-0.0, 0.021, -0.018999999999999996, 0.4875, 0.48], [-0.0, 0.0010000000000000009, -0.0, 0.4875, -0.0]]
+coupon|projection=projection|discount=discount|reference=null|fixing=0x1.0p-1|start=0x1.0p-1|end=0x1.0p0|payment=0x1.0p0|accrual=0x1.0p-1|convention=schedule-supplied rate partial=0.4875 discount partial=0.021
+coupon|projection=projection|discount=discount|reference=null|fixing=0x1.0p0|start=0x1.0p0|end=0x1.8p0|payment=0x1.8p0|accrual=0x1.0p-1|convention=schedule-supplied rate partial=0.48 discount partial=0.024000000000000004
+Full quote bump-and-recalibrate and random-direction checks passed for 1e-4, 1e-5 and 1e-6.
+Weighted regularized solution=1.1127992917713951, nonzero residual=0.5383222637669187, stationarity=-2.220446049250313E-16
+Exact analytic stationarity quote risk of p²=1.0723035223930049; recalibration checks passed.

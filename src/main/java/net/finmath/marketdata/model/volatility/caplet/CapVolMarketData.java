@@ -1,7 +1,17 @@
 package net.finmath.marketdata.model.volatility.caplet;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.montecarlo.RandomVariableFromDoubleArray;
+
 /**
  * This class is a container for all the cap data needed to perform the caplet bootstrapping.
+ *
+ * Numeric quotes, strike nodes and displacement retain selected RV dependencies.
+ * Array getters are defensive. The explicit setter mutates this container only;
+ * consumers needing a stable calibration definition should retain snapshot().
+ * Dates, currency, expiry and tenor counts remain passive metadata.
  *
  * @author Daniel Willhalm
  * @author Christian Fries (review and fixes)
@@ -11,9 +21,9 @@ public class CapVolMarketData {
 	private final CapTenorStructure capTenorStructure;
 	private final double[] expiryVectorInYears;
 	private final int[] expiryVectorInMonths;
-	private final double[] strikeVector;
-	private final double[][] capVolatilities;
-	private final double shift;
+	private final RandomVariable[] strikeVector;
+	private final RandomVariable[][] capVolatilities;
+	private final RandomVariable shift;
 	private final int underlyingTenorInMonths;
 	private final int tenorChangeTimeInMonths;
 	private final int underlyingTenorInMonthsBeforeChange;
@@ -44,17 +54,17 @@ public class CapVolMarketData {
 			final String indexBeforeChange,
 			final CapTenorStructure capTenorStructure,
 			final int[] expiryVectorInMonths,
-			final double[] strikeVector,
-			final double[][] capVolatilities,
-			final double shift,
+			final RandomVariable[] strikeVector,
+			final RandomVariable[][] capVolatilities,
+			final RandomVariable shift,
 			final int underlyingTenorInMonths,
 			final int tenorChangeTimeInMonths,
 			final int underlyingTenorInMonthsBeforeChange) {
 		super();
 		this.capTenorStructure = capTenorStructure;
-		this.expiryVectorInMonths = expiryVectorInMonths;
-		this.strikeVector = strikeVector;
-		this.capVolatilities = capVolatilities;
+		this.expiryVectorInMonths = expiryVectorInMonths.clone();
+		this.strikeVector = strikeVector.clone();
+		this.capVolatilities = copy(capVolatilities);
 		this.shift = shift;
 		this.underlyingTenorInMonths = underlyingTenorInMonths;
 		this.tenorChangeTimeInMonths = tenorChangeTimeInMonths;
@@ -63,11 +73,23 @@ public class CapVolMarketData {
 		this.indexBeforeChange = indexBeforeChange;
 		this.discountIndex = discountIndex;
 
-		if (this.expiryVectorInMonths.length != this.capVolatilities.length) {
-			throw new IllegalArgumentException("number of maturities and matrix not compatible. Maturity dates: " + this.expiryVectorInMonths.length + ", Matrix rows: " + this.capVolatilities[0].length);
+		if(expiryVectorInMonths.length == 0 || strikeVector.length == 0 || expiryVectorInMonths.length != capVolatilities.length || underlyingTenorInMonths <= 0) {
+			throw new IllegalArgumentException("Cap market-data dimensions and tenor must be positive and compatible.");
 		}
-		if (this.strikeVector.length != this.capVolatilities[0].length) {
-			throw new IllegalArgumentException("number of strikes and matrix not compatible. Strikes: " + this.strikeVector.length + ", Matrix columns: " + this.capVolatilities[0].length);
+		for(int row=0; row<capVolatilities.length; row++) {
+			if(capVolatilities[row].length != strikeVector.length || expiryVectorInMonths[row] <= 0 || (row>0 && expiryVectorInMonths[row] <= expiryVectorInMonths[row-1])) {
+				throw new IllegalArgumentException("Expiry dates must increase and volatility rows must match strikes.");
+			}
+			for(final RandomVariable volatility : capVolatilities[row]) { validateVolatility(volatility); }
+		}
+		for(int column=0; column<strikeVector.length; column++) {
+			if(strikeVector[column] == null || !Double.isFinite(strikeVector[column].getMin()) || !Double.isFinite(strikeVector[column].getMax())
+					|| (column>0 && strikeVector[column].getValues().sub(strikeVector[column-1].getValues()).getMin() <= 0)) {
+				throw new IllegalArgumentException("Strike nodes must be finite and strictly increasing on every path.");
+			}
+		}
+		if(shift == null || !Double.isFinite(shift.getMin()) || !Double.isFinite(shift.getMax())) {
+			throw new IllegalArgumentException("Shift must be finite.");
 		}
 
 		expiryVectorInYears = new double[this.expiryVectorInMonths.length];
@@ -89,19 +111,80 @@ public class CapVolMarketData {
 	 * @param shift The shift of the volatilities.
 	 * @param underlyingTenorInMonths The underlying tenor in months.
 	 */
-	public CapVolMarketData(final String index, final String discountIndex, final CapTenorStructure capTenorStructure, final int[] expiryVectorInMonths, final double[] strikeVector, final double[][] capVolatilities, final double shift, final int underlyingTenorInMonths) {
+	public CapVolMarketData(final String index, final String discountIndex, final CapTenorStructure capTenorStructure, final int[] expiryVectorInMonths, final RandomVariable[] strikeVector, final RandomVariable[][] capVolatilities, final RandomVariable shift, final int underlyingTenorInMonths) {
 		this(index, discountIndex, null, capTenorStructure, expiryVectorInMonths, strikeVector, capVolatilities, shift, underlyingTenorInMonths, 0, underlyingTenorInMonths);
 	}
 
-	public double getCapVolData(final int expiry, final double strike) {
-		return capVolatilities[getRowIndex(expiry)][getColumnIndex(strike)];
+	/**
+	 * Convenience construction with a passive strike grid and shift.
+	 * @param index Forward index.
+	 * @param discountIndex Discount index.
+	 * @param structure Currency.
+	 * @param expiries Expiries in months.
+	 * @param strikes Passive strike grid.
+	 * @param volatilities Selected volatility inputs.
+	 * @param shift Passive displacement.
+	 * @param tenor Underlying tenor in months.
+	 */
+	public CapVolMarketData(final String index, final String discountIndex, final CapTenorStructure structure,
+			final int[] expiries, final double[] strikes, final RandomVariable[][] volatilities, final double shift, final int tenor) {
+		this(index, discountIndex, structure, expiries, variables(strikes), volatilities, new RandomVariableFromDoubleArray(shift), tenor);
 	}
 
-	public double getCapVolData(final int i, final int j) {
+	/**
+	 * Convenience construction with a passive grid and displacement and tenor change.
+	 * @param index Forward index.
+	 * @param discountIndex Discount index.
+	 * @param indexBeforeChange Forward index before the change.
+	 * @param structure Currency.
+	 * @param expiries Expiries in months.
+	 * @param strikes Passive strike grid.
+	 * @param volatilities Selected volatility inputs.
+	 * @param shift Passive displacement.
+	 * @param tenor Underlying tenor in months.
+	 * @param change Change time in months.
+	 * @param previousTenor Tenor before the change.
+	 */
+	public CapVolMarketData(final String index, final String discountIndex, final String indexBeforeChange, final CapTenorStructure structure,
+			final int[] expiries, final double[] strikes, final RandomVariable[][] volatilities, final double shift, final int tenor, final int change, final int previousTenor) {
+		this(index, discountIndex, indexBeforeChange, structure, expiries, variables(strikes), volatilities, new RandomVariableFromDoubleArray(shift), tenor, change, previousTenor);
+	}
+
+	/** @return A detached container snapshot retaining the selected RV identities. */
+	public CapVolMarketData snapshot() {
+		return new CapVolMarketData(index, discountIndex, indexBeforeChange, capTenorStructure, expiryVectorInMonths,
+				strikeVector, capVolatilities, shift, underlyingTenorInMonths, tenorChangeTimeInMonths, underlyingTenorInMonthsBeforeChange);
+	}
+
+	private static RandomVariable[] variables(final double[] values) {
+		final RandomVariable[] result = new RandomVariable[values.length];
+		for(int i=0; i<values.length; i++) { result[i] = new RandomVariableFromDoubleArray(values[i]); }
+		return result;
+	}
+
+	private static RandomVariable[][] copy(final RandomVariable[][] matrix) {
+		final RandomVariable[][] result = new RandomVariable[matrix.length][];
+		for(int i=0; i<matrix.length; i++) { result[i] = matrix[i].clone(); }
+		return result;
+	}
+
+	private static void validateVolatility(final RandomVariable value) {
+		if(value == null || !(value.getMin() >= 0) || !Double.isFinite(value.getMax())) {
+			throw new IllegalArgumentException("Volatilities must be finite and nonnegative on every path.");
+		}
+	}
+
+	public RandomVariable getCapVolDataAsRandomVariable(final int expiry, final double strike) {
+		final int row = getRowIndex(expiry), column = getColumnIndex(strike);
+		if(row<0 || column<0) { throw new IllegalArgumentException("Expiry/strike quote is not present in this market data."); }
+		return capVolatilities[row][column];
+	}
+
+	public RandomVariable getCapVolDataAsRandomVariable(final int i, final int j) {
 		return capVolatilities[i][j];
 	}
 
-	public double getShift() {
+	public RandomVariable getShiftAsRandomVariable() {
 		return shift;
 	}
 
@@ -129,20 +212,20 @@ public class CapVolMarketData {
 		return expiryVectorInYears[i];
 	}
 
-	public double[][] getVolMatrix() {
-		return capVolatilities;
+	public RandomVariable[][] getVolMatrixAsRandomVariable() {
+		return copy(capVolatilities);
 	}
 
-	public double[] getStrikeVector() {
-		return strikeVector;
+	public RandomVariable[] getStrikeVectorAsRandomVariable() {
+		return strikeVector.clone();
 	}
 
 	public int[] getExpiryVectorInMonths() {
-		return expiryVectorInMonths;
+		return expiryVectorInMonths.clone();
 	}
 
 	public double[] getExpiryVectorInYears() {
-		return expiryVectorInYears;
+		return expiryVectorInYears.clone();
 	}
 
 	public int getRowIndex(final int expiryInMonths) {
@@ -154,13 +237,15 @@ public class CapVolMarketData {
 		return -1;
 	}
 
-	public double getStrike(final int j) {
+	public RandomVariable getStrikeAsRandomVariable(final int j) {
 		return strikeVector[j];
 	}
 
 	public int getColumnIndex(final double strike) {
 		for (int j = 0; j < strikeVector.length; j++) {
-			if (strikeVector[j]==strike) {
+			// Explicit metadata lookup boundary; economic strike arithmetic uses the original RV.
+			if(!strikeVector[j].isDeterministic()) { throw new IllegalArgumentException("Use column indices with scenario-valued strike grids."); }
+			if (strikeVector[j].doubleValue()==strike) {
 				return j;
 			}
 		}
@@ -195,12 +280,69 @@ public class CapVolMarketData {
 		return discountIndex;
 	}
 
-	public void setCapVolMatrixEntry(final int i, final int j, final double newValue) {
+	public void setCapVolMatrixEntry(final int i, final int j, final RandomVariable newValue) {
+		validateVolatility(newValue);
 		capVolatilities[i][j] = newValue;
 	}
 
 	public static String getOffsetCodeFromIndex(final String index) {
 		final String[] split = index.split("(?<=\\D)(?=\\d)");
 		return split[split.length-1];
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public CapVolMarketData(
+			final String index,
+			final String discountIndex,
+			final String indexBeforeChange,
+			final CapTenorStructure capTenorStructure,
+			final int[] expiryVectorInMonths,
+			final double[] strikeVector,
+			final double[][] capVolatilities,
+			final double shift,
+			final int underlyingTenorInMonths,
+			final int tenorChangeTimeInMonths,
+			final int underlyingTenorInMonthsBeforeChange) {
+		this(index, discountIndex, indexBeforeChange, capTenorStructure, expiryVectorInMonths, strikeVector, ScalarAdapter.toRandomVariableArray(capVolatilities), shift, underlyingTenorInMonths, tenorChangeTimeInMonths, underlyingTenorInMonthsBeforeChange);
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public CapVolMarketData(final String index, final String discountIndex, final CapTenorStructure capTenorStructure, final int[] expiryVectorInMonths, final double[] strikeVector, final double[][] capVolatilities, final double shift, final int underlyingTenorInMonths) {
+		this(index, discountIndex, capTenorStructure, expiryVectorInMonths, strikeVector, ScalarAdapter.toRandomVariableArray(capVolatilities), shift, underlyingTenorInMonths);
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getCapVolData(final int expiry, final double strike) {
+		return ScalarAdapter.toDouble(getCapVolDataAsRandomVariable(expiry, strike));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getCapVolData(final int i, final int j) {
+		return ScalarAdapter.toDouble(getCapVolDataAsRandomVariable(i, j));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getShift() {
+		return ScalarAdapter.toDouble(getShiftAsRandomVariable());
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[][] getVolMatrix() {
+		return ScalarAdapter.toDoubleArray(getVolMatrixAsRandomVariable());
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[] getStrikeVector() {
+		return ScalarAdapter.toDoubleArray(getStrikeVectorAsRandomVariable());
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getStrike(final int j) {
+		return ScalarAdapter.toDouble(getStrikeAsRandomVariable(j));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public void setCapVolMatrixEntry(final int i, final int j, final double newValue) {
+		setCapVolMatrixEntry(i, j, ScalarAdapter.toRandomVariable(newValue));
 	}
 }

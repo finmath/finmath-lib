@@ -1,6 +1,2 @@
-/**
- * Algorithms related to bootstrapping and interpolation of caplet implied volatilities.
- *
- * @TODO The code in this package is still under development and needs some polishing.
- */
+/** Shifted caplet surfaces, cap quote metadata, tenor conversion and implicitly differentiated cap-price bootstrapping. */
 package net.finmath.marketdata.model.volatility.caplet;

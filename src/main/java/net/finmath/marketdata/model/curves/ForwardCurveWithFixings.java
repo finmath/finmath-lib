@@ -6,9 +6,17 @@
 
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 
 /**
+ * Uses the fixed-part curve on an open fixing-time interval and the base curve
+ * at its boundaries and outside. Historical fixing inputs should be supplied as
+ * passive RVs for future market risk. Multiplying such an observation by an
+ * active discount factor retains discount risk.
+ *
  * @author Christian Fries
  *
  * @version 1.0
@@ -30,22 +38,22 @@ public class ForwardCurveWithFixings extends PiecewiseCurve implements ForwardCu
 	}
 
 	@Override
-	public double getForward(final AnalyticModel model, final double fixingTime) {
+	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime) {
 		if(fixingTime > this.getFixedPartStartTime() && fixingTime < this.getFixedPartEndTime()) {
-			return ((ForwardCurve)getFixedPartCurve()).getForward(model, fixingTime);
+			return ((ForwardCurve)getFixedPartCurve()).getForwardAsRandomVariable(model, fixingTime);
 		}
 		else {
-			return ((ForwardCurve)getBaseCurve()).getForward(model, fixingTime);
+			return ((ForwardCurve)getBaseCurve()).getForwardAsRandomVariable(model, fixingTime);
 		}
 	}
 
 	@Override
-	public double getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset) {
+	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime, final double paymentOffset) {
 		if(fixingTime > this.getFixedPartStartTime() && fixingTime < this.getFixedPartEndTime()) {
-			return ((ForwardCurve)getFixedPartCurve()).getForward(model, fixingTime, paymentOffset);
+			return ((ForwardCurve)getFixedPartCurve()).getForwardAsRandomVariable(model, fixingTime, paymentOffset);
 		}
 		else {
-			return ((ForwardCurve)getBaseCurve()).getForward(model, fixingTime, paymentOffset);
+			return ((ForwardCurve)getBaseCurve()).getForwardAsRandomVariable(model, fixingTime, paymentOffset);
 		}
 	}
 
@@ -56,12 +64,12 @@ public class ForwardCurveWithFixings extends PiecewiseCurve implements ForwardCu
 	 * @param fixingTimes The given fixing times.
 	 * @return The forward rates.
 	 */
-	public double[] getForwards(final AnalyticModel model, final double[] fixingTimes)
+	public RandomVariable[] getForwardsAsRandomVariable(final AnalyticModel model, final double[] fixingTimes)
 	{
-		final double[] values = new double[fixingTimes.length];
+		final RandomVariable[] values = new RandomVariable[fixingTimes.length];
 
 		for(int i=0; i<fixingTimes.length; i++) {
-			values[i] = getForward(model, fixingTimes[i]);
+			values[i] = getForwardAsRandomVariable(model, fixingTimes[i]);
 		}
 
 		return values;
@@ -78,7 +86,7 @@ public class ForwardCurveWithFixings extends PiecewiseCurve implements ForwardCu
 	}
 
 	@Override
-	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException {
+	public Curve getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException {
 		return new ForwardCurveWithFixings((ForwardCurve)getBaseCurve().getCloneForParameter(value), (ForwardCurve)getFixedPartCurve(), getFixedPartStartTime(), getFixedPartEndTime());
 	}
 
@@ -86,4 +94,16 @@ public class ForwardCurveWithFixings extends PiecewiseCurve implements ForwardCu
 	public ForwardCurveWithFixings clone() throws CloneNotSupportedException {
 		return new ForwardCurveWithFixings((ForwardCurve)getBaseCurve().clone(), (ForwardCurve)getFixedPartCurve(), getFixedPartStartTime(), getFixedPartEndTime());
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getForward(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime, paymentOffset)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double[] getForwards(final AnalyticModel model, final double[] fixingTimes) { return ScalarAdapter.toDoubleArray(getForwardsAsRandomVariable(model, fixingTimes)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value)); }
 }

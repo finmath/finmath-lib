@@ -7,6 +7,9 @@
 package net.finmath.marketdata.model.curves;
 
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
 /**
  * Interface of builders which allow to build curve objects by successively adding
  * points.
@@ -39,4 +42,7 @@ public interface CurveBuilder {
 	 * @return A self reference to this curve build object.
 	 */
 	CurveBuilder addPoint(double time, double value, boolean isParameter);
+
+	/** RV construction fallback for existing scalar builders; selected/scenario values require an RV builder. */
+	default CurveBuilder addPoint(final double time, final RandomVariable value, final boolean isParameter) { return addPoint(time,ScalarAdapter.toDouble(value),isParameter); }
 }

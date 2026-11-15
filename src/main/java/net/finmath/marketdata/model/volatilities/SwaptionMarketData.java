@@ -5,6 +5,9 @@
  */
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
 import net.finmath.time.TimeDiscretization;
 
 /**
@@ -40,4 +43,19 @@ public interface SwaptionMarketData {
 	 * @return The implied volatility.
 	 */
 	double getVolatility(double optionMaturity, double tenorLength, double periodLength, double strike);
+
+	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
+	default RandomVariable getSwapPeriodLengthAsRandomVariable() {
+		return ScalarAdapter.toRandomVariable(getSwapPeriodLength());
+	}
+
+	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
+	default RandomVariable getValueAsRandomVariable(double optionMaturity, double tenorLength, double periodLength, double strike) {
+		return ScalarAdapter.toRandomVariable(getValue(optionMaturity, tenorLength, periodLength, strike));
+	}
+
+	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
+	default RandomVariable getVolatilityAsRandomVariable(double optionMaturity, double tenorLength, double periodLength, double strike) {
+		return ScalarAdapter.toRandomVariable(getVolatility(optionMaturity, tenorLength, periodLength, strike));
+	}
 }

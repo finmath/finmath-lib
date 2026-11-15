@@ -5,9 +5,12 @@
  */
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
 
-import net.finmath.functions.AnalyticFormulas;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.ForwardCurve;
@@ -83,7 +86,21 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 	 * @param toQuotingConvention The quoting convention requested.
 	 * @return Value of the caplet given in the form of <code>toQuotingConvention</code>.
 	 */
-	public double convertFromTo(final AnalyticModel model, final double optionMaturity, final double optionStrike, final double value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
+	public RandomVariable convertFromToAsRandomVariable(final AnalyticModel model, final double optionMaturity, final double optionStrike, final RandomVariable value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
+		return convertFromToAsRandomVariable(model, optionMaturity, new Scalar(optionStrike), value, fromQuotingConvention, toQuotingConvention);
+	}
+
+	/**
+	 * Convert a caplet quote preserving a selected strike dependency.
+	 * @param model Model context.
+	 * @param optionMaturity Passive option maturity.
+	 * @param optionStrike Selected strike.
+	 * @param value Input quote.
+	 * @param fromQuotingConvention Input convention.
+	 * @param toQuotingConvention Output convention.
+	 * @return Converted quote with connected strike, quote and curve dependencies.
+	 */
+	public RandomVariable convertFromToAsRandomVariable(final AnalyticModel model, final double optionMaturity, final RandomVariable optionStrike, final RandomVariable value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
 
 		if(fromQuotingConvention.equals(toQuotingConvention)) {
 			return value;
@@ -99,7 +116,7 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 		final double periodStart = optionMaturity;
 		final double periodEnd = periodStart + getForwardCurve().getPaymentOffset(periodStart);
 
-		final double forward = getForwardCurve().getForward(model, periodStart);
+		final RandomVariable forward = getForwardCurve().getForwardAsRandomVariable(model, periodStart);
 
 		double daycountFraction;
 		if(getDaycountConvention() != null) {
@@ -111,22 +128,22 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 			daycountFraction = getForwardCurve().getPaymentOffset(periodStart);
 		}
 
-		final double payoffUnit = getDiscountCurve().getDiscountFactor(optionMaturity+getForwardCurve().getPaymentOffset(optionMaturity)) * daycountFraction;
+		final RandomVariable payoffUnit = getDiscountCurve().getDiscountFactorAsRandomVariable(model, optionMaturity+getForwardCurve().getPaymentOffset(optionMaturity)).mult(daycountFraction);
 
 		if(toQuotingConvention.equals(QuotingConvention.PRICE) && fromQuotingConvention.equals(QuotingConvention.VOLATILITYLOGNORMAL)) {
-			return AnalyticFormulas.blackScholesGeneralizedOptionValue(forward, value, optionMaturity, optionStrike, payoffUnit);
+			return OptionQuoteConversion.price(forward, value, optionMaturity, optionStrike, payoffUnit, true);
 		}
 		else if(toQuotingConvention.equals(QuotingConvention.PRICE) && fromQuotingConvention.equals(QuotingConvention.VOLATILITYNORMAL)) {
-			return AnalyticFormulas.bachelierOptionValue(forward, value, optionMaturity, optionStrike, payoffUnit);
+			return OptionQuoteConversion.price(forward, value, optionMaturity, optionStrike, payoffUnit, false);
 		}
 		else if(toQuotingConvention.equals(QuotingConvention.VOLATILITYLOGNORMAL) && fromQuotingConvention.equals(QuotingConvention.PRICE)) {
-			return AnalyticFormulas.blackScholesOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, value);
+			return OptionQuoteConversion.impliedVolatility(forward, value, optionMaturity, optionStrike, payoffUnit, true);
 		}
 		else if(toQuotingConvention.equals(QuotingConvention.VOLATILITYNORMAL) && fromQuotingConvention.equals(QuotingConvention.PRICE)) {
-			return AnalyticFormulas.bachelierOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, value);
+			return OptionQuoteConversion.impliedVolatility(forward, value, optionMaturity, optionStrike, payoffUnit, false);
 		}
 		else {
-			return convertFromTo(model, optionMaturity, optionStrike, convertFromTo(model, optionMaturity, optionStrike, value, fromQuotingConvention, QuotingConvention.PRICE), QuotingConvention.PRICE, toQuotingConvention);
+			return convertFromToAsRandomVariable(model, optionMaturity, optionStrike, convertFromToAsRandomVariable(model, optionMaturity, optionStrike, value, fromQuotingConvention, QuotingConvention.PRICE), QuotingConvention.PRICE, toQuotingConvention);
 		}
 	}
 
@@ -140,8 +157,8 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 	 * @param toQuotingConvention The quoting convention requested.
 	 * @return Value of the caplet given in the form of <code>toQuotingConvention</code>.
 	 */
-	public double convertFromTo(final double optionMaturity, final double optionStrike, final double value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
-		return convertFromTo(null, optionMaturity, optionStrike, value, fromQuotingConvention, toQuotingConvention);
+	public RandomVariable convertFromToAsRandomVariable(final double optionMaturity, final double optionStrike, final RandomVariable value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
+		return convertFromToAsRandomVariable(null, optionMaturity, optionStrike, value, fromQuotingConvention, toQuotingConvention);
 	}
 
 	public ForwardCurve getForwardCurve() {
@@ -154,5 +171,15 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 
 	public DayCountConvention getDaycountConvention() {
 		return daycountConvention;
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double convertFromTo(final AnalyticModel model, final double optionMaturity, final double optionStrike, final double value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
+		return ScalarAdapter.toDouble(convertFromToAsRandomVariable(model, optionMaturity, optionStrike, ScalarAdapter.toRandomVariable(value), fromQuotingConvention, toQuotingConvention));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double convertFromTo(final double optionMaturity, final double optionStrike, final double value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
+		return ScalarAdapter.toDouble(convertFromToAsRandomVariable(optionMaturity, optionStrike, ScalarAdapter.toRandomVariable(value), fromQuotingConvention, toQuotingConvention));
 	}
 }

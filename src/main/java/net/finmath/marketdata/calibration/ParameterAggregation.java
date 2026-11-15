@@ -6,12 +6,14 @@
 package net.finmath.marketdata.calibration;
 
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
 import net.finmath.marketdata.model.curves.Curve;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.marketdata.internal.ScalarAdapter;
 
 /**
  * Combine a set of parameter vectors to a single parameter vector.
@@ -79,21 +81,21 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 	}
 
 	@Override
-	public double[] getParameter() {
+	public RandomVariable[] getParameterAsRandomVariable() {
 		// Calculate the size of the total parameter vector
 		int parameterArraySize = 0;
 		for(final ParameterObject parameterVector : parameters) {
-			if(parameterVector.getParameter() != null) {
-				parameterArraySize += parameterVector.getParameter().length;
+			if(parameterVector.getParameterAsRandomVariable() != null) {
+				parameterArraySize += parameterVector.getParameterAsRandomVariable().length;
 			}
 		}
 
-		final double[] parameterArray = new double[parameterArraySize];
+		final RandomVariable[] parameterArray = new RandomVariable[parameterArraySize];
 
 		// Copy parameter object parameters to aggregated parameter vector
 		int parameterIndex = 0;
 		for(final ParameterObject parameterVector : parameters) {
-			final double[] parameterVectorOfDouble = parameterVector.getParameter();
+			final RandomVariable[] parameterVectorOfDouble = parameterVector.getParameterAsRandomVariable();
 			if(parameterVectorOfDouble != null) {
 				System.arraycopy(parameterVectorOfDouble, 0, parameterArray, parameterIndex, parameterVectorOfDouble.length);
 				parameterIndex += parameterVectorOfDouble.length;
@@ -104,10 +106,12 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
+	public void setParameter(final RandomVariable[] parameter) {
+		validateParameterLength(parameter);
 		int parameterIndex = 0;
 		for(final ParameterObject parametrizedObject : parameters) {
-			final double[] parameterVectorOfDouble = parametrizedObject.getParameter();
+			final RandomVariable[] objectParameters = parametrizedObject.getParameterAsRandomVariable();
+			final RandomVariable[] parameterVectorOfDouble = objectParameters == null ? null : objectParameters.clone();
 			if(parameterVectorOfDouble != null) {
 				// Copy parameter starting from parameterIndex to parameterVectorOfDouble
 				System.arraycopy(parameter, parameterIndex, parameterVectorOfDouble, 0, parameterVectorOfDouble.length);
@@ -117,11 +121,13 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 		}
 	}
 
-	public Map<E, double[]> getObjectsToModifyForParameter(final double[] parameter) {
-		final Map<E, double[]> result = new HashMap<>();
+	public Map<E, RandomVariable[]> getObjectsToModifyForParameter(final RandomVariable[] parameter) {
+		validateParameterLength(parameter);
+		final Map<E, RandomVariable[]> result = new LinkedHashMap<>();
 		int parameterIndex = 0;
 		for(final ParameterObject parametrizedObject : parameters) {
-			final double[] parameterVectorOfDouble = parametrizedObject.getParameter().clone();
+			final RandomVariable[] objectParameters = parametrizedObject.getParameterAsRandomVariable();
+			final RandomVariable[] parameterVectorOfDouble = objectParameters == null ? null : objectParameters.clone();
 			if(parameterVectorOfDouble != null) {
 				// Copy parameter starting from parameterIndex to parameterVectorOfDouble
 				System.arraycopy(parameter, parameterIndex, parameterVectorOfDouble, 0, parameterVectorOfDouble.length);
@@ -132,8 +138,36 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 		return result;
 	}
 
+	private void validateParameterLength(final RandomVariable[] parameter) {
+		if(parameter == null || parameter.length != getParameterAsRandomVariable().length) { throw new IllegalArgumentException("Parameter length does not match aggregate."); }
+	}
+
+	@Override
+	public Curve getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException {
+		throw new UnsupportedOperationException("Method getCloneForParameter not supported on an aggregate.");
+	}
+
+	@Override
+	public double[] getParameter() {
+		return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable());
+	}
+
+	@Override
+	public void setParameter(final double[] parameter) {
+		setParameter(ScalarAdapter.toRandomVariableArray(parameter));
+	}
+
+	/** @param parameter Aggregate parameters. @return Ordered objects and their parameter slices. */
+	public Map<E, double[]> getObjectsToModifyForParameter(final double[] parameter) {
+		final Map<E, double[]> result = new LinkedHashMap<>();
+		for(final Map.Entry<E, RandomVariable[]> entry : getObjectsToModifyForParameter(ScalarAdapter.toRandomVariableArray(parameter)).entrySet()) {
+			result.put(entry.getKey(), ScalarAdapter.toDoubleArray(entry.getValue()));
+		}
+		return result;
+	}
+
 	@Override
 	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException {
-		throw new UnsupportedOperationException("Method getCloneForParameter not supported on an aggregate.");
+		return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value));
 	}
 }

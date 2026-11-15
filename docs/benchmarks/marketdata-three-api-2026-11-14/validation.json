@@ -1,0 +1,79 @@
+{
+  "finalSourceChecks": [
+    {
+      "jdk": "11.0.21",
+      "tests": 235,
+      "failures": 0,
+      "errors": 0,
+      "scope": "marketdata, swaption CSV parser, singleswaprate"
+    },
+    {
+      "jdk": "8u181",
+      "tests": 209,
+      "failures": 0,
+      "errors": 0,
+      "scope": "marketdata, swaption CSV parser"
+    }
+  ],
+  "broaderJava8Checkpoint": {
+    "tests": 229,
+    "failures": 0,
+    "errors": 0,
+    "scope": "marketdata, optimizer, modelling, historical analytic tests; before final curve/parser fixes"
+  },
+  "checkstyle": {
+    "java11": "passed",
+    "java8": "passed"
+  },
+  "javadoc": {
+    "jdk": "25.0.3",
+    "status": "passed",
+    "warnings": 100
+  },
+  "examples": [
+    "unified-ois3m-example.txt",
+    "unified-multicurve-weighted-example.txt"
+  ],
+  "fullJava11": {
+    "tests": 969,
+    "failures": 0,
+    "errors": 2,
+    "skipped": 2,
+    "duration": "36:24",
+    "status": "completed; two parser errors corrected and retested",
+    "errorsResolvedBy": [
+      "final235-test affected run",
+      "final root27-test parser/curve/surface rerun"
+    ],
+    "remainingKnownRegressions": 0
+  },
+  "finalRootRecheck": {
+    "tests": 27,
+    "failures": 0,
+    "errors": 0,
+    "scope": "CSVSwaptionParserTest,CanonicalCurveAdapterTest,OptionAndLocalVolatilityAADTest"
+  },
+  "postNormalizationCompatibilityChecks": {
+    "nativeJava11": {
+      "tests": 20,
+      "failures": 0,
+      "errors": 0
+    },
+    "nativeJava8": {
+      "tests": 20,
+      "failures": 0,
+      "errors": 0
+    },
+    "checkstyleJava11": "passed",
+    "checkstyleJava8": "passed"
+  },
+  "benchmarks": {
+    "status": "complete",
+    "cases": 36,
+    "forksPerCase": 3,
+    "measuredIterationsPerFork": 5,
+    "finalSourceSnapshotMatchesWorkspace": true,
+    "fixturePreflight": "passed; 8 deterministic and 14 pathwise optimizer iterations",
+    "currentRiskSamplesRemoved": 0
+  }
+}

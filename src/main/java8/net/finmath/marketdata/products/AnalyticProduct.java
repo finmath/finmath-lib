@@ -7,6 +7,8 @@ package net.finmath.marketdata.products;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.modelling.Product;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * The interface which has to be implemented by a product which may
@@ -26,4 +28,19 @@ public interface AnalyticProduct extends Product {
 	 * @return The value of the product using the given model.
 	 */
 	double getValue(double evaluationTime, AnalyticModel model);
+
+	/**
+	 * RV valuation. Built-in products implement this as their economic valuation.
+	 * The default is an explicit compatibility boundary for external double-only
+	 * implementations and refuses declared active/scenario market inputs.
+	 * @param evaluationTime Evaluation time.
+	 * @param model Analytic market model.
+	 * @return Value retaining selected dependencies for RV-capable products.
+	 */
+	default RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+		if(model == null) { throw new IllegalArgumentException("model==null"); }
+		model.requireScalarInputs();
+		return new Scalar(getValue(evaluationTime, model));
+	}
+
 }

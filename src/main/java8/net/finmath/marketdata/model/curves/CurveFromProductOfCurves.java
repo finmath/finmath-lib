@@ -5,13 +5,22 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * A curve derived from other curves by multiplying the values.
+ *
+ * <p>This derived curve has no independent parameter vector. Component RV
+ * dependencies remain active. Object-based constructors retain those specific
+ * immutable component snapshots; name-based constructors, where offered, resolve
+ * components from the valuation model on each call.
  *
  * @author Christian Fries
  * @version 1.0
@@ -32,15 +41,15 @@ public class CurveFromProductOfCurves extends AbstractCurve implements Serializa
 	public CurveFromProductOfCurves(final String name, final LocalDate referenceDate, final Curve... curves) {
 		super(name, referenceDate);
 
-		this.curves = curves;
+		this.curves = curves.clone();
 	}
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
-		double value = 1.0;
+	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
+		RandomVariable value = new Scalar(1.0);
 
 		for(final Curve curve : curves) {
-			value *= curve.getValue(model, time);
+			value = value.mult(curve.getValueAsRandomVariable(model, time));
 		}
 
 		return value;
@@ -48,16 +57,25 @@ public class CurveFromProductOfCurves extends AbstractCurve implements Serializa
 
 
 	@Override
-	public double[] getParameter() {
+	public RandomVariable[] getParameterAsRandomVariable() {
 		return null;
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
+	public void setParameter(final RandomVariable[] parameter) {
 	}
 
 	@Override
 	public CurveBuilder getCloneBuilder() throws CloneNotSupportedException {
 		throw new CloneNotSupportedException("Cloning is unsupported for this curve.");
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
 }

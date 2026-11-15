@@ -1,0 +1,30 @@
+# validation=PV and all active input derivatives agree with independent cashflow formula and three finite-difference steps; value=0.0611653424293003
+# Preliminary manual harness; not JMH; calibration and quote risk excluded
+# java=25.0.3+9-LTS-195; vm=Java HotSpot(TM) 64-Bit Server VM
+# os=Mac OS X 26.6.2; arch=aarch64; processors=10
+# vmArgs=[-Xms512m, -Xmx512m]
+# book=1; nodesPerCurve=8; activeInputs=23; maxMaturityYears=10; warmupMillis=200; measurementMillis=300; samples=2
+operation,sample,operations,nsPerOperation,currentThreadBytesPerOperation,gcCount,gcMillis,heapBeforeBytes,heapAfterBytes,sumHeapPoolPeaksBytes
+primitive_pv_reused_snapshot,1,253948,1181.5,2208.0,2,1,162621504,165738368,323053632
+primitive_pv_reused_snapshot,2,295673,1014.6,2208.0,2,2,165738368,178312456,323024768
+ordinary_rv_pv_reused_snapshot,1,162486,1846.3,11692.4,6,6,320893136,299904928,323008720
+ordinary_rv_pv_reused_snapshot,2,152547,1966.6,11680.0,6,5,299904928,159465408,324003440
+aad_graph_reused_snapshot,1,46620,6435.1,54264.0,8,5,166879744,135401824,323117568
+aad_graph_reused_snapshot,2,44551,6734.0,54264.0,7,5,135401824,311552272,323127888
+aad_reverse_reused_graph,1,8370,35845.8,55280.0,2,2,229767472,52564320,323101056
+aad_reverse_reused_graph,2,8597,34899.1,55280.0,1,0,52564320,207751504,323096928
+aad_total_aggregate_reused_snapshot,1,7542,39781.3,109544.0,2,2,132276736,317895328,323138208
+aad_total_aggregate_reused_snapshot,2,7537,39808.7,109544.0,3,2,317895328,182596000,323138208
+aad_all_trade_gradients_reused_snapshot,1,7156,41928.2,109196.8,2,1,46297632,186796496,323127888
+aad_all_trade_gradients_reused_snapshot,2,7121,42134.8,109192.0,3,2,186796496,3334224,323158160
+aad_fresh_snapshot_and_total_aggregate,1,6001,49997.1,161784.0,3,2,227754256,238213184,323178800
+aad_fresh_snapshot_and_total_aggregate,2,6014,49885.8,161784.0,3,2,238213184,250775456,323176736
+aad_snapshot_creation_only,1,336833,890.6,5288.0,5,3,118646624,299012016,323129264
+aad_snapshot_creation_only,2,344917,869.8,5288.0,6,3,299012016,201500640,323137520
+primitive_parameter_central_differences,1,1569,191289.0,660400.0,3,2,195207120,270710784,323139584
+primitive_parameter_central_differences,2,1571,191051.6,660400.0,4,2,270710784,26388448,323139584
+analytic_sparse_aggregate_cached_weights,1,1199538,250.1,208.0,1,1,186820576,115513280,323135456
+analytic_sparse_aggregate_cached_weights,2,1200578,249.9,208.0,1,0,115513280,45256624,323131328
+analytic_sparse_all_trade_cached_weights,1,1190743,251.9,208.0,1,1,198348720,126001104,323133392
+analytic_sparse_all_trade_cached_weights,2,1164562,257.6,208.0,1,0,126001104,48408544,323135456
+# consumed=8.968652993760054

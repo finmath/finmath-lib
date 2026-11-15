@@ -1,6 +1,13 @@
 package net.finmath.marketdata.model.volatility.caplet.tenorconversion;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+
+import net.finmath.marketdata.model.curves.Curve;
+import net.finmath.marketdata.model.volatilities.VolatilitySurface;
 
 import net.finmath.exception.CalculationException;
 import net.finmath.marketdata.model.AnalyticModel;
@@ -9,7 +16,8 @@ import net.finmath.marketdata.model.volatility.caplet.CapletVolBootstrapping;
 import net.finmath.marketdata.model.volatility.caplet.smile.LinearSmileInterpolater;
 import net.finmath.marketdata.model.volatility.caplet.smile.SmileInterpolationExtrapolationMethod;
 import net.finmath.marketdata.products.Swap;
-import net.finmath.rootfinder.NewtonsMethod;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.Schedule;
 import net.finmath.time.ScheduleGenerator;
 import net.finmath.time.ScheduleGenerator.DaycountConvention;
@@ -20,198 +28,213 @@ import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingTARGETHo
 import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingWeekends;
 
 /**
- * This class implements a correlation provider based on iCap market data.
- * The weekly iCap delivery consists of 3M and 6M caplet volatilities.
- * Using those and the formulas from the Schlenkrich paper we can calculate the correlation
- * between forward rates of the form F(0,0.5*i,0.5*i+0.3) and F(0,0.5*i+0.25,0.5*(i+1)).
- * Those aren't enough though to convert tenors from anything else than 3M to 6M.
+ * Infers adjacent 3M-forward correlations from bootstrapped 3M/6M cap data.
+ * The linear variance equation is solved directly in RV arithmetic, retaining
+ * quote, curve, strike and shift dependencies. Calendar-adjusted schedule fixing
+ * dates determine the forward observations; they are not added to absolute model
+ * times a second time. Only the observed adjacent pairs are identified. Requests
+ * for other pairs or 1M/6M off-diagonal correlations fail explicitly: this class
+ * does not assume that unidentified correlations are zero.
  *
- * @TODO Calibrate a parameterization as suggested by Schlenkrich given the calculated 3M correlations and use this parameterization to extract all missing correlations.
- *
- * @author Daniel Willhalm
+ * <p>Input market data is snapshotted at construction. At most one model's
+ * bootstrapped graph is retained, and all access is synchronized. Changing model
+ * identity or a registered curve/surface identity rebuilds the cache; callers must use immutable model snapshots.
+ * Release this provider to release its current graph. Unidentified matrix entries
+ * are null in diagnostic matrix copies, never numerical zero.
  */
 public class CorrelationProviderTenorBasis implements CorrelationProvider {
+	private final CapVolMarketData data3M;
+	private final CapVolMarketData data6M;
+	private AnalyticModel cachedModel;
+	private Map<String,Curve> cachedCurves;
+	private Map<String,VolatilitySurface> cachedSurfaces;
+	private CapletVolBootstrapping bootstrap3M;
+	private CapletVolBootstrapping bootstrap6M;
+	private RandomVariable[][] vol3M;
+	private RandomVariable[][] vol6M;
+	private RandomVariable[][] correlation3M;
 
-	private final CapVolMarketData iCap3MCapVolMarketData;
-	private final CapVolMarketData iCap6MCapVolMarketData;
-
-	private CapletVolBootstrapping iCap3MCapletVolBootrapper;
-	private CapletVolBootstrapping iCap6MCapletVolBootrapper;
-
-	private double[][] iCap3MCapletVolMatrix;
-	private double[][] iCap6MCapletVolMatrix;
-	private double[][] correlationMatrix1M;
-	private double[][] correlationMatrix3M;
-	private double[][] correlationMatrix6M;
-
-	public CorrelationProviderTenorBasis(final CapVolMarketData iCap3MCapVolMarketData, final CapVolMarketData iCap6MCapVolMarketData) {
-		this.iCap3MCapVolMarketData = iCap3MCapVolMarketData;
-		this.iCap6MCapVolMarketData = iCap6MCapVolMarketData;
-	}
-
-	public double get6MCorrelation(final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel) throws CalculationException {
-		//todo: Kalibriere auf Basis der 3M Correlationsdaten die zur Verf�gung stehen eine Parametrisierung der Korrelationen wie sie im Schlenkrich zu finden ist.
-		return 0.0;
-	}
-
-
-	public double get3MCorrelation(final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel) throws CalculationException {
-		//Auf Basis der 3M und 6M Icap daten wird mit der Formel aus Schlenkrich die Korrelation bestimmt. Achtung f�r Umrechung auf 12M br�uchte man mehr 3M Korrelationen die man sich �ber die Parametrisierung holen m�sste.
-		final double[] capletFixingTimeVectorInYears = new double[iCap3MCapVolMarketData.getMaxExpiryInMonths()/iCap3MCapVolMarketData.getUnderlyingTenorInMonths()-1];
-		for (int i = 0; i < capletFixingTimeVectorInYears.length; i++) {
-			capletFixingTimeVectorInYears[i] = (i+1)*iCap3MCapVolMarketData.getUnderlyingTenorInMonths()/12.0;
+	/** @param data3M Three-month cap market data. @param data6M Six-month cap market data. */
+	public CorrelationProviderTenorBasis(final CapVolMarketData data3M, final CapVolMarketData data6M) {
+		if(data3M.getUnderlyingTenorInMonths() != 3 || data6M.getUnderlyingTenorInMonths() != 6) {
+			throw new IllegalArgumentException("Tenor-basis inference requires 3M and 6M market data.");
 		}
-		int rowIndex = 0;
-		int columnIndex = 0;
-		double distanceToFixingTimeRow = Double.MAX_VALUE;
-		double distanceToFixingTimeColumn = Double.MAX_VALUE;
-		for (int i = 0; i < capletFixingTimeVectorInYears.length; i++) {
-			if (Math.abs(firstForwardFixingTimeVectorInYears - capletFixingTimeVectorInYears[i]) < distanceToFixingTimeRow) {
-				rowIndex = i;
-				distanceToFixingTimeRow = Math.abs(firstForwardFixingTimeVectorInYears - capletFixingTimeVectorInYears[i]);
-			}
-			if (Math.abs(secondForwardFixingTimeVectorInYears - capletFixingTimeVectorInYears[i]) < distanceToFixingTimeColumn) {
-				columnIndex = i;
-				distanceToFixingTimeColumn = Math.abs(secondForwardFixingTimeVectorInYears - capletFixingTimeVectorInYears[i]);
-			}
+		this.data3M = data3M.snapshot();
+		this.data6M = data6M.snapshot();
+	}
+
+	/** @param first First fixing. @param second Second fixing. @param model Snapshot. @return Diagonal unity. @throws CalculationException If unidentified. */
+	public RandomVariable get6MCorrelationAsRandomVariable(final double first, final double second, final AnalyticModel model) throws CalculationException {
+		if(first == second) { return new Scalar(1); }
+		throw new CalculationException("6M off-diagonal correlations are not identified by adjacent 3M/6M cap quotes.");
+	}
+
+	/** @param first First fixing. @param second Second fixing. @param model Snapshot. @return Identified adjacent correlation. @throws CalculationException If unidentified or inconsistent. */
+	public synchronized RandomVariable get3MCorrelationAsRandomVariable(final double first, final double second, final AnalyticModel model) throws CalculationException {
+		final int size = data3M.getMaxExpiryInMonths()/3-1;
+		final int row = nearest(first,size), column = nearest(second,size);
+		if(row == column) { return new Scalar(1); }
+		final int lower = Math.min(row,column), upper = Math.max(row,column);
+		if(lower%2 != 1 || upper != lower+1 || lower<1) {
+			throw new CalculationException("Requested 3M forward pair is not identified by adjacent 3M/6M cap quotes.");
 		}
+		prepare(model);
+		if(correlation3M[row][column] == null) { inferPair((lower-1)/2,model); }
+		return correlation3M[row][column];
+	}
 
-		//lazy initialization
-		if (correlationMatrix3M != null) {
-			return correlationMatrix3M[rowIndex][columnIndex];
+	private static int nearest(final double time, final int length) throws CalculationException {
+		if(!Double.isFinite(time) || length <= 0) { throw new CalculationException("Invalid fixing grid or query."); }
+		int nearest = 0;
+		for(int i=1; i<length; i++) {
+			if(Math.abs(time-(i+1)*0.25) < Math.abs(time-(nearest+1)*0.25)) { nearest = i; }
 		}
+		return nearest;
+	}
 
-		iCap3MCapletVolBootrapper = new CapletVolBootstrapping(iCap3MCapVolMarketData, analyticModel);
-		iCap6MCapletVolBootrapper = new CapletVolBootstrapping(iCap6MCapVolMarketData, analyticModel);
-		if(iCap3MCapletVolMatrix == null || iCap6MCapletVolMatrix == null) {
-			iCap3MCapletVolMatrix = iCap3MCapletVolBootrapper.getCapletVolMatrix();
-			iCap6MCapletVolMatrix = iCap6MCapletVolBootrapper.getCapletVolMatrix();
+	private void prepare(final AnalyticModel model) throws CalculationException {
+		if(model == null) { throw new CalculationException("Correlation inference requires a model snapshot."); }
+		if(cachedModel == model && correlation3M != null && sameIdentities(cachedCurves,model.getCurves()) && sameIdentities(cachedSurfaces,model.getVolatilitySurfaces())) { return; }
+		final CapletVolBootstrapping new3M = new CapletVolBootstrapping(data3M,model);
+		final CapletVolBootstrapping new6M = new CapletVolBootstrapping(data6M,model);
+		final RandomVariable[][] newVol3M = new3M.getCapletVolMatrixAsRandomVariable();
+		final RandomVariable[][] newVol6M = new6M.getCapletVolMatrixAsRandomVariable();
+		bootstrap3M = new3M;
+		bootstrap6M = new6M;
+		vol3M = newVol3M;
+		vol6M = newVol6M;
+		correlation3M = new RandomVariable[vol3M.length][vol3M.length];
+		for(int i=0; i<correlation3M.length; i++) { correlation3M[i][i] = new Scalar(1); }
+		cachedModel = model;
+		cachedCurves = new HashMap<>(model.getCurves());
+		cachedSurfaces = new HashMap<>(model.getVolatilitySurfaces());
+	}
+
+	private void inferPair(final int pair, final AnalyticModel model) throws CalculationException {
+		if(pair >= vol6M.length || 2*pair+2 >= vol3M.length) { throw new CalculationException("Insufficient caplet horizon for correlation inference."); }
+		final LocalDate reference = bootstrap3M.getDiscountCurve().getReferenceDate();
+		if(reference == null) { throw new CalculationException("Calendar-based correlation inference requires a reference date."); }
+		final Schedule shortSchedule = schedule(reference,pair,Frequency.QUARTERLY);
+		final Schedule longSchedule = schedule(reference,pair,Frequency.SEMIANNUAL);
+		final RandomVariable atm = Swap.getForwardSwapRateAsRandomVariable(shortSchedule,shortSchedule,bootstrap3M.getForwardCurve(),bootstrap3M.getParsedModel());
+		final RandomVariable longForward = bootstrap6M.getForwardCurve().getForwardAsRandomVariable(bootstrap6M.getParsedModel(),longSchedule.getFixing(0));
+		final double longAccrual = longSchedule.getPeriodLength(0);
+		final RandomVariable[] forward = new RandomVariable[2], weight = new RandomVariable[2], volatility = new RandomVariable[2];
+		RandomVariable sumWeight = new Scalar(0);
+		for(int k=0; k<2; k++) {
+			final double shortAccrual = shortSchedule.getPeriodLength(k);
+			forward[k] = bootstrap3M.getForwardCurve().getForwardAsRandomVariable(bootstrap3M.getParsedModel(),shortSchedule.getFixing(k));
+			final RandomVariable denominator = forward[k].mult(shortAccrual).add(1);
+			if(!(denominator.getMin() > 0)) { throw new CalculationException("Nonpositive short accrual factor in correlation inference."); }
+			final RandomVariable normalWeight = longForward.mult(longAccrual).add(1).div(denominator).mult(shortAccrual/longAccrual);
+			sumWeight = sumWeight.add(normalWeight);
+			final RandomVariable shortShifted = forward[k].add(data3M.getShiftAsRandomVariable()), longShifted = longForward.add(data6M.getShiftAsRandomVariable());
+			if(!(shortShifted.getMin() > 0) || !(longShifted.getMin() > 0)) { throw new CalculationException("Shifted forwards must be positive for lognormal correlation inference."); }
+			weight[k] = normalWeight.mult(shortShifted).div(longShifted);
 		}
-
-		correlationMatrix3M = new double[iCap3MCapVolMarketData.getMaxExpiryInMonths()/iCap3MCapVolMarketData.getUnderlyingTenorInMonths()-1][iCap3MCapVolMarketData.getMaxExpiryInMonths()/iCap3MCapVolMarketData.getUnderlyingTenorInMonths()-1];
-
-		for (int i = 0; i < correlationMatrix3M.length; i++) {
-			correlationMatrix3M[i][i] = 1;
+		if(!(sumWeight.getMin() > 0)) { throw new CalculationException("Singular tenor weights in correlation inference."); }
+		final SmileInterpolationExtrapolationMethod smile3M = new LinearSmileInterpolater(vol3M,data3M.getStrikeVectorAsRandomVariable());
+		final SmileInterpolationExtrapolationMethod smile6M = new LinearSmileInterpolater(vol6M,data6M.getStrikeVectorAsRandomVariable());
+		for(int k=0; k<2; k++) {
+			final RandomVariable mappedStrike = forward[k].add(atm.sub(longForward).div(sumWeight));
+			volatility[k] = smile3M.calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(mappedStrike,2*pair+1+k);
 		}
-
-		//todo: give interpolation method as an argument
-		final SmileInterpolationExtrapolationMethod smileInterExtrapolater3M = new LinearSmileInterpolater(iCap3MCapletVolMatrix, iCap3MCapVolMarketData.getStrikeVector());
-		final SmileInterpolationExtrapolationMethod smileInterExtrapolater6M = new LinearSmileInterpolater(iCap6MCapletVolMatrix, iCap6MCapVolMarketData.getStrikeVector());
-		final double[][] K = new double[correlationMatrix3M.length/2-(1-correlationMatrix3M.length%2)][2];
-		final double[][] nu = new double[correlationMatrix3M.length/2-(1-correlationMatrix3M.length%2)][2];
-		final double[] sumNu = new double[correlationMatrix3M.length/2-(1-correlationMatrix3M.length%2)];
-
-		for (int i = 0; i < correlationMatrix3M.length/2-(1-correlationMatrix3M.length%2); i++) {
-			final LocalDate localDate = iCap3MCapletVolBootrapper.getDiscountCurve().getReferenceDate();
-			final Schedule schedule3M = ScheduleGenerator.createScheduleFromConventions(
-					localDate,
-					localDate.plusMonths(2*(i+1)*iCap3MCapVolMarketData.getUnderlyingTenorInMonths()),
-					localDate.plusMonths(2*(i+2)*iCap3MCapVolMarketData.getUnderlyingTenorInMonths()),
-					Frequency.QUARTERLY, DaycountConvention.ACT_365, ShortPeriodConvention.FIRST, DateRollConvention.MODIFIED_FOLLOWING,
-					new BusinessdayCalendarExcludingTARGETHolidays(new BusinessdayCalendarExcludingWeekends()), -2, 0);
-			final Schedule schedule6M = ScheduleGenerator.createScheduleFromConventions(
-					localDate,
-					localDate.plusMonths(2*(i+1)*iCap3MCapVolMarketData.getUnderlyingTenorInMonths()),
-					localDate.plusMonths(2*(i+2)*iCap3MCapVolMarketData.getUnderlyingTenorInMonths()),
-					Frequency.SEMIANNUAL, DaycountConvention.ACT_365, ShortPeriodConvention.FIRST, DateRollConvention.MODIFIED_FOLLOWING,
-					new BusinessdayCalendarExcludingTARGETHolidays(new BusinessdayCalendarExcludingWeekends()), -2, 0);
-			//tests have shown that the correlations that we get close to the strike are the most meaningful
-			//The way the strike is approximated isn't perfect. That's why the first correlation in the test class is > 1
-			final double strikeATM = Swap.getForwardSwapRate(schedule3M, schedule3M, iCap3MCapletVolBootrapper.getForwardCurve(), iCap3MCapletVolBootrapper.getParsedModel());
-			final double[] shortTenorTau = new double[nu[0].length];
-			for (int k = 0; k < shortTenorTau.length; k++) {
-				shortTenorTau[k] = schedule3M.getPeriodLength(k);
-			}
-			final double longTenorTau = schedule6M.getPeriodLength(0);
-
-			for (int k = 0; k < nu[0].length; k++) {
-				nu[i][k] = shortTenorTau[k]
-						* (1.0 + longTenorTau * iCap6MCapletVolBootrapper.getForwardCurve().getForward(
-								iCap6MCapletVolBootrapper.getParsedModel(), capletFixingTimeVectorInYears[i * 2 + 1]))
-						/ (longTenorTau * (1.0 + shortTenorTau[k] * iCap3MCapletVolBootrapper.getForwardCurve()
-								.getForward(iCap3MCapletVolBootrapper.getParsedModel(),
-										capletFixingTimeVectorInYears[i * 2 + 1] + schedule3M.getPeriodStart(k))));
-				sumNu[i] += nu[i][k];
-			}
-
-			for (int k = 0; k < K[0].length; k++) {
-				K[i][k] = (strikeATM - (iCap6MCapletVolBootrapper.getForwardCurve().getForward(
-						iCap6MCapletVolBootrapper.getParsedModel(), capletFixingTimeVectorInYears[i * 2 + 1])
-						- sumNu[i] * iCap3MCapletVolBootrapper.getForwardCurve()
-						.getForward(iCap3MCapletVolBootrapper.getParsedModel(),
-								capletFixingTimeVectorInYears[i * 2 + 1]
-										+ k * iCap3MCapVolMarketData.getUnderlyingTenorInMonths() / 12.0)))
-						/ sumNu[i];
-			}
-
-			//newtons method is not really necessary since we search for the root of a linear function but due to convenience we use one iteration of newtons method to find it
-			final double guess = 1.0;
-			final NewtonsMethod newtonsMethod = new NewtonsMethod(guess);
-			double derivativeSumToMinimize = 0.0;
-			double secondDerivativeSumToMinimize = 0.0;
-			double rightHandSideSum = 0.0;
-			double derivativeRightHandSideSum = 0.0;
-			for (int k1 = 0; k1 < 2; k1++) {
-				for (int k2 = 0; k2 < 2; k2++) {
-					if (k1 == k2) {
-						rightHandSideSum += nu[i][k1]*nu[i][k2]*smileInterExtrapolater3M.calculateInterpolatedExtrapolatedSmileVolatility(K[i][k1], i*2+1+k1)*smileInterExtrapolater3M.calculateInterpolatedExtrapolatedSmileVolatility(K[i][k2], i*2+1+k2);
-					}
-					else {
-						rightHandSideSum += nu[i][k1]*nu[i][k2]*guess*smileInterExtrapolater3M.calculateInterpolatedExtrapolatedSmileVolatility(K[i][k1], i*2+1+k1)*smileInterExtrapolater3M.calculateInterpolatedExtrapolatedSmileVolatility(K[i][k2], i*2+1+k2);
-						derivativeRightHandSideSum += nu[i][k1]*nu[i][k2]*smileInterExtrapolater3M.calculateInterpolatedExtrapolatedSmileVolatility(K[i][k1], i*2+1+k1)*smileInterExtrapolater3M.calculateInterpolatedExtrapolatedSmileVolatility(K[i][k2], i*2+1+k2);
-					}
-				}
-			}
-			derivativeSumToMinimize += 2*(smileInterExtrapolater6M.calculateInterpolatedExtrapolatedSmileVolatility(strikeATM, i)*smileInterExtrapolater6M.calculateInterpolatedExtrapolatedSmileVolatility(strikeATM, i)-rightHandSideSum)*(-derivativeRightHandSideSum);
-			secondDerivativeSumToMinimize += 2*derivativeRightHandSideSum*derivativeRightHandSideSum;
-
-			newtonsMethod.setValueAndDerivative(derivativeSumToMinimize, secondDerivativeSumToMinimize);
-			correlationMatrix3M[i*2+1][i*2+2] = newtonsMethod.getNextPoint();
-			correlationMatrix3M[i*2+2][i*2+1] = newtonsMethod.getNextPoint();
-		}
-
-		return correlationMatrix3M[rowIndex][columnIndex];
+		final RandomVariable rho = inferCorrelation(weight[0],weight[1],volatility[0],volatility[1],smile6M.calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(atm,pair));
+		correlation3M[2*pair+1][2*pair+2] = rho;
+		correlation3M[2*pair+2][2*pair+1] = rho;
 	}
 
-	double get1MCorrelation(final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel) {
-		return 0;
+	static RandomVariable inferCorrelation(final RandomVariable firstWeight, final RandomVariable secondWeight,
+			final RandomVariable firstVolatility, final RandomVariable secondVolatility, final RandomVariable longVolatility) throws CalculationException {
+		final RandomVariable first = firstWeight.mult(firstVolatility), second = secondWeight.mult(secondVolatility);
+		final RandomVariable denominator = first.mult(second).mult(2);
+		if(!(denominator.getMin() > 0) || !Double.isFinite(denominator.getMax())) { throw new CalculationException("Singular adjacent-tenor correlation equation."); }
+		final RandomVariable result = longVolatility.squared().sub(first.squared()).sub(second.squared()).div(denominator);
+		if(!(result.getMin() >= -1) || !(result.getMax() <= 1)) { throw new CalculationException("Cap quotes imply a correlation outside [-1,1]."); }
+		return result;
 	}
 
-	public double[][] getiCap3MCapletVolMatrix() {
-		return iCap3MCapletVolMatrix;
+	private static Schedule schedule(final LocalDate reference, final int pair, final Frequency frequency) {
+		return ScheduleGenerator.createScheduleFromConventions(reference,reference.plusMonths(6L*(pair+1)),reference.plusMonths(6L*(pair+2)),
+				frequency,DaycountConvention.ACT_365,ShortPeriodConvention.FIRST,DateRollConvention.MODIFIED_FOLLOWING,
+				new BusinessdayCalendarExcludingTARGETHolidays(new BusinessdayCalendarExcludingWeekends()),-2,0);
 	}
 
-	public double[][] getiCap6MCapletVolMatrix() {
-		return iCap6MCapletVolMatrix;
+	RandomVariable get1MCorrelation(final double first, final double second, final AnalyticModel model) throws CalculationException {
+		if(first == second) { return new Scalar(1); }
+		throw new CalculationException("1M off-diagonal correlations are not identified by 3M/6M cap quotes.");
 	}
 
-	public double[][] getCorrelationMatrix3M() {
-		return correlationMatrix3M;
-	}
-
-	public double[][] getCorrelationMatrix6M() {
-		return correlationMatrix6M;
-	}
-
-	public CapletVolBootstrapping getICap3MCapletVolBootrapper() {
-		return iCap3MCapletVolBootrapper;
-	}
-
-	public CapletVolBootstrapping getICap6MCapletVolBootrapper() {
-		return iCap6MCapletVolBootrapper;
-	}
+	/** @return Defensive copy of the last prepared 3M matrix, or null before preparation. */
+	public synchronized RandomVariable[][] getiCap3MCapletVolMatrixAsRandomVariable() { return copy(vol3M); }
+	/** @return Defensive copy of the last prepared 6M matrix, or null before preparation. */
+	public synchronized RandomVariable[][] getiCap6MCapletVolMatrixAsRandomVariable() { return copy(vol6M); }
+	/** @return Prepared correlation entries; null cells explicitly denote unidentified/unprepared pairs. */
+	public synchronized RandomVariable[][] getCorrelationMatrix3MAsRandomVariable() { return copy(correlation3M); }
+	/** @return No 6M off-diagonal matrix is identified; always null. */
+	public RandomVariable[][] getCorrelationMatrix6MAsRandomVariable() { return null; }
+	/** @return Last prepared 3M bootstrapper, or null. */
+	public synchronized CapletVolBootstrapping getICap3MCapletVolBootrapper() { return bootstrap3M; }
+	/** @return Last prepared 6M bootstrapper, or null. */
+	public synchronized CapletVolBootstrapping getICap6MCapletVolBootrapper() { return bootstrap6M; }
 
 	@Override
+	public RandomVariable getCorrelationAsRandomVariable(final int tenor, final double first, final double second, final AnalyticModel model, final String discountIndex) throws CalculationException {
+		switch(tenor) {
+		case 1: return get1MCorrelation(first,second,model);
+		case 3: return get3MCorrelationAsRandomVariable(first,second,model);
+		case 6: return get6MCorrelationAsRandomVariable(first,second,model);
+		default: throw new CalculationException("Unsupported tenor for 3M/6M correlation inference.");
+		}
+	}
+
+	private static boolean sameIdentities(final Map<String,?> previous, final Map<String,?> current) {
+		if(previous == null || previous.size() != current.size()) { return false; }
+		for(final Map.Entry<String,?> entry : previous.entrySet()) {
+			if(current.get(entry.getKey()) != entry.getValue()) { return false; }
+		}
+		return true;
+	}
+
+	private static RandomVariable[][] copy(final RandomVariable[][] matrix) {
+		if(matrix == null) { return null; }
+		final RandomVariable[][] result = new RandomVariable[matrix.length][];
+		for(int i=0; i<matrix.length; i++) { result[i] = matrix[i].clone(); }
+		return result;
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double get6MCorrelation(final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel) throws CalculationException {
+		return ScalarAdapter.toDouble(get6MCorrelationAsRandomVariable(firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double get3MCorrelation(final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel) throws CalculationException {
+		return ScalarAdapter.toDouble(get3MCorrelationAsRandomVariable(firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[][] getiCap3MCapletVolMatrix() {
+		return ScalarAdapter.toDoubleArray(getiCap3MCapletVolMatrixAsRandomVariable());
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[][] getiCap6MCapletVolMatrix() {
+		return ScalarAdapter.toDoubleArray(getiCap6MCapletVolMatrixAsRandomVariable());
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[][] getCorrelationMatrix3M() {
+		return ScalarAdapter.toDoubleArray(getCorrelationMatrix3MAsRandomVariable());
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[][] getCorrelationMatrix6M() {
+		return ScalarAdapter.toDoubleArray(getCorrelationMatrix6MAsRandomVariable());
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public double getCorrelation(final int oldTenor, final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel, final String indexForDiscount) throws CalculationException {
-		if(oldTenor == 6) {
-			return get6MCorrelation(firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel);
-		}
-		if(oldTenor == 3) {
-			return get3MCorrelation(firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel);
-		}
-		if(oldTenor == 1) {
-			return get1MCorrelation(firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel);
-		}
-		throw new IllegalArgumentException("Wrong Tenor for the iCap correlation provider");
+		return ScalarAdapter.toDouble(getCorrelationAsRandomVariable(oldTenor, firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel, indexForDiscount));
 	}
 }

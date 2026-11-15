@@ -1,0 +1,116 @@
+Synthetic OIS + 3M: 20 parameters and 15 swaps + 5 short contracts per curve.
+Start=0.25Y; swap tenors=2..16Y; annual fixed/OIS payments; quarterly 3M payments.
+OIS short quotes are overnight-forward contracts, not EURIBOR FRAs. All rates are decimal.
+Calibration equation norm=1.0353730783925982E-15; condition=86.03159259807809
+Book weights=[1.0, -0.4, 0.25]; tenors=[15.75, 9.5, 3.5]
+Scalar book PV (EUR, 1m base notionals)=-32070.57320744776
+AAD book PV (EUR, 1m base notionals)=-32070.57320744776
+Parameter coordinates=[EUR-OIS/DF/0.5Y/discount-factor, EUR-OIS/DF/0.75Y/discount-factor, EUR-OIS/DF/1.0Y/discount-factor, EUR-OIS/DF/1.25Y/discount-factor, EUR-OIS/DF/1.5Y/discount-factor, EUR-OIS/DF/2.25Y/discount-factor, EUR-OIS/DF/3.25Y/discount-factor, EUR-OIS/DF/4.25Y/discount-factor, EUR-OIS/DF/5.25Y/discount-factor, EUR-OIS/DF/6.25Y/discount-factor, EUR-OIS/DF/7.25Y/discount-factor, EUR-OIS/DF/8.25Y/discount-factor, EUR-OIS/DF/9.25Y/discount-factor, EUR-OIS/DF/10.25Y/discount-factor, EUR-OIS/DF/11.25Y/discount-factor, EUR-OIS/DF/12.25Y/discount-factor, EUR-OIS/DF/13.25Y/discount-factor, EUR-OIS/DF/14.25Y/discount-factor, EUR-OIS/DF/15.25Y/discount-factor, EUR-OIS/DF/16.25Y/discount-factor, EUR-3M/fixing/0.25Y/decimal-rate, EUR-3M/fixing/0.5Y/decimal-rate, EUR-3M/fixing/0.75Y/decimal-rate, EUR-3M/fixing/1.0Y/decimal-rate, EUR-3M/fixing/1.25Y/decimal-rate, EUR-3M/fixing/2.0Y/decimal-rate, EUR-3M/fixing/3.0Y/decimal-rate, EUR-3M/fixing/4.0Y/decimal-rate, EUR-3M/fixing/5.0Y/decimal-rate, EUR-3M/fixing/6.0Y/decimal-rate, EUR-3M/fixing/7.0Y/decimal-rate, EUR-3M/fixing/8.0Y/decimal-rate, EUR-3M/fixing/9.0Y/decimal-rate, EUR-3M/fixing/10.0Y/decimal-rate, EUR-3M/fixing/11.0Y/decimal-rate, EUR-3M/fixing/12.0Y/decimal-rate, EUR-3M/fixing/13.0Y/decimal-rate, EUR-3M/fixing/14.0Y/decimal-rate, EUR-3M/fixing/15.0Y/decimal-rate, EUR-3M/fixing/16.0Y/decimal-rate]
+Parameter risk per native unit, unit notional=[0.005100000000000021, 0.00514250000000002, 0.005206250000000021, -0.022179999999999978, 0.01074367808675806, -0.007880302526098554, -0.006949498537878725, -0.004990121807427454, -0.004287658423443418, -0.003721010473564017, -0.0032466084123869833, -0.00284564611967726, 5.038620593320735E-4, -1.90689395724209E-4, -7.37599543786483E-5, 7.286854699311496E-4, 9.78832349020695E-4, 1.0507516311233042E-4, -0.004816103058173223, -0.005526648556671717, 0.21039083191010124, 0.20933369674155639, 0.20826633179112686, 0.20718894925500086, 0.4106986244889291, 0.7081875242241902, 0.7785888228363602, 0.5902440464266077, 0.5340116903429382, 0.5209631512255521, 0.507804414754978, 0.4946277319372382, 0.5013815213223871, 0.721919092970456, 0.7601280678654296, 0.7388669411502813, 0.7178768606720525, 0.697794148635064, 0.6780950520257507, 0.25000775809926207]
+quote,decimalRate,bookEURPerBp,centralBumpEURPerBp,trade15.75YEURPerBp,hedge9.5YEURPerBp,hedge3.5YEURPerBp
+EUR-OIS/overnight-forward/3Mx6M/decimal-rate,0.020000,0.823909874,0.823909879,0.759169503,-0.262124818,-0.160438225
+EUR-OIS/overnight-forward/6Mx9M/decimal-rate,0.020200,0.034201221,0.034201223,0.038426001,-0.024287915,-0.055759784
+EUR-OIS/overnight-forward/9Mx12M/decimal-rate,0.020500,0.042292522,0.042292531,0.038468332,-0.022831770,-0.021234073
+EUR-OIS/overnight-forward/12Mx15M/decimal-rate,0.020800,0.050441168,0.050441165,0.038510985,-0.021365321,0.013536218
+EUR-OIS/overnight-forward/15Mx18M/decimal-rate,0.021000,-0.016646900,-0.016646896,-0.000092962,-0.002991175,-0.071001634
+EUR-OIS/swap/start3M/tenor2Y/decimal-rate,0.021300,0.599626251,0.599626247,0.307451784,-0.134309248,0.953803074
+EUR-OIS/swap/start3M/tenor3Y/decimal-rate,0.021700,0.415559500,0.415559503,0.460629533,-0.371966906,-0.775427182
+EUR-OIS/swap/start3M/tenor4Y/decimal-rate,0.022100,0.556664551,0.556664550,0.631436844,-0.150476109,-0.539850948
+EUR-OIS/swap/start3M/tenor5Y/decimal-rate,0.022500,1.148476331,1.148476331,0.774475641,-0.935001724,-0.000000000
+EUR-OIS/swap/start3M/tenor6Y/decimal-rate,0.022900,0.832387126,0.832387124,0.986575079,0.385469883,-0.000000000
+EUR-OIS/swap/start3M/tenor7Y/decimal-rate,0.023300,2.093612714,2.093612717,1.069906863,-2.559264629,-0.000000000
+EUR-OIS/swap/start3M/tenor8Y/decimal-rate,0.023700,0.278773397,0.278773396,1.416649337,2.844689849,-0.000000000
+EUR-OIS/swap/start3M/tenor9Y/decimal-rate,0.024000,2.276648271,2.276648279,1.266322038,-2.525815582,-0.000000000
+EUR-OIS/swap/start3M/tenor10Y/decimal-rate,0.024300,2.635216651,2.635216646,2.076548225,-1.396671066,-0.000000000
+EUR-OIS/swap/start3M/tenor11Y/decimal-rate,0.024600,1.093429995,1.093429995,1.093429995,-0.000000000,-0.000000000
+EUR-OIS/swap/start3M/tenor12Y/decimal-rate,0.024900,3.458233090,3.458233092,3.458233090,-0.000000000,-0.000000000
+EUR-OIS/swap/start3M/tenor13Y/decimal-rate,0.025200,-0.281027461,-0.281027460,-0.281027461,-0.000000000,-0.000000000
+EUR-OIS/swap/start3M/tenor14Y/decimal-rate,0.025400,7.158169520,7.158169540,7.158169520,-0.000000000,-0.000000000
+EUR-OIS/swap/start3M/tenor15Y/decimal-rate,0.025600,1.424348890,1.424348893,1.424348890,-0.000000000,-0.000000000
+EUR-OIS/swap/start3M/tenor16Y/decimal-rate,0.025800,0.182499621,0.182499633,0.182499621,-0.000000000,-0.000000000
+EUR-3M/FRA/3Mx6M/decimal-rate,0.024000,1.351474016,1.351474017,0.007547070,0.242837715,5.764248129
+EUR-3M/FRA/6Mx9M/decimal-rate,0.024200,1.344683365,1.344683364,0.007509149,0.241617547,5.735284940
+EUR-3M/FRA/9Mx12M/decimal-rate,0.024500,1.337827002,1.337827001,0.007470861,0.240385571,5.706041477
+EUR-3M/FRA/12Mx15M/decimal-rate,0.024800,1.330906289,1.330906288,0.007432213,0.239142032,5.676523555
+EUR-3M/FRA/15Mx18M/decimal-rate,0.025000,2.638178263,2.638178261,0.014732445,0.474037365,11.252243057
+EUR-3M/swap/start3M/tenor2Y/decimal-rate,0.025300,-24.758532578,-24.758532579,-0.138259691,-4.448702242,-105.599015133
+EUR-3M/swap/start3M/tenor3Y/decimal-rate,0.025700,68.656310721,68.656310721,0.317320258,10.210230705,289.692330977
+EUR-3M/swap/start3M/tenor4Y/decimal-rate,0.026100,36.926883399,36.926883399,-0.708254112,-22.789083552,114.078016360
+EUR-3M/swap/start3M/tenor5Y/decimal-rate,0.026500,-17.598370928,-17.598370928,1.482521261,47.702230473,-0.000000000
+EUR-3M/swap/start3M/tenor6Y/decimal-rate,0.026900,35.375821756,35.375821756,-2.980128564,-95.889875800,-0.000000000
+EUR-3M/swap/start3M/tenor7Y/decimal-rate,0.027300,-69.160921063,-69.160921069,5.826251550,187.467931532,-0.000000000
+EUR-3M/swap/start3M/tenor8Y/decimal-rate,0.027700,132.467288739,132.467288744,-11.159304048,-359.066481967,-0.000000000
+EUR-3M/swap/start3M/tenor9Y/decimal-rate,0.028000,-302.676243093,-302.676243095,21.042360632,809.296509311,-0.000000000
+EUR-3M/swap/start3M/tenor10Y/decimal-rate,0.028300,-145.594657894,-145.594657892,-39.198384713,265.990682951,-0.000000000
+EUR-3M/swap/start3M/tenor11Y/decimal-rate,0.028600,72.313677106,72.313677106,72.313677106,-0.000000000,-0.000000000
+EUR-3M/swap/start3M/tenor12Y/decimal-rate,0.028900,-132.347164008,-132.347164006,-132.347164008,-0.000000000,-0.000000000
+EUR-3M/swap/start3M/tenor13Y/decimal-rate,0.029200,240.517131803,240.517131798,240.517131803,-0.000000000,-0.000000000
+EUR-3M/swap/start3M/tenor14Y/decimal-rate,0.029400,-434.455857191,-434.455857192,-434.455857191,-0.000000000,-0.000000000
+EUR-3M/swap/start3M/tenor15Y/decimal-rate,0.029600,780.893997888,780.893997879,780.893997888,-0.000000000,-0.000000000
+EUR-3M/swap/start3M/tenor16Y/decimal-rate,0.029800,786.101517258,786.101517259,786.101517258,-0.000000000,-0.000000000
+Fine fixing observations for the 15.75Y floating leg=63
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.0p-2|start=0x1.0p-2|end=0x1.0p-1|payment=0x1.0p-1|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.2475186257765897; discount partial=0.006000000000000025
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.0p-1|start=0x1.0p-1|end=0x1.8p-1|payment=0x1.8p-1|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.2462749373430075; discount partial=0.006050000000000025
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.8p-1|start=0x1.8p-1|end=0x1.0p0|payment=0x1.0p0|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.24501921387191394; discount partial=0.006125000000000025
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.0p0|start=0x1.0p0|end=0x1.4p0|payment=0x1.4p0|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.24375170500588336; discount partial=0.006200000000000025
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.4p0|start=0x1.4p0|end=0x1.8p0|payment=0x1.8p0|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.24247869187354726; discount partial=0.006250000000000054
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.8p0|start=0x1.8p0|end=0x1.cp0|payment=0x1.cp0|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.24113994548373935; discount partial=0.006390335200897443
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.cp0|start=0x1.cp0|end=0x1.0p1|payment=0x1.0p1|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.2398085904316295; discount partial=0.006530670401794833
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.0p1|start=0x1.0p1|end=0x1.2p1|payment=0x1.2p1|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.23848458590898594; discount partial=0.006671005602692222
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.2p1|start=0x1.2p1|end=0x1.4p1|payment=0x1.4p1|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.23716009321226222; discount partial=0.006633084134471041
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.4p1|start=0x1.4p1|end=0x1.6p1|payment=0x1.6p1|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.23584295646643566; discount partial=0.006595162666249859
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.6p1|start=0x1.6p1|end=0x1.8p1|payment=0x1.8p1|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.23453313481811858; discount partial=0.006557241198028677
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.8p1|start=0x1.8p1|end=0x1.ap1|payment=0x1.ap1|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.23323058764081434; discount partial=0.006519319729807496
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.ap1|start=0x1.ap1|end=0x1.cp1|payment=0x1.cp1|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.2318883080733536; discount partial=0.006623826867568483
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.cp1|start=0x1.cp1|end=0x1.ep1|payment=0x1.ep1|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.2305537535408269; discount partial=0.006728334005329472
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.ep1|start=0x1.ep1|end=0x1.0p2|payment=0x1.0p2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.22922687958441504; discount partial=0.00683284114309046
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.0p2|start=0x1.0p2|end=0x1.1p2|payment=0x1.1p2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.2279076420011663; discount partial=0.006937348280851447
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.1p2|start=0x1.1p2|end=0x1.2p2|payment=0x1.2p2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.22654951815543467; discount partial=0.00695681663566626
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.2p2|start=0x1.2p2|end=0x1.3p2|payment=0x1.3p2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.2251994875020337; discount partial=0.006976284990481073
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.3p2|start=0x1.3p2|end=0x1.4p2|payment=0x1.4p2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.22385750181284172; discount partial=0.006995753345295886
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.4p2|start=0x1.4p2|end=0x1.5p2|payment=0x1.5p2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.2225235131471331; discount partial=0.007015221700110699
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.5p2|start=0x1.5p2|end=0x1.6p2|payment=0x1.6p2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.22115146901680854; discount partial=0.007087289542832871
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.6p2|start=0x1.6p2|end=0x1.7p2|payment=0x1.7p2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.21978788468953556; discount partial=0.0071593573855550435
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.7p2|start=0x1.7p2|end=0x1.8p2|payment=0x1.8p2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.21843270800353146; discount partial=0.007231425228277216
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.8p2|start=0x1.8p2|end=0x1.9p2|payment=0x1.9p2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.21708588711863477; discount partial=0.007303493070999388
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.9p2|start=0x1.9p2|end=0x1.ap2|payment=0x1.ap2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.21570182472436408; discount partial=0.007345020813445618
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.ap2|start=0x1.ap2|end=0x1.bp2|payment=0x1.bp2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.21432658661957926; discount partial=0.007386548555891848
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.bp2|start=0x1.bp2|end=0x1.cp2|payment=0x1.cp2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.21296011654374955; discount partial=0.007428076298338077
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.cp2|start=0x1.cp2|end=0x1.dp2|payment=0x1.dp2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.21160235859504128; discount partial=0.007469604040784307
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.dp2|start=0x1.dp2|end=0x1.ep2|payment=0x1.ep2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.2102081547369995; discount partial=0.0075310045070896645
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.ep2|start=0x1.ep2|end=0x1.fp2|payment=0x1.fp2|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.20882313699772634; discount partial=0.007592404973395023
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.fp2|start=0x1.fp2|end=0x1.0p3|payment=0x1.0p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.20744724485179897; discount partial=0.007653805439700382
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.0p3|start=0x1.0p3|end=0x1.08p3|payment=0x1.08p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.206080418172584; discount partial=0.007715205906005739
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.08p3|start=0x1.08p3|end=0x1.1p3|payment=0x1.1p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.20472777161851974; discount partial=0.007667844991249069
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.1p3|start=0x1.1p3|end=0x1.18p3|payment=0x1.18p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.2033840034077568; discount partial=0.007620484076492398
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.18p3|start=0x1.18p3|end=0x1.2p3|payment=0x1.2p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.20204905526566352; discount partial=0.007573123161735727
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.2p3|start=0x1.2p3|end=0x1.28p3|payment=0x1.28p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.20072286930010438; discount partial=0.007525762246979057
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.28p3|start=0x1.28p3|end=0x1.3p3|payment=0x1.3p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.1993722927904165; discount partial=0.007621395927462883
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.3p3|start=0x1.3p3|end=0x1.38p3|payment=0x1.38p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.19803080372011644; discount partial=0.007717029607946709
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.38p3|start=0x1.38p3|end=0x1.4p3|payment=0x1.4p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.19669834094379407; discount partial=0.007812663288430534
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.4p3|start=0x1.4p3|end=0x1.48p3|payment=0x1.48p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.19537484372746003; discount partial=0.00790829696891436
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.48p3|start=0x1.48p3|end=0x1.5p3|payment=0x1.5p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.1940274612572376; discount partial=0.007918586231095127
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.5p3|start=0x1.5p3|end=0x1.58p3|payment=0x1.58p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.19268937087133078; discount partial=0.007928875493275894
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.58p3|start=0x1.58p3|end=0x1.6p3|payment=0x1.6p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.19136050848783792; discount partial=0.00793916475545666
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.6p3|start=0x1.6p3|end=0x1.68p3|payment=0x1.68p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.1900408104667916; discount partial=0.007949454017637426
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.68p3|start=0x1.68p3|end=0x1.7p3|payment=0x1.7p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.18869771490756518; discount partial=0.008012735320973111
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.7p3|start=0x1.7p3|end=0x1.78p3|payment=0x1.78p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.1873641115499179; discount partial=0.008076016624308796
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.78p3|start=0x1.78p3|end=0x1.8p3|payment=0x1.8p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.18603993330860757; discount partial=0.00813929792764448
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.8p3|start=0x1.8p3|end=0x1.88p3|payment=0x1.88p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.18472511357251073; discount partial=0.008202579230980165
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.88p3|start=0x1.88p3|end=0x1.9p3|payment=0x1.9p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.18338736581194795; discount partial=0.008235178146232413
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.9p3|start=0x1.9p3|end=0x1.98p3|payment=0x1.98p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.18205930579246316; discount partial=0.008267777061484662
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.98p3|start=0x1.98p3|end=0x1.ap3|payment=0x1.ap3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.18074086335708808; discount partial=0.008300375976736909
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.ap3|start=0x1.ap3|end=0x1.a8p3|payment=0x1.a8p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.17943196885691923; discount partial=0.008332974891989156
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.a8p3|start=0x1.a8p3|end=0x1.bp3|payment=0x1.bp3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.17817348035965436; discount partial=0.008220486426301465
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.bp3|start=0x1.bp3|end=0x1.b8p3|payment=0x1.b8p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.17692381856873307; discount partial=0.008107997960613773
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.b8p3|start=0x1.b8p3|end=0x1.cp3|payment=0x1.cp3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.17568292157596543; discount partial=0.00799550949492608
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.cp3|start=0x1.cp3|end=0x1.c8p3|payment=0x1.c8p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.17445072790736926; discount partial=0.00788302102923839
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.c8p3|start=0x1.c8p3|end=0x1.dp3|payment=0x1.dp3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.17320623862206125; discount partial=0.007999951577344566
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.dp3|start=0x1.dp3|end=0x1.d8p3|payment=0x1.d8p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.17197062722221595; discount partial=0.008116882125450744
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.d8p3|start=0x1.d8p3|end=0x1.ep3|payment=0x1.ep3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.17074383037514645; discount partial=0.008233812673556922
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.ep3|start=0x1.ep3|end=0x1.e8p3|payment=0x1.e8p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.16952578519996583; discount partial=0.008350743221663098
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.e8p3|start=0x1.e8p3|end=0x1.fp3|payment=0x1.fp3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.16829566584900224; discount partial=0.008329720547348634
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.fp3|start=0x1.fp3|end=0x1.f8p3|payment=0x1.f8p3|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.16707447253613858; discount partial=0.008308697873034168
+coupon|projection=EUR-3M|discount=EUR-OIS|reference=null|fixing=0x1.f8p3|start=0x1.f8p3|end=0x1.0p4|payment=0x1.0p4|accrual=0x1.0p-2|convention=schedule-supplied; rate partial=0.16586214049192294; discount partial=0.008287675198719702
+Maximum quote-gradient errors at bumps [1.0E-4, 1.0E-5, 1.0E-6]: [1.972544202977211E-8, 1.9366999670644702E-10, 1.814222937244342E-9]
+240 individual-quote recalibrations + 6 direction recalibrations passed; aggregate/per-trade and duality checks passed.

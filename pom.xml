@@ -695,14 +695,14 @@
 		</profile>
 		<!-- Opt-in benchmark dependencies and sources; absent from the library runtime artifact. -->
 		<profile>
-			<id>marketdata2-jmh</id>
+			<id>marketdata-jmh</id>
 			<dependencies>
 				<dependency><groupId>org.openjdk.jmh</groupId><artifactId>jmh-core</artifactId><version>1.37</version><scope>test</scope></dependency>
 				<dependency><groupId>org.openjdk.jmh</groupId><artifactId>jmh-generator-annprocess</artifactId><version>1.37</version><scope>test</scope></dependency>
 			</dependencies>
 			<build><plugins>
 				<plugin><groupId>org.codehaus.mojo</groupId><artifactId>build-helper-maven-plugin</artifactId><version>${build-helper-maven-plugin.version}</version>
-					<executions><execution><id>marketdata2-jmh-sources</id><phase>generate-test-sources</phase><goals><goal>add-test-source</goal></goals>
+					<executions><execution><id>marketdata-jmh-sources</id><phase>generate-test-sources</phase><goals><goal>add-test-source</goal></goals>
 						<configuration><sources><source>src/jmh/java</source></sources></configuration>
 					</execution></executions>
 				</plugin>

@@ -5,9 +5,13 @@
  */
 package net.finmath.marketdata.products;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.ForwardCurve;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * Implements the valuation of a forward using curves (discount curve, forward curve).
@@ -25,7 +29,7 @@ public class Forward extends AbstractAnalyticProduct implements AnalyticProduct 
 	private final double						maturity;
 	private final double						paymentOffset;
 	private final String						forwardCurveName;
-	private final double						spread;
+	private final RandomVariable						spread;
 	private final String						discountCurveName;
 
 	/**
@@ -38,6 +42,11 @@ public class Forward extends AbstractAnalyticProduct implements AnalyticProduct 
 	 * @param discountCurveName Name of the discount curve for the forward.
 	 */
 	public Forward(final double maturity, final double paymentOffset, final String forwardCurveName, final double spread, final String discountCurveName) {
+		this(maturity, paymentOffset, forwardCurveName, new Scalar(spread), discountCurveName);
+	}
+
+	/** Creates the product with a selected RV contractual input. */
+	public Forward(final double maturity, final double paymentOffset, final String forwardCurveName, final RandomVariable spread, final String discountCurveName) {
 		super();
 		this.maturity = maturity;
 		this.paymentOffset = paymentOffset;
@@ -47,10 +56,10 @@ public class Forward extends AbstractAnalyticProduct implements AnalyticProduct 
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.products.AnalyticProductInterface#getValue(double, net.finmath.marketdata.model.AnalyticModelInterface)
+	 * @see net.finmath.marketdata.products.AnalyticProductInterface#getValueAsRandomVariable(double, net.finmath.marketdata.model.AnalyticModelInterface)
 	 */
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
 		final ForwardCurve	forwardCurve	= model.getForwardCurve(forwardCurveName);
 		final DiscountCurve	discountCurve	= model.getDiscountCurve(discountCurveName);
 
@@ -65,16 +74,19 @@ public class Forward extends AbstractAnalyticProduct implements AnalyticProduct 
 			}
 		}
 
-		double forward		= spread;
+		RandomVariable forward = spread;
 		if(forwardCurve != null) {
-			forward			+= forwardCurve.getForward(model, maturity);
+			forward = forward.add(forwardCurve.getForwardAsRandomVariable(model, maturity));
 		}
 		else if(discountCurveForForward != null) {
-			forward			+= (discountCurveForForward.getDiscountFactor(maturity) / discountCurveForForward.getDiscountFactor(maturity+paymentOffset) - 1.0) / paymentOffset;
+			forward = forward.add(discountCurveForForward.getDiscountFactorAsRandomVariable(model, maturity).div(discountCurveForForward.getDiscountFactorAsRandomVariable(model, maturity+paymentOffset)).sub(1.0).div(paymentOffset));
 		}
 
-		final double discountFactor	= maturity+paymentOffset > evaluationTime ? discountCurve.getDiscountFactor(model, maturity+paymentOffset) : 0.0;
+		final RandomVariable discountFactor	= maturity+paymentOffset > evaluationTime ? discountCurve.getDiscountFactorAsRandomVariable(model, maturity+paymentOffset) : model.getRandomVariableForConstant(0.0);
 
-		return forward * discountFactor / discountCurve.getDiscountFactor(model, evaluationTime);
+		return forward.mult(discountFactor).div(discountCurve.getDiscountFactorAsRandomVariable(model, evaluationTime));
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+
 }

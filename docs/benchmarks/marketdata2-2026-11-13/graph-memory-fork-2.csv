@@ -1,0 +1,6 @@
+# experiment=parametric-caplet-surface; shared-input-snapshot; forced-GC-retention-estimate; heap-sampling-interval=1ms
+# java=25.0.3; vm=Java HotSpot(TM) 64-Bit Server VM; args=[-Xms512m, -Xmx512m]
+graphs,baselineLiveBytes,retainedLiveBytes,retainedDeltaBytes,afterSweepLiveBytes,releasedLiveBytes,releaseDeltaBytes,sampledPeakHeapBytes,creationEndUsedBytes,gcCollections,checksum
+0,2261160,2264832,3672,2264832,2264816,3656,2264832,2261160,6,0.02360874184446362
+32,2284464,4593168,2308704,4594048,2285552,1088,6690320,5430192,6,0.02360874184446362
+256,2285344,20753848,18468504,20753848,2285992,648,38579640,29548320,6,0.02360874184446362

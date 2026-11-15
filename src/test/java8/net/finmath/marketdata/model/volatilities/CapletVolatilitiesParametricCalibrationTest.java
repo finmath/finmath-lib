@@ -10,6 +10,8 @@ import java.time.Month;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import java.util.Vector;
 
 import org.junit.Assert;
@@ -206,7 +208,7 @@ public class CapletVolatilitiesParametricCalibrationTest {
 		}
 
 
-		final AbstractVolatilitySurfaceParametric calibratedSurface = capletVolatility.getCloneCalibrated(model, calibrationProducts, calibrationTargetValues, null);
+		final AbstractVolatilitySurfaceParametric calibratedSurface = capletVolatility.getCloneCalibrated(model, calibrationProducts, calibrationTargetValues, Collections.singletonMap("accuracy", 1E-14));
 		final double[] calibratedParameters = calibratedSurface.getParameter();
 
 		AnalyticModel modelCalibrated = model.clone();
@@ -220,9 +222,11 @@ public class CapletVolatilitiesParametricCalibrationTest {
 			final double value = marketProducts.get(i).getValue(0.0, modelCalibrated);
 			System.out.print("\t" + value);
 
-			final AbstractVolatilitySurfaceParametric flatSurface = new CapletVolatilitiesParametric("Caplet", null, forwardCurve, discountCurve, 0, 0, 0, volatilityTarget, 1.0);
+			// The reference surface is lognormal even when the objective uses normal quotes.
+			final AbstractVolatilitySurfaceParametric flatSurface = new CapletVolatilitiesParametric("Caplet", null, forwardCurve, discountCurve, 0, 0, 0, volatilities[i], 1.0);
 			final AnalyticModel flatModel = model.clone().addVolatilitySurfaces(flatSurface);
 			final double valueMarket = marketProducts.get(i).getValue(0.0, flatModel);
+			Assert.assertEquals("Reference surface must reproduce the original quote convention.", volatilityTarget, valueMarket, 1E-12);
 			System.out.print("\t" + valueMarket);
 			System.out.println("\t" + (value-valueMarket));
 			rms += (value-valueMarket)*(value-valueMarket);
@@ -243,10 +247,36 @@ public class CapletVolatilitiesParametricCalibrationTest {
 			Assert.assertTrue(rms < 0.08);
 		}
 		else {
-			// Check parameters
-			Assert.assertArrayEquals(new double[] { -1.08, 8.76 , 2.19, -0.01 }, calibratedParameters, 0.01 /* tolerance */ );
-			// Check rms (not a very strict test)
-			Assert.assertTrue(rms < 0.02);
+			// A rounded optimizer-dependent parameter vector is not an optimality test.
+			// Validate the actual normal-quote objective after tightening the stopping tolerance.
+			Assert.assertTrue(rms < 8.2E-4);
+			for(final double step : new double[] {1E-4, 1E-5, 1E-6}) {
+				double squaredNorm = 0;
+				for(int parameter=0; parameter<calibratedParameters.length; parameter++) {
+					final double[] up = calibratedParameters.clone(), down = calibratedParameters.clone();
+					up[parameter] += step;
+					down[parameter] -= step;
+					final double derivative = (objective(model, up, calibrationProducts, calibrationTargetValues, forwardCurve, discountCurve)
+							- objective(model, down, calibrationProducts, calibrationTargetValues, forwardCurve, discountCurve)) / (2*step);
+					squaredNorm += derivative*derivative;
+				}
+				Assert.assertTrue("Normal-quote stationarity at step " + step, Math.sqrt(squaredNorm) < 1E-8);
+			}
+			final double calibratedObjective = objective(model, calibratedParameters, calibrationProducts, calibrationTargetValues, forwardCurve, discountCurve);
+			final double legacyObjective = objective(model, new double[] {-1.08, 8.76, 2.19, -0.01}, calibrationProducts, calibrationTargetValues, forwardCurve, discountCurve);
+			Assert.assertTrue("Fitted objective must be no worse than the former rounded reference.", calibratedObjective <= legacyObjective);
 		}
+	}
+
+	private static double objective(final AnalyticModel model, final double[] parameters, final List<AnalyticProduct> products,
+			final List<Double> targets, final ForwardCurve forward, final DiscountCurve discount) {
+		final AnalyticModel candidate = model.addVolatilitySurfaces(new CapletVolatilitiesParametric("Caplet", null, forward, discount,
+				parameters[0], parameters[1], parameters[2], parameters[3], 1.0));
+		double value = 0;
+		for(int product=0; product<products.size(); product++) {
+			final double residual = products.get(product).getValue(0, candidate)-targets.get(product);
+			value += 0.5*residual*residual;
+		}
+		return value;
 	}
 }

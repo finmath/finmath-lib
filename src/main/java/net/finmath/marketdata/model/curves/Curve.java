@@ -5,6 +5,9 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 
@@ -78,4 +81,12 @@ public interface Curve extends ParameterObject, Serializable, Cloneable {
 
 	@Override
 	Curve getCloneForParameter(double[] value) throws CloneNotSupportedException;
+
+	/** Passive fallback for existing primitive curve implementations. */
+	default RandomVariable getValueAsRandomVariable(final double time) { return ScalarAdapter.toRandomVariable(getValue(time)); }
+	/** Passive fallback for existing primitive curve implementations. */
+	default RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) { if(model != null) { model.requireScalarInputs(); } return ScalarAdapter.toRandomVariable(getValue(model,time)); }
+	/** Selected RV replacement is supported by RV implementations; legacy implementations accept only passive deterministic values. */
+	@Override
+	default Curve getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException { return getCloneForParameter(ScalarAdapter.toDoubleArray(value)); }
 }

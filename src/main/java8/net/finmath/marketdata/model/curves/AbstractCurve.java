@@ -5,8 +5,11 @@
  */
 package net.finmath.marketdata.model.curves;
 
-import java.io.Serializable;
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
+
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * Abstract base class for a curve. It stores the name of the curve and
@@ -15,8 +18,7 @@ import java.time.LocalDate;
  * @author Christian Fries
  * @version 1.0
  */
-public abstract class AbstractCurve implements Curve, Serializable, Cloneable {
-
+public abstract class AbstractCurve implements Curve, Cloneable {
 	private static final long serialVersionUID = 584342257323693502L;
 
 	private	final	LocalDate	referenceDate;
@@ -32,6 +34,9 @@ public abstract class AbstractCurve implements Curve, Serializable, Cloneable {
 		this.referenceDate = referenceDate;
 	}
 
+	/* (non-Javadoc)
+	 * @see net.finmath.marketdata.model.curves.CurveInterface#getName()
+	 */
 	@Override
 	public String getName() {
 		return name;
@@ -42,9 +47,12 @@ public abstract class AbstractCurve implements Curve, Serializable, Cloneable {
 		return referenceDate;
 	}
 
+	/* (non-Javadoc)
+	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValueAsRandomVariable(double)
+	 */
 	@Override
-	public double getValue(final double time) {
-		return getValue(null, time);
+	public RandomVariable getValueAsRandomVariable(final double time) {
+		return getValueAsRandomVariable(null, time);
 	}
 
 	/**
@@ -52,11 +60,11 @@ public abstract class AbstractCurve implements Curve, Serializable, Cloneable {
 	 * @param times A given vector of times.
 	 * @return A vector of values corresponding to the given vector of times.
 	 */
-	public double[] getValues(final double[] times) {
-		final double[] values = new double[times.length];
+	public RandomVariable[] getValuesAsRandomVariable(final double[] times) {
+		final RandomVariable[] values = new RandomVariable[times.length];
 
 		for(int i=0; i<times.length; i++) {
-			values[i] = getValue(null, times[i]);
+			values[i] = getValueAsRandomVariable(null, times[i]);
 		}
 
 		return values;
@@ -67,6 +75,7 @@ public abstract class AbstractCurve implements Curve, Serializable, Cloneable {
 		return (AbstractCurve)super.clone();
 	}
 
+
 	@Override
 	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException {
 		throw new CloneNotSupportedException();
@@ -76,4 +85,11 @@ public abstract class AbstractCurve implements Curve, Serializable, Cloneable {
 	public String toString() {
 		return "AbstractCurve [name=" + name + ", referenceDate=" + referenceDate + "]";
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double[] getValues(final double[] times) { return ScalarAdapter.toDoubleArray(getValuesAsRandomVariable(times)); }
+
 }

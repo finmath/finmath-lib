@@ -5,6 +5,9 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
 import net.finmath.marketdata.model.AnalyticModel;
 
 /**
@@ -34,4 +37,9 @@ public interface DiscountCurve extends Curve {
 	 */
 	double getDiscountFactor(AnalyticModel model, double maturity);
 
+
+	/** Passive fallback for legacy discount curves. RV curves override this calculation. */
+	default RandomVariable getDiscountFactorAsRandomVariable(final double maturity) { return ScalarAdapter.toRandomVariable(getDiscountFactor(maturity)); }
+	/** Passive fallback for legacy discount curves. RV curves override this calculation. */
+	default RandomVariable getDiscountFactorAsRandomVariable(final AnalyticModel model, final double maturity) { if(model != null) { model.requireScalarInputs(); } return ScalarAdapter.toRandomVariable(getDiscountFactor(model,maturity)); }
 }

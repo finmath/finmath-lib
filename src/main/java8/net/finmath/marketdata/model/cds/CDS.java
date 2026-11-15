@@ -1,86 +1,65 @@
 package net.finmath.marketdata.model.cds;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.AnalyticModelFromCurvesAndVols;
 import net.finmath.marketdata.model.curves.Curve;
+import net.finmath.marketdata.model.curves.CurveInterpolation;
 import net.finmath.marketdata.model.curves.DiscountCurve;
-import net.finmath.marketdata.model.curves.DiscountCurveInterpolation;
 import net.finmath.marketdata.model.curves.ForwardCurve;
 import net.finmath.marketdata.products.AbstractAnalyticProduct;
-import net.finmath.marketdata.products.AnalyticProduct;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.FloatingpointDate;
 import net.finmath.time.Period;
 import net.finmath.time.Schedule;
 import net.finmath.time.ScheduleFromPeriods;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingWeekends;
-import net.finmath.time.daycount.DayCountConvention;
 
 /**
- * Implements the valuation of a CDS (fixed-fee CDS, floating-fee CDS, with upfront or without)
- * from the perspective of the protection buyer with unit notional of 1 using curves:
- * <ul>
- * 	<li>a forward curve, if the bond has floating rate coupons</li>
- * 	<li>a discount curve as a base curve for discounting</li>
- * 	<li>a survival probability curve for additional credit risk related discount factor</li>
- * 	<li>a recovery rate curve to model a non-constant recovery rate term-structure</li>
- * </ul>
+ * Protection-buyer CDS with active fees, upfront, discount, survival and recovery
+ * inputs. DISCRETE pays protection at payment dates; JPM integrates protection and
+ * accrued premium under piecewise constant forward interest/hazard rates;
+ * JPM_NOACCFEE omits the accrued-default premium. Effective date is trade plus one
+ * weekday (holidays are not supplied by this API). Final premium includes one day.
  *
- * Support for day counting is provided via the class implementing
- * <code>ScheduleFromPeriods</code>.
- *
- * @author Matthias Föhr
- * @author Christian Fries
+ * Continuous integration starts at the effective/accrual/evaluation-date maximum.
+ * Compared with the primitive baseline, the accrued premium integrates elapsed
+ * accrual time and does not restart at each finer-grid knot; removable zero-rate
+ * singularities use analytic series. Conventional spread zeros the selected
+ * valuation model with no upfront, including its clean/dirty convention.
+ * Recovery is floored through max(1-recovery,0), with derivative zero at recovery
+ * equal to or greater than one. Date selection is passive and right-sided.
  */
-public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
-
+public class CDS extends AbstractAnalyticProduct {
+	/** Protection and default-accrual integration conventions. */
+	public enum ValuationModel { DISCRETE, JPM, JPM_NOACCFEE }
+	/** Whether the first scheduled premium includes already accrued interest. */
+	public enum DirtyCleanPrice { CLEAN, DIRTY }
 	private final Schedule schedule;
 	private final String discountCurveName;
-	private final String forwardCurveName; //Set null if fixed-fee CDS
+	private final String forwardCurveName;
 	private final String survivalProbabilityCurveName;
 	private final String recoveryRateCurveName;
-	private final double fixedFee; //Set equal zero if floating rate CDS
-	private final double floatingFeeSpread;
-	private final double upfrontPayment; //From the perspective of the protection buyer (<0 if upfront is recieved)! Set equal to 0 if conventional CDS spread is considered
-	private final LocalDate tradeDate; // Trading Date of the CDS contract
-	private final CDS.ValuationModel valuationModel; // Either DISCRETE, JPM or JPM_NOACCFEE (DISCRETE = fee and recovery payments only at tenor dates, JPM = fee and recovery payments every business day according to JP Morgan Modell, JPM_NOACCFEE = JPM with fee payments only at tenor dates)
-	private final CDS.DirtyCleanPrice dirtyCleanPrice; // Either CLEAN or DIRTY price
+	private final RandomVariable fixedFee;
+	private final RandomVariable floatingFeeSpread;
+	private final RandomVariable upfrontPayment;
+	private final LocalDate tradeDate;
+	private final ValuationModel valuationModel;
+	private final DirtyCleanPrice dirtyCleanPrice;
 	private final boolean useFinerDiscretization;
 
-	/**
-	 * Creates a CDS.
-	 *
-	 * @param schedule Schedule of the CDS.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param forwardCurveName Name of the forward curve, leave empty if this is a fixed fee CDS
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param recoveryRateCurveName Name of the Recovery Rate CurveFromInterpolationPoints (1 Recovery Rate for each timestep in the scheduleFromPeriods).
-	 * @param fixedFee The fixed fee of the CDS expressed as absolute value.
-	 * @param floatingFeeSpread The floating fee spread of the CDS expressed as absolute value.
-	 * @param upfrontPayment The initial upfront payment of the CDS from the perspective of the protection buyer(Nonzero if fee != conventional CDS spread).
-	 * @param tradeDate Trading Date of the CDS contract
-	 * @param valuationModel Defines the valuation model used (DISCRETE, JPM, JPM_NOACCFEE)
-	 * @param dirtyCleanPrice Defines if CLEAN or DIRTY price is considered
-	 * @param useFinerDiscretization Boolean if finer Discretization (discountCurve Dates + CDS Dates) is used
-	 */
-	private CDS(Schedule       schedule,
-			String                  discountCurveName,
-			String                  forwardCurveName,
-			String                  survivalProbabilityCurveName,
-			String                  recoveryRateCurveName,
-			double                  fixedFee,
-			double                  floatingFeeSpread,
-			double                  upfrontPayment,
-			LocalDate               tradeDate,
-			CDS.ValuationModel        valuationModel,
-			CDS.DirtyCleanPrice     dirtyCleanPrice,
-			boolean                 useFinerDiscretization)
-	{
-		super();
+	/** Creates a CDS retaining all supplied RV dependencies. */
+	public CDS(final Schedule schedule, final String discountCurveName, final String forwardCurveName, final String survivalProbabilityCurveName,
+			final String recoveryRateCurveName, final RandomVariable fixedFee, final RandomVariable floatingFeeSpread, final RandomVariable upfrontPayment,
+			final LocalDate tradeDate, final ValuationModel valuationModel, final DirtyCleanPrice dirtyCleanPrice, final boolean useFinerDiscretization) {
+		if(schedule.getReferenceDate() == null || schedule.getDaycountconvention() == null) { throw new IllegalArgumentException("CDS requires a dated schedule and day-count convention."); }
 		this.schedule = schedule;
 		this.discountCurveName = discountCurveName;
 		this.forwardCurveName = forwardCurveName;
@@ -94,397 +73,172 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 		this.dirtyCleanPrice = dirtyCleanPrice;
 		this.useFinerDiscretization = useFinerDiscretization;
 	}
-
-	/**
-	 * Creates a CDS with a fixed fee, no upfront.
-	 *
-	 * @param schedule Schedule of the CDS.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param recoveryRateCurveName Name of the Recovery Rate CurveFromInterpolationPoints (1 Recovery Rate for each timestep in the scheduleFromPeriods).
-	 * @param fixedFee The fixed fee of the CDS expressed as absolute value.
-	 * @param tradeDate Trading Date of the CDS contract
-	 * @param valuationModel Defines the valuation model used (DISCRETE, JPM, JPM_NOACCFEE)
-	 * @param dirtyCleanPrice Defines if CLEAN or DIRTY price is considered
-	 * @param useFinerDiscretization Boolean if finer Discretization (discountCurve Dates + CDS Dates) is used
-	 */
-	public CDS(Schedule schedule, String discountCurveName, String survivalProbabilityCurveName, String recoveryRateCurveName, double fixedFee, LocalDate tradeDate, CDS.ValuationModel valuationModel, CDS.DirtyCleanPrice dirtyCleanPrice, boolean useFinerDiscretization) {
-		this(schedule, discountCurveName, null,survivalProbabilityCurveName, recoveryRateCurveName, fixedFee, 0, 0, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization );
+	/** Creates a fixed-fee CDS without upfront. */
+	public CDS(final Schedule schedule, final String discountCurveName, final String survivalProbabilityCurveName, final String recoveryRateCurveName, final double fixedFee, final LocalDate tradeDate, final ValuationModel valuationModel, final DirtyCleanPrice dirtyCleanPrice, final boolean useFinerDiscretization) {
+		this(schedule, discountCurveName, survivalProbabilityCurveName, recoveryRateCurveName, fixedFee, 0.0, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization);
+	}
+	/** Creates a fixed-fee CDS with upfront. */
+	public CDS(final Schedule schedule, final String discountCurveName, final String survivalProbabilityCurveName, final String recoveryRateCurveName, final double fixedFee, final double upfrontPayment, final LocalDate tradeDate, final ValuationModel valuationModel, final DirtyCleanPrice dirtyCleanPrice, final boolean useFinerDiscretization) {
+		this(schedule, discountCurveName, null, survivalProbabilityCurveName, recoveryRateCurveName, new Scalar(fixedFee), new Scalar(0), new Scalar(upfrontPayment), tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization);
+	}
+	/** Creates a floating-fee CDS without upfront. */
+	public CDS(final ScheduleFromPeriods schedule, final String discountCurveName, final String forwardCurveName, final String survivalProbabilityCurveName, final String recoveryRateCurveName, final double floatingFeeSpread, final LocalDate tradeDate, final ValuationModel valuationModel, final DirtyCleanPrice dirtyCleanPrice, final boolean useFinerDiscretization) {
+		this(schedule, discountCurveName, forwardCurveName, survivalProbabilityCurveName, recoveryRateCurveName, floatingFeeSpread, 0.0, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization);
+	}
+	/** Creates a floating-fee CDS with upfront. */
+	public CDS(final ScheduleFromPeriods schedule, final String discountCurveName, final String forwardCurveName, final String survivalProbabilityCurveName, final String recoveryRateCurveName, final double floatingFeeSpread, final double upfrontPayment, final LocalDate tradeDate, final ValuationModel valuationModel, final DirtyCleanPrice dirtyCleanPrice, final boolean useFinerDiscretization) {
+		this(schedule, discountCurveName, forwardCurveName, survivalProbabilityCurveName, recoveryRateCurveName, new Scalar(0), new Scalar(floatingFeeSpread), new Scalar(upfrontPayment), tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization);
 	}
 
-	/**
-	 * Creates a CDS with a fixed fee, with upfront.
-	 *
-	 * @param schedule Schedule of the CDS.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param recoveryRateCurveName Name of the Recovery Rate CurveFromInterpolationPoints (1 Recovery Rate for each timestep in the scheduleFromPeriods).
-	 * @param fixedFee The fixed fee of the CDS expressed as absolute value.
-	 * @param tradeDate Trading Date of the CDS contract
-	 * @param upfrontPayment The initial upfront payment of the CDS from the perspective of the protection buyer(Nonzero if fee != conventional CDS spread).
-	 * @param valuationModel Defines the valuation model used (DISCRETE, JPM, JPM_NOACCFEE)
-	 * @param dirtyCleanPrice Defines if CLEAN or DIRTY price is considered
-	 * @param useFinerDiscretization Boolean if finer Discretization (discountCurve Dates + CDS Dates) is used
-	 */
-	public CDS(Schedule schedule, String discountCurveName, String survivalProbabilityCurveName, String recoveryRateCurveName, double fixedFee, double upfrontPayment, LocalDate tradeDate, CDS.ValuationModel valuationModel, CDS.DirtyCleanPrice dirtyCleanPrice, boolean useFinerDiscretization) {
-		this(schedule, discountCurveName, null,survivalProbabilityCurveName, recoveryRateCurveName, fixedFee, 0, upfrontPayment, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization );
-	}
-
-	/**
-	 * Creates a CDS with a floating fee, no upfront.
-	 *
-	 * @param schedule Schedule of the CDS.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param forwardCurveName Name of the forward curve, leave empty if this is a fixed fee CDS
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param recoveryRateCurveName Name of the Recovery Rate CurveFromInterpolationPoints (1 Recovery Rate for each timestep in the scheduleFromPeriods).
-	 * @param floatingFeeSpread The floating fee spread of the CDS expressed as absolute value.
-	 * @param tradeDate Trading Date of the CDS contract
-	 * @param valuationModel Defines the valuation model used (DISCRETE, JPM, JPM_NOACCFEE)
-	 * @param dirtyCleanPrice Defines if CLEAN or DIRTY price is considered
-	 * @param useFinerDiscretization Boolean if finer Discretization (discountCurve Dates + CDS Dates) is used
-	 */
-	public CDS(ScheduleFromPeriods schedule, String discountCurveName, String forwardCurveName, String survivalProbabilityCurveName, String recoveryRateCurveName, double floatingFeeSpread, LocalDate tradeDate, CDS.ValuationModel valuationModel, CDS.DirtyCleanPrice dirtyCleanPrice, boolean useFinerDiscretization) {
-		this(schedule, discountCurveName, forwardCurveName, survivalProbabilityCurveName, recoveryRateCurveName, 0, floatingFeeSpread, 0, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization );
-	}
-
-	/**
-	 * Creates a CDS with a floating fee, with upfront.
-	 *
-	 * @param schedule Schedule of the CDS.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param forwardCurveName Name of the forward curve, leave empty if this is a fixed fee CDS
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param recoveryRateCurveName Name of the Recovery Rate CurveFromInterpolationPoints (1 Recovery Rate for each timestep in the scheduleFromPeriods).
-	 * @param floatingFeeSpread The floating fee spread of the CDS expressed as absolute value.
-	 * @param upfrontPayment The initial upfront payment of the CDS from the perspective of the protection buyer(Nonzero if fee != conventional CDS spread).
-	 * @param tradeDate Trading Date of the CDS contract
-	 * @param valuationModel Defines the valuation model used (DISCRETE, JPM, JPM_NOACCFEE)
-	 * @param dirtyCleanPrice Defines if CLEAN or DIRTY price is considered
-	 * @param useFinerDiscretization Boolean if finer Discretization (discountCurve Dates + CDS Dates) is used
-	 */
-	public CDS(ScheduleFromPeriods schedule, String discountCurveName, String forwardCurveName, String survivalProbabilityCurveName, String recoveryRateCurveName, double floatingFeeSpread, double upfrontPayment, LocalDate tradeDate, CDS.ValuationModel valuationModel, CDS.DirtyCleanPrice dirtyCleanPrice, boolean useFinerDiscretization) {
-		this(schedule, discountCurveName, forwardCurveName, survivalProbabilityCurveName, recoveryRateCurveName, 0, floatingFeeSpread, upfrontPayment, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization );
-	}
-
-
-	/**
-	 * Evaluates the CDS at the evaluationTime according to a Analytic Model.
-	 *
-	 * @param evaluationTime Evaluation time of the pricing.
-	 * @param model Analytic Model, within the CDS is priced.
-	 */
 	@Override
-	public double getValue(double evaluationTime, AnalyticModel model) {
-
-		if(model==null) {
-			throw new IllegalArgumentException("model==null");
-		}
-
-		final ForwardCurve forwardCurveInterpolation = model.getForwardCurve(forwardCurveName);
-		if(forwardCurveInterpolation == null && forwardCurveName != null && forwardCurveName.length() > 0) {
-			throw new IllegalArgumentException("No forward curve with name '" + forwardCurveName + "' was found in the model:\n" + model.toString());
-		}
-
-		// TODO Remove cast.
-		final DiscountCurveInterpolation discountCurve = (DiscountCurveInterpolation) model.getDiscountCurve(discountCurveName);
-		if(discountCurve == null) {
-			throw new IllegalArgumentException("No discount curve with name '" + discountCurveName + "' was found in the model:\n" + model.toString());
-		}
-
-		final Curve survivalProbabilityCurve = model.getCurve(survivalProbabilityCurveName);
-		if(survivalProbabilityCurve == null) {
-			throw new IllegalArgumentException("No survival probability curve with name '" + survivalProbabilityCurveName + "' was found in the model:\n" + model.toString());
-		}
-
-		final Curve recoveryRateCurve = model.getCurve(recoveryRateCurveName);
-		if(recoveryRateCurve == null) {
-			throw new IllegalArgumentException("No recovery rate curve with name '" + recoveryRateCurveName + "' was found in the model:\n" + model.toString());
-		}
-
-		final BusinessdayCalendarExcludingWeekends businessdayCalendarExcludingWeekends = new BusinessdayCalendarExcludingWeekends();
-		final LocalDate effectiveDate = businessdayCalendarExcludingWeekends.getRolledDate(tradeDate, 1);     // Effective Date is Business Day after trading date [IGNORES HOLIDAYS]
-
-
-		// Create joint array of discountfactor times and payment dates
-		final Set<Double> jointTimeDiscretizationSet = new HashSet<Double>();
-		final double[] timesDiscountCurve = discountCurve.getTimes();
-		for(int i=0; i<timesDiscountCurve.length; i++){
-			jointTimeDiscretizationSet.add(timesDiscountCurve[i]);
-		}
-		for(int i=0; i<schedule.getNumberOfPeriods();i++){
-			jointTimeDiscretizationSet.add(schedule.getPeriodStart(i));
-			jointTimeDiscretizationSet.add(schedule.getPeriodEnd(i));
-		}
-		final Double[] jointTimeDiscretization = jointTimeDiscretizationSet.toArray(new Double[0]);
-		Arrays.sort(jointTimeDiscretization);
-
-		final boolean upfrontIsNonzero = (upfrontPayment != 0);
-
-		double value = 0.0;
-
-		for(int periodIndex=0; periodIndex<schedule.getNumberOfPeriods(); periodIndex++) {
-
-			// Consider upfront payments if defined
-			if (upfrontIsNonzero && periodIndex == 0) {
-				// Pay upfront on trade date.
-				final double upfrontPaymentDate = FloatingpointDate.getFloatingPointDateFromDate( schedule.getReferenceDate() , tradeDate );
-				final double discountFactor = discountCurve.getDiscountFactor(model, upfrontPaymentDate);
-				final double survivalProbabilityFactor = survivalProbabilityCurve.getValue(model, upfrontPaymentDate);
-				value += -upfrontPayment * discountFactor * survivalProbabilityFactor;
+	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+		final DiscountCurve discount = model.getDiscountCurve(discountCurveName);
+		if(discount == null) { throw new IllegalArgumentException("Missing discount curve " + discountCurveName); }
+		final Curve survival = requiredCurve(model, survivalProbabilityCurveName), recovery = requiredCurve(model, recoveryRateCurveName);
+		final LocalDate effectiveDate = new BusinessdayCalendarExcludingWeekends().getRolledDate(tradeDate, 1);
+		final double effectiveTime = FloatingpointDate.getFloatingPointDateFromDate(schedule.getReferenceDate(), effectiveDate);
+		final double upfrontTime = FloatingpointDate.getFloatingPointDateFromDate(schedule.getReferenceDate(), tradeDate);
+		RandomVariable value = upfrontTime >= evaluationTime ? upfrontPayment.mult(discount.getDiscountFactorAsRandomVariable(model, upfrontTime)).mult(survival.getValueAsRandomVariable(model, upfrontTime)).mult(-1) : new Scalar(0);
+		for(int i=0; i<schedule.getNumberOfPeriods(); i++) {
+			final double payment = schedule.getPayment(i);
+			if(payment <= evaluationTime) { continue; }
+			final double periodStart = schedule.getPeriodStart(i), periodEnd = schedule.getPeriodEnd(i);
+			final double accrualStart = i == 0 && dirtyCleanPrice == DirtyCleanPrice.CLEAN ? effectiveTime : periodStart;
+			double accrual = i == 0 && dirtyCleanPrice == DirtyCleanPrice.CLEAN ? schedule.getDaycountconvention().getDaycountFraction(effectiveDate, schedule.getPeriod(i).getPeriodEnd()) : schedule.getPeriodLength(i);
+			if(i == schedule.getNumberOfPeriods()-1) {
+				accrual += schedule.getDaycountconvention().getDaycountFraction(schedule.getPeriod(i).getPeriodEnd(), schedule.getPeriod(i).getPeriodEnd().plusDays(1));
 			}
-
-			final double paymentDate = schedule.getPayment(periodIndex);
-			double periodLength = schedule.getPeriodLength(periodIndex);
-
-			// When CLEAN Price => Adjust period Length in first period [First coupon not paid in full]
-			if (periodIndex == 0 && dirtyCleanPrice == DirtyCleanPrice.CLEAN) {
-				periodLength = schedule.getDaycountconvention().getDaycountFraction(effectiveDate, schedule.getPeriod(0).getPeriodEnd());
-			}
-			// Adjust period Length in last period by 1 businessday (CDS convention)
-			if (periodIndex == schedule.getNumberOfPeriods() - 1) {
-				periodLength += schedule.getDaycountconvention().getDaycountFraction(schedule.getPeriod(periodIndex).getPeriodEnd(), schedule.getPeriod(periodIndex).getPeriodEnd().plusDays(1));
-			}
-
-			// The protection in the first period starts at the effective date = trade date + 1 business day
-			final double previousPaymentDate = periodIndex > 0 ? schedule.getPayment(periodIndex - 1) : 0.0 + schedule.getDaycountconvention().getDaycountFraction(tradeDate, effectiveDate);
-
-			double discountFactor = paymentDate > evaluationTime ? discountCurve.getDiscountFactor(model, paymentDate) : 0.0;
-			double previousDiscountFactor = previousPaymentDate > evaluationTime ? discountCurve.getDiscountFactor(model, previousPaymentDate) : 1.0;
-
-			double survivalProbabilityFactor = paymentDate > evaluationTime ? survivalProbabilityCurve.getValue(model, paymentDate) : 0.0;
-			double previousSurvivalProbabilityFactor = previousPaymentDate > evaluationTime ? survivalProbabilityCurve.getValue(model, previousPaymentDate) : 1.0;
-
-			//Fee to be paid
-			double feePayment = fixedFee;
-			if (forwardCurveInterpolation != null) {
-				feePayment = floatingFeeSpread + forwardCurveInterpolation.getForward(model, schedule.getFixing(periodIndex));
-			}
-			// Recovery rate in case of default
-			final double recoveryRate = recoveryRateCurve.getValue(model, paymentDate);
-
-			// Precomputation for JPM and JPM_NOACCFEE model
-			final double periodStartTime = Math.max(schedule.getPeriodStart(periodIndex), evaluationTime);
-			final double periodEndTime = Math.max(schedule.getPeriodEnd(periodIndex), evaluationTime);
-			double forwardInterestRateFactor = (Math.log(discountCurve.getValue(model, periodStartTime)) - Math.log(discountCurve.getValue(model, periodEndTime))) / (periodEndTime - periodStartTime);
-			double hazardRateFactor = (Math.log(survivalProbabilityCurve.getValue(model, periodStartTime)) - Math.log(survivalProbabilityCurve.getValue(model, periodEndTime))) / (periodEndTime - periodStartTime);
-			double accruedFactorJPM = hazardRateFactor * (1 / Math.pow(forwardInterestRateFactor + hazardRateFactor, 2) - ((periodEndTime - periodStartTime) / (forwardInterestRateFactor + hazardRateFactor) + 1 / Math.pow(forwardInterestRateFactor + hazardRateFactor, 2)) * (Math.exp(-(forwardInterestRateFactor + hazardRateFactor) * (periodEndTime - periodStartTime))));
-
-			// Switch valuation models
-			switch (valuationModel) {
-			case DISCRETE:
-				value += -feePayment * periodLength * discountFactor * survivalProbabilityFactor; // Fee payment [Protection Buyer View]
-				value += Math.max(1.0 - recoveryRate,0) * discountFactor * (previousSurvivalProbabilityFactor - survivalProbabilityFactor); // Recovery payment [Protection Buyer View]
-				break;
-			case JPM:
-				if (useFinerDiscretization) {
-					value += -feePayment * periodLength * discountFactor * survivalProbabilityFactor; // Fee payment [Protection Buyer View]
-					// JPM Model on jointTimeDiscretization
-					final int startIndex = Arrays.binarySearch(jointTimeDiscretization, periodStartTime);		// was ArrayUtils.indexOf
-					final int endIndex = Arrays.binarySearch(jointTimeDiscretization, periodEndTime);			// was ArrayUtils.indexOf
-					// Loop over subperiods
-					for (int subTimeIndex = startIndex; subTimeIndex < endIndex; subTimeIndex++) {
-						final double subPeriodStartTime = jointTimeDiscretization[subTimeIndex];
-						final double subPeriodEndTime = jointTimeDiscretization[subTimeIndex + 1];
-						final double subPeriodLength = subPeriodEndTime - subPeriodStartTime;
-						discountFactor = discountCurve.getDiscountFactor(model, subPeriodEndTime);
-						previousDiscountFactor = discountCurve.getDiscountFactor(model, subPeriodStartTime);
-						survivalProbabilityFactor = survivalProbabilityCurve.getValue(model, subPeriodEndTime);
-						previousSurvivalProbabilityFactor = survivalProbabilityCurve.getValue(model, subPeriodStartTime);
-						forwardInterestRateFactor = (Math.log(discountCurve.getValue(model, subPeriodStartTime)) - Math.log(discountCurve.getValue(model, subPeriodEndTime))) / (subPeriodEndTime - subPeriodStartTime);
-						hazardRateFactor = (Math.log(survivalProbabilityCurve.getValue(model, subPeriodStartTime)) - Math.log(survivalProbabilityCurve.getValue(model, subPeriodEndTime))) / (subPeriodEndTime - subPeriodStartTime);
-						accruedFactorJPM = hazardRateFactor * (1 / Math.pow(forwardInterestRateFactor + hazardRateFactor, 2) - ((subPeriodEndTime - subPeriodStartTime) / (forwardInterestRateFactor + hazardRateFactor) + 1 / Math.pow(forwardInterestRateFactor + hazardRateFactor, 2)) * (Math.exp(-(forwardInterestRateFactor + hazardRateFactor) * (subPeriodEndTime - subPeriodStartTime))));
-						value += -feePayment * subPeriodLength * previousDiscountFactor * previousSurvivalProbabilityFactor * accruedFactorJPM; // Expected accrued fee according to JPM model
-						value += Math.max(1.0 - recoveryRate,0) * (previousDiscountFactor * previousSurvivalProbabilityFactor - discountFactor * survivalProbabilityFactor) * hazardRateFactor / (hazardRateFactor + forwardInterestRateFactor); // Adjusted Recovery payment [Protection Buyer View]
+			final RandomVariable fee = feeRate(i, model), d = discount.getDiscountFactorAsRandomVariable(model, payment), s = survival.getValueAsRandomVariable(model, payment);
+			final RandomVariable recoveryRate = recovery.getValueAsRandomVariable(model, payment);
+			final RandomVariable loss = recoveryRate.cap(1.0).mult(-1).add(1);
+			value = value.sub(fee.mult(accrual).mult(d).mult(s));
+			if(valuationModel == ValuationModel.DISCRETE) {
+				final double previous = i == 0 ? effectiveTime : schedule.getPayment(i-1);
+				final RandomVariable previousSurvival = previous > evaluationTime ? survival.getValueAsRandomVariable(model, previous) : new Scalar(1);
+				value = value.add(loss.mult(d).mult(previousSurvival.sub(s)));
+			} else {
+				final double start = Math.max(Math.max(periodStart, effectiveTime), evaluationTime);
+				if(periodEnd <= start) { continue; }
+				final List<Double> grid = integrationGrid(start, periodEnd, discount, survival);
+				for(int j=0; j<grid.size()-1; j++) {
+					final double left = grid.get(j), right = grid.get(j+1), length = right-left;
+					final RandomVariable d0 = discount.getDiscountFactorAsRandomVariable(model, left), s0 = survival.getValueAsRandomVariable(model, left);
+					final RandomVariable hazard = s0.log().sub(survival.getValueAsRandomVariable(model, right).log()).div(length);
+					final RandomVariable interest = d0.log().sub(discount.getDiscountFactorAsRandomVariable(model, right).log()).div(length);
+					final RandomVariable x = interest.add(hazard).mult(length);
+					final RandomVariable integral0 = phi(x, false).mult(length);
+					final RandomVariable defaultDensity = d0.mult(s0).mult(hazard);
+					value = value.add(loss.mult(defaultDensity).mult(integral0));
+					if(valuationModel == ValuationModel.JPM) {
+						final RandomVariable elapsedIntegral = integral0.mult(left-accrualStart).add(phi(x, true).mult(length*length));
+						final double accrualScale = accrual/(periodEnd-accrualStart);
+						value = value.sub(fee.mult(accrualScale).mult(defaultDensity).mult(elapsedIntegral));
 					}
 				}
-				else {
-					value += -feePayment * periodLength * discountFactor * survivalProbabilityFactor; // Fee payment [Protection Buyer View]
-					value += -feePayment * periodLength * previousDiscountFactor * previousSurvivalProbabilityFactor * accruedFactorJPM; // Expected accrued fee according to JPM model
-					value += Math.max(1.0 - recoveryRate,0) * (previousDiscountFactor * previousSurvivalProbabilityFactor - discountFactor * survivalProbabilityFactor) * hazardRateFactor / (hazardRateFactor + forwardInterestRateFactor); // Adjusted Recovery payment [Protection Buyer View]
-				}
-				break;
-			case JPM_NOACCFEE:
-				if (useFinerDiscretization) {
-					value += -feePayment * periodLength * discountFactor * survivalProbabilityFactor;
-					// JPM Model on jointTimeDiscretization
-					final int startIndex = Arrays.binarySearch(jointTimeDiscretization, periodStartTime);
-					final int endIndex = Arrays.binarySearch(jointTimeDiscretization, periodEndTime);
-					// Loop over subperiods
-					for (int subTimeIndex = startIndex; subTimeIndex < endIndex; subTimeIndex++) {
-						final double subPeriodStartTime = jointTimeDiscretization[subTimeIndex];
-						final double subPeriodEndTime = jointTimeDiscretization[subTimeIndex + 1];
-						discountFactor = discountCurve.getDiscountFactor(model, subPeriodEndTime);
-						previousDiscountFactor = discountCurve.getDiscountFactor(model, subPeriodStartTime);
-						survivalProbabilityFactor = survivalProbabilityCurve.getValue(model, subPeriodEndTime);
-						previousSurvivalProbabilityFactor = survivalProbabilityCurve.getValue(model, subPeriodStartTime);
-						forwardInterestRateFactor = (Math.log(discountCurve.getValue(model, subPeriodStartTime)) - Math.log(discountCurve.getValue(model, subPeriodEndTime))) / (subPeriodEndTime - subPeriodStartTime);
-						hazardRateFactor = (Math.log(survivalProbabilityCurve.getValue(model, subPeriodStartTime)) - Math.log(survivalProbabilityCurve.getValue(model, subPeriodEndTime))) / (subPeriodEndTime - subPeriodStartTime);
-						value += Math.max(1.0 - recoveryRate,0) * (previousDiscountFactor * previousSurvivalProbabilityFactor - discountFactor * survivalProbabilityFactor) * hazardRateFactor / (hazardRateFactor + forwardInterestRateFactor); // Adjusted Recovery payment [Protection Buyer View]
-					}
-
-				}
-				else{
-					value += -feePayment * periodLength * discountFactor * survivalProbabilityFactor; // Fee payment [Protection Buyer View]
-					value += Math.max(1.0 - recoveryRate,0) * (previousDiscountFactor * previousSurvivalProbabilityFactor - discountFactor * survivalProbabilityFactor) * hazardRateFactor / (hazardRateFactor + forwardInterestRateFactor); // Adjusted Recovery payment [Protection Buyer View]
-				}
-				break;
-			default:
-				throw new UnsupportedOperationException("Unknown valuation model: " + valuationModel);
 			}
 		}
-
-		return value / discountCurve.getDiscountFactor(model, evaluationTime);
-	}
-
-
-	/**
-	 * Calculates the conventional CDS spread, i.e. the fee payment such that the CDS is valued at 0 (and no upfront).
-	 * Treats conventional CDS spread as a FIXED fee,  not floating.
-	 *
-	 * @param evaluationTime Evaluation time of the pricing.
-	 * @param calibratedModelJPM Analytic Model, within the CDS is priced.
-	 * @return The conventional CDS spread.
-	 */
-	public double getConventionalSpread( double evaluationTime, AnalyticModel calibratedModelJPM ){
-
-		final ForwardCurve forwardCurveInterpolation = calibratedModelJPM.getForwardCurve(forwardCurveName);
-		if(forwardCurveInterpolation == null && forwardCurveName != null && forwardCurveName.length() > 0) {
-			throw new IllegalArgumentException("No forward curve with name '" + forwardCurveName + "' was found in the model:\n" + calibratedModelJPM.toString());
-		}
-
-		final DiscountCurve discountCurveInterpolation = calibratedModelJPM.getDiscountCurve(discountCurveName);
-		if(discountCurveInterpolation == null) {
-			throw new IllegalArgumentException("No discount curve with name '" + discountCurveName + "' was found in the model:\n" + calibratedModelJPM.toString());
-		}
-
-		final Curve survivalProbabilityCurve = calibratedModelJPM.getCurve(survivalProbabilityCurveName);
-		if(survivalProbabilityCurve == null) {
-			throw new IllegalArgumentException("No survival probability curve with name '" + survivalProbabilityCurveName + "' was found in the model:\n" + calibratedModelJPM.toString());
-		}
-
-		final Curve recoveryRateCurve = calibratedModelJPM.getCurve(recoveryRateCurveName);
-		if(recoveryRateCurve == null) {
-			throw new IllegalArgumentException("No recovery rate curve with name '" + recoveryRateCurveName + "' was found in the model:\n" + calibratedModelJPM.toString());
-		}
-
-		double valueFloatingLeg = 0.0;
-		double valueFixedLeg = 0.0;
-
-		for(int periodIndex=0; periodIndex < schedule.getNumberOfPeriods(); periodIndex++){
-
-			final double paymentDate	= schedule.getPayment(periodIndex);
-			final double periodLength	= schedule.getPeriodLength(periodIndex);
-
-			final double discountFactor	= paymentDate > evaluationTime ? discountCurveInterpolation.getDiscountFactor(calibratedModelJPM, paymentDate) : 0.0;
-			final double survivalProbabilityFactor	= paymentDate > evaluationTime ? survivalProbabilityCurve.getValue(calibratedModelJPM, paymentDate) : 0.0;
-
-			valueFixedLeg += periodLength * discountFactor * survivalProbabilityFactor;
-
-			double previousPaymentDate = 0	;
-			if(periodIndex>0) {
-				previousPaymentDate	= schedule.getPayment(periodIndex-1);
-			}
-
-			final double previousSurvivalProbabilityFactor	= previousPaymentDate > evaluationTime ? survivalProbabilityCurve.getValue(calibratedModelJPM, previousPaymentDate) : 1.0;
-
-			valueFloatingLeg += (1.0 - recoveryRateCurve.getValue(calibratedModelJPM,paymentDate)) * discountFactor * (previousSurvivalProbabilityFactor- survivalProbabilityFactor);
-		}
-
-		final double conventionalSpread = valueFloatingLeg/ valueFixedLeg;
-
-		return conventionalSpread;
+		return value.div(discount.getDiscountFactorAsRandomVariable(model, evaluationTime));
 	}
 
 	/**
-	 * Returns the CDS fee payment of the period with the given index. The analytic model is needed in case of a floating fee.
-	 *
-	 * @param periodIndex The index of the period of interest.
-	 * @param model The model under which the product is valued.
-	 * @return The value of the fee payment in the given period.
+	 * Returns the fixed fee that zeros this model's no-upfront value. Unlike the
+	 * primitive baseline's discrete approximation, uses the selected JPM/clean/dirty
+	 * convention consistently. Direct RV division preserves its implicit derivative.
 	 */
-	public double getFeePayment(int periodIndex, AnalyticModel model) {
-
-		final ForwardCurve forwardCurveInterpolation = model.getForwardCurve(forwardCurveName);
-		if(forwardCurveInterpolation == null && forwardCurveName != null && forwardCurveName.length() > 0) {
-			throw new IllegalArgumentException("No forward curve with name '" + forwardCurveName + "' was found in the model:\n" + model.toString());
-		}
-
-		final double periodLength	= schedule.getPeriodLength(periodIndex);
-		double couponPayment = fixedFee;
-		if(forwardCurveInterpolation != null ) {
-			couponPayment = floatingFeeSpread+forwardCurveInterpolation.getForward(model, schedule.getFixing(periodIndex));
-		}
-		return couponPayment*periodLength;
+	public RandomVariable getConventionalSpreadAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+		final RandomVariable zero = new Scalar(0), one = new Scalar(1);
+		final RandomVariable protection = new CDS(schedule, discountCurveName, null, survivalProbabilityCurveName, recoveryRateCurveName, zero, zero, zero, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization).getValueAsRandomVariable(evaluationTime, model);
+		final RandomVariable unitFeeValue = new CDS(schedule, discountCurveName, null, survivalProbabilityCurveName, recoveryRateCurveName, one, zero, zero, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization).getValueAsRandomVariable(evaluationTime, model);
+		final RandomVariable annuity = protection.sub(unitFeeValue);
+		if(annuity.getMin() <= 0 || !Double.isFinite(annuity.getMin())) { throw new IllegalArgumentException("Degenerate CDS premium annuity."); }
+		return protection.div(annuity);
 	}
-
-
-	/**
-	 * Returns the accrued fee of the CDS for a given date.
-	 *
-	 * @param date The date of interest.
-	 * @param model The model under which the product is valued.
-	 * @return The accrued fee.
-	 */
-	public double getAccruedFee(LocalDate date, AnalyticModel model) {
-		final int periodIndex=schedule.getPeriodIndex(date);
-		final Period period=schedule.getPeriod(periodIndex);
-		final DayCountConvention dcc= schedule.getDaycountconvention();
-		final double accruedFee = getFeePayment(periodIndex, model)*(dcc.getDaycountFraction(period.getPeriodStart(), date))/schedule.getPeriodLength(periodIndex);
-		return accruedFee;
+	/** @return Scheduled period fee, without clean-price or final-day adjustment. */
+	public RandomVariable getFeePaymentAsRandomVariable(final int periodIndex, final AnalyticModel model) { return feeRate(periodIndex, model).mult(schedule.getPeriodLength(periodIndex)); }
+	/** @return Accrued fee using the schedule's day-count convention. */
+	public RandomVariable getAccruedFeeAsRandomVariable(final LocalDate date, final AnalyticModel model) {
+		final int i = schedule.getPeriodIndex(date);
+		final Period period = schedule.getPeriod(i);
+		return feeRate(i, model).mult(schedule.getDaycountconvention().getDaycountFraction(period.getPeriodStart(), date));
 	}
-
-	/**
-	 * Returns the accrued interest of the bond for a given time.
-	 *
-	 * @param time The time of interest as double.
-	 * @param model The model under which the product is valued.
-	 * @return The accrued interest.
-	 */
-	public double getAccruedFee(double time, AnalyticModelFromCurvesAndVols model) {
-		final LocalDate date= FloatingpointDate.getDateFromFloatingPointDate(schedule.getReferenceDate(), time);
-		return getAccruedFee(date, model);
-	}
-
-	public Schedule getSchedule() {
-		return schedule;
-	}
-
-	public String getDiscountCurveName() {
-		return discountCurveName;
-	}
-
-	public String getForwardCurveName() {
-		return forwardCurveName;
-	}
-
-	public String getSurvivalProbabilityCurveName() {
-		return survivalProbabilityCurveName;
-	}
-
-	public String getRecoveryRateCurveName() {
-		return recoveryRateCurveName;
-	}
-
-	public double getFixedFee() {
-		return fixedFee;
-	}
-
-	public double getFloatingFeeSpread() {
-		return floatingFeeSpread;
-	}
-
-	public double getUpfrontPayment() {
-		return upfrontPayment;
-	}
-
+	/** @return Accrued fee at a schedule-coordinate time. */
+	public RandomVariable getAccruedFeeAsRandomVariable(final double time, final AnalyticModelFromCurvesAndVols model) { return getAccruedFeeAsRandomVariable(FloatingpointDate.getDateFromFloatingPointDate(schedule.getReferenceDate(), time), model); }
+	public Schedule getSchedule() { return schedule; }
+	public String getDiscountCurveName() { return discountCurveName; }
+	public String getForwardCurveName() { return forwardCurveName; }
+	public String getSurvivalProbabilityCurveName() { return survivalProbabilityCurveName; }
+	public String getRecoveryRateCurveName() { return recoveryRateCurveName; }
+	public RandomVariable getFixedFeeAsRandomVariable() { return fixedFee; }
+	public RandomVariable getFloatingFeeSpreadAsRandomVariable() { return floatingFeeSpread; }
+	public RandomVariable getUpfrontPaymentAsRandomVariable() { return upfrontPayment; }
 	public LocalDate getTradeDate() { return tradeDate; }
-
 	public ValuationModel getValuationModel() { return valuationModel; }
-
 	public DirtyCleanPrice getDirtyCleanPrice() { return dirtyCleanPrice; }
-
 	public boolean isUseFinerDiscretization() { return useFinerDiscretization; }
+
+	private RandomVariable feeRate(final int i, final AnalyticModel model) {
+		if(forwardCurveName == null || forwardCurveName.isEmpty()) { return fixedFee; }
+		final ForwardCurve forward = model.getForwardCurve(forwardCurveName);
+		if(forward == null) { throw new IllegalArgumentException("Missing forward curve " + forwardCurveName); }
+		return forward.getForwardAsRandomVariable(model, schedule.getFixing(i)).add(floatingFeeSpread);
+	}
+	private static Curve requiredCurve(final AnalyticModel model, final String name) {
+		final Curve curve = model.getCurve(name);
+		if(curve == null) { throw new IllegalArgumentException("Missing curve " + name); }
+		return curve;
+	}
+	private List<Double> integrationGrid(final double start, final double end, final Curve discount, final Curve survival) {
+		final TreeSet<Double> times = new TreeSet<>();
+		times.add(start); times.add(end);
+		if(useFinerDiscretization) {
+			for(final Curve curve : new Curve[] { discount, survival }) {
+				if(curve instanceof CurveInterpolation) {
+					for(final double time : ((CurveInterpolation)curve).getTimes()) { if(time > start && time < end) { times.add(time); } }
+				} else { throw new IllegalArgumentException("Finer CDS integration requires interpolation curves exposing knots."); }
+			}
+		}
+		return new ArrayList<>(times);
+	}
+	private static RandomVariable phi(final RandomVariable x, final boolean firstMoment) {
+		// Integral of exp(-x*u), or u*exp(-x*u), over [0,1]. Series avoids removable 0/0.
+		final RandomVariable trigger = x.abs().sub(1E-3);
+		final RandomVariable safeX = trigger.choose(x, new Scalar(1));
+		final RandomVariable exponential = safeX.mult(-1).exp();
+		final RandomVariable quotient = firstMoment ? exponential.mult(safeX.add(1)).mult(-1).add(1).div(safeX.squared()) : exponential.mult(-1).add(1).div(safeX);
+		double factorial = 1;
+		final double[] coefficients = new double[9];
+		for(int n=0; n<coefficients.length; n++) {
+			if(n > 0) { factorial *= n; }
+			coefficients[n] = (n%2 == 0 ? 1.0 : -1.0)/(factorial*(n+(firstMoment ? 2 : 1)));
+		}
+		RandomVariable series = new Scalar(coefficients[8]);
+		for(int n=7; n>=0; n--) { series = series.mult(x).add(coefficients[n]); }
+		return trigger.choose(quotient, series);
+	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(double evaluationTime, AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getConventionalSpread( double evaluationTime, AnalyticModel calibratedModelJPM ) { return ScalarAdapter.toDouble(getConventionalSpreadAsRandomVariable(evaluationTime, calibratedModelJPM)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getFeePayment(int periodIndex, AnalyticModel model) { return ScalarAdapter.toDouble(getFeePaymentAsRandomVariable(periodIndex, model)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getAccruedFee(LocalDate date, AnalyticModel model) { return ScalarAdapter.toDouble(getAccruedFeeAsRandomVariable(date, model)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getAccruedFee(double time, AnalyticModelFromCurvesAndVols model) { return ScalarAdapter.toDouble(getAccruedFeeAsRandomVariable(time, model)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getFixedFee() { return ScalarAdapter.toDouble(getFixedFeeAsRandomVariable()); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getFloatingFeeSpread() { return ScalarAdapter.toDouble(getFloatingFeeSpreadAsRandomVariable()); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getUpfrontPayment() { return ScalarAdapter.toDouble(getUpfrontPaymentAsRandomVariable()); }
+
 
 
 	@Override
@@ -502,19 +256,5 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 				+ ", dirtyCleanPrice=" + dirtyCleanPrice
 				+ ", useFinerDiscretization=" + useFinerDiscretization + "]";
 	}
-
-
-	public enum ValuationModel{
-		DISCRETE,
-		JPM,
-		JPM_NOACCFEE
-	}
-
-	public enum DirtyCleanPrice {
-		CLEAN,
-		DIRTY,
-	}
-
-
 
 }

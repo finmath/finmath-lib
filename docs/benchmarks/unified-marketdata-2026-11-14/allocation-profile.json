@@ -1,0 +1,125 @@
+{
+  "scope": "Allocation diagnosis only; unforked JFR profile while validation suites were active. Timing is discarded. Sample weights are estimates, not retained memory or exact allocation totals.",
+  "configuration": "JDK25.0.3; 512MB heap; JFR profile; JMH primitiveCalibration, f0, wi2, i3, w1s, r1s",
+  "profiled_MarketInput_sha256": "b1e039d12519cd45e18b29f80f23740e00aa97e594d6641de52a8b22a97c3e20",
+  "class_sampled_weight_bytes": {
+    "[D": 1129376448,
+    "[Ljava/lang/Object;": 1094599984,
+    "java/util/LinkedHashMap$Entry": 388516872,
+    "net.finmath.marketdata.products.ProductDefinitions$SwapLegDefinition$$Lambda/0x00000f80010a6f58": 245385632,
+    "net.finmath.marketdata.products.ProductDefinitions$ForwardRateAgreementDefinition$$Lambda/0x00000f80010a66a0": 143043792,
+    "[[D": 66028144,
+    "java/util/Collections$UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntry": 62571976,
+    "net.finmath.marketdata.products.ProductDefinitions$SwapLegDefinition$$Lambda/0x00000f80010a6ad8": 40493664,
+    "[Ljava/util/HashMap$Node;": 37664144,
+    "net.finmath.marketdata.products.ProductDefinitions$PortfolioDefinition$$Lambda/0x00000f80010a7188": 36729096,
+    "java/lang/Double": 25742216,
+    "java/lang/StringBuilder": 17250432,
+    "[Lnet/finmath/marketdata/products/ProductDefinition$ScalarProduct;": 14649664,
+    "net.finmath.marketdata.products.ProductDefinitions$SwapLegDefinition$$Lambda/0x00000f80010a6d28": 9522000,
+    "java/util/LinkedHashMap": 5438944
+  },
+  "marketdata_sites": [
+    {
+      "class": "[Ljava/lang/Object;",
+      "caller": "net/finmath/marketdata/model/MarketInput.hashCode",
+      "sampled_weight_bytes": 1094599984
+    },
+    {
+      "class": "[D",
+      "caller": "net/finmath/marketdata/products/ProductDefinitions.resolve",
+      "sampled_weight_bytes": 685601096
+    },
+    {
+      "class": "java/util/LinkedHashMap$Entry",
+      "caller": "net/finmath/marketdata/model/MarketDefinition.bind",
+      "sampled_weight_bytes": 332065472
+    },
+    {
+      "class": "net.finmath.marketdata.products.ProductDefinitions$SwapLegDefinition$$Lambda/0x00000f80010a6f58",
+      "caller": "net/finmath/marketdata/products/ProductDefinitions$SwapLegDefinition.bind",
+      "sampled_weight_bytes": 245385632
+    },
+    {
+      "class": "net.finmath.marketdata.products.ProductDefinitions$ForwardRateAgreementDefinition$$Lambda/0x00000f80010a66a0",
+      "caller": "net/finmath/marketdata/products/ProductDefinitions$ForwardRateAgreementDefinition.bind",
+      "sampled_weight_bytes": 143043792
+    },
+    {
+      "class": "[D",
+      "caller": "net/finmath/marketdata/calibration/CalibrationDefinition.calibrate",
+      "sampled_weight_bytes": 125354864
+    },
+    {
+      "class": "java/util/Collections$UnmodifiableMap$UnmodifiableEntrySet$UnmodifiableEntry",
+      "caller": "net/finmath/marketdata/calibration/CalibrationDefinition.withParameters",
+      "sampled_weight_bytes": 62571976
+    },
+    {
+      "class": "[D",
+      "caller": "net/finmath/marketdata/model/curves/CanonicalScalarInterpolation.<init>",
+      "sampled_weight_bytes": 58705112
+    },
+    {
+      "class": "java/util/LinkedHashMap$Entry",
+      "caller": "net/finmath/marketdata/calibration/CalibrationDefinition.withParameters",
+      "sampled_weight_bytes": 54670088
+    },
+    {
+      "class": "net.finmath.marketdata.products.ProductDefinitions$SwapLegDefinition$$Lambda/0x00000f80010a6ad8",
+      "caller": "net/finmath/marketdata/products/ProductDefinitions$SwapLegDefinition.bind",
+      "sampled_weight_bytes": 40493664
+    },
+    {
+      "class": "[D",
+      "caller": "net/finmath/marketdata/model/curves/CanonicalScalarInterpolation.linear",
+      "sampled_weight_bytes": 39758328
+    },
+    {
+      "class": "net.finmath.marketdata.products.ProductDefinitions$PortfolioDefinition$$Lambda/0x00000f80010a7188",
+      "caller": "net/finmath/marketdata/products/ProductDefinitions$PortfolioDefinition.bind",
+      "sampled_weight_bytes": 36729096
+    },
+    {
+      "class": "[Ljava/util/HashMap$Node;",
+      "caller": "net/finmath/marketdata/model/MarketDefinition.bind",
+      "sampled_weight_bytes": 33687872
+    },
+    {
+      "class": "java/lang/Double",
+      "caller": "net/finmath/marketdata/calibration/CalibrationDefinition.withParameters",
+      "sampled_weight_bytes": 25742216
+    },
+    {
+      "class": "[D",
+      "caller": "net/finmath/marketdata/calibration/CalibrationDefinition.residuals",
+      "sampled_weight_bytes": 15797856
+    },
+    {
+      "class": "[Lnet/finmath/marketdata/products/ProductDefinition$ScalarProduct;",
+      "caller": "net/finmath/marketdata/products/ProductDefinitions$PortfolioDefinition.bind",
+      "sampled_weight_bytes": 14649664
+    },
+    {
+      "class": "[[D",
+      "caller": "net/finmath/marketdata/model/curves/CanonicalScalarInterpolation.<init>",
+      "sampled_weight_bytes": 11613968
+    },
+    {
+      "class": "net.finmath.marketdata.products.ProductDefinitions$SwapLegDefinition$$Lambda/0x00000f80010a6d28",
+      "caller": "net/finmath/marketdata/products/ProductDefinitions$SwapLegDefinition.bind",
+      "sampled_weight_bytes": 9522000
+    },
+    {
+      "class": "[D",
+      "caller": "net/finmath/marketdata/model/curves/CurveDefinitions$Interpolated.bind",
+      "sampled_weight_bytes": 5862904
+    },
+    {
+      "class": "java/util/Collections$UnmodifiableMap",
+      "caller": "net/finmath/marketdata/model/MarketDefinition.bind",
+      "sampled_weight_bytes": 5232464
+    }
+  ],
+  "change": "Replaced Objects.hash(identifier, unit) with 31*(31+identifier.hashCode())+unit.hashCode(), preserving the exact hash without a varargs Object[] allocation."
+}

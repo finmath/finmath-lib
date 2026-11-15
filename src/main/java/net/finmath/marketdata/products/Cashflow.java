@@ -5,8 +5,12 @@
  */
 package net.finmath.marketdata.products;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.DiscountCurve;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * Implements the valuation of a single cashflow by a discount curve.
@@ -18,7 +22,7 @@ import net.finmath.marketdata.model.curves.DiscountCurve;
  */
 public class Cashflow extends AbstractAnalyticProduct implements AnalyticProduct {
 
-	private final double	flowAmount;
+	private final RandomVariable	flowAmount;
 	private final double	flowDate;
 	private final boolean	isPayer;
 	private final String	discountCurveName;
@@ -33,6 +37,11 @@ public class Cashflow extends AbstractAnalyticProduct implements AnalyticProduct
 	 * @param discountCurveName Name of the discount curve for the cashflow.
 	 */
 	public Cashflow(final String currency, final double flowAmount, final double flowDate, final boolean isPayer, final String discountCurveName) {
+		this(currency, new Scalar(flowAmount), flowDate, isPayer, discountCurveName);
+	}
+
+	/** Creates the product with a selected RV contractual input. */
+	public Cashflow(final String currency, final RandomVariable flowAmount, final double flowDate, final boolean isPayer, final String discountCurveName) {
 		super();
 		this.flowAmount = flowAmount;
 		this.flowDate = flowDate;
@@ -42,7 +51,7 @@ public class Cashflow extends AbstractAnalyticProduct implements AnalyticProduct
 
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
 		if(model==null) {
 			throw new IllegalArgumentException("model==null");
 		}
@@ -52,9 +61,12 @@ public class Cashflow extends AbstractAnalyticProduct implements AnalyticProduct
 			throw new IllegalArgumentException("No discount curve with name '" + discountCurveName + "' was found in the model:\n" + model.toString());
 		}
 
-		final double discountFactor = flowDate > evaluationTime ? discountCurve.getDiscountFactor(model, flowDate) : 0.0;
-		final double value = (isPayer ? -1.0 : 1.0) * flowAmount * discountFactor;
+		final RandomVariable discountFactor = flowDate > evaluationTime ? discountCurve.getDiscountFactorAsRandomVariable(model, flowDate) : model.getRandomVariableForConstant(0.0);
+		final RandomVariable value = discountFactor.mult(flowAmount.mult(isPayer ? -1.0 : 1.0));
 
-		return value / discountCurve.getDiscountFactor(model, evaluationTime);
+		return value.div(discountCurve.getDiscountFactorAsRandomVariable(model, evaluationTime));
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+
 }

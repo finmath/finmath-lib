@@ -1,229 +1,163 @@
-/*
- * (c) Copyright finmath.net, Germany. Contact: info@finmath.net.
- *
- * Created on 01.06.2018
- */
 package net.finmath.marketdata.model.curves.locallinearregression;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
+import java.util.Arrays;
 
 import org.apache.commons.math3.distribution.AbstractRealDistribution;
 import org.apache.commons.math3.distribution.CauchyDistribution;
 import org.apache.commons.math3.distribution.LaplaceDistribution;
 import org.apache.commons.math3.distribution.NormalDistribution;
-import org.jblas.DoubleMatrix;
-import org.jblas.Solve;
+import org.apache.commons.math3.linear.Array2DRowRealMatrix;
+import org.apache.commons.math3.linear.LUDecomposition;
 
 import net.finmath.marketdata.model.curves.Curve;
 import net.finmath.marketdata.model.curves.CurveInterpolation;
-import net.finmath.marketdata.model.curves.DiscountCurveInterpolation;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
- * This class implements the method of local linear regression with discrete kernel function, see see https://ssrn.com/abstract=3073942
+ * Local linear regression with the discrete normal, Laplace or Cauchy kernel.
+ * The dependent observations are RVs and retain selected first-order and pathwise
+ * dependencies. Independent abscissae, partition geometry, kernel and bandwidth
+ * are passive specifications. Fits are independent per path, never averages.
  *
- * In particular it represents the implementation of proposition 2 and 3 of the paper.
- *
- * This class allows choosing between three different kernel functions, i.e. a normal, a Laplace or a Cauchy kernel.
- *
- * For the kernel types provided see {@link net.finmath.marketdata.model.curves.locallinearregression.CurveEstimation.Distribution}.
- *
- * The resulting curve is piecewise linear. That means, only the knot points of the curve are computed in this algorithm.
- * The final curve is then provided with linear interpolation of the knot points,
- * see {@link net.finmath.marketdata.model.curves.CurveInterpolation}.
- *
- * @author Moritz Scherrmann
- * @author Christian Fries
- * @version 1.0
+ * <p>The normal matrix depends only on passive specifications. A pivoted LU
+ * factorization is applied by triangular RV solves to the active right-hand
+ * side, giving the exact derivative of this linear estimator. Singular systems
+ * fail explicitly without a pseudoinverse or implicit regularization. The
+ * cached curve and its graph belong only to this estimator instance.
  */
-public class CurveEstimation{
-
-	/**
-	 * Possible kernel types.
-	 */
-	public enum Distribution {
-		NORMAL,
-		LAPLACE,
-		CAUCHY
-	}
+public class CurveEstimation {
+	/** Available passive kernel shapes. */
+	public enum Distribution { NORMAL, LAPLACE, CAUCHY }
 
 	private final LocalDate referenceDate;
 	private final double bandwidth;
 	private final double[] independentValues;
-	private final double[] dependentValues;
+	private final RandomVariable[] dependentValues;
 	private final Partition partition;
-	private final DiscountCurveInterpolation regressionCurve=null;
-	private AbstractRealDistribution kernel;
+	private final AbstractRealDistribution kernel;
+	private Curve regressionCurve;
 
 	/**
-	 * Creates a curve estimation object.
-	 *
-	 * @param referenceDate The reference date for the resulting regression curve, i.e., the date which defined t=0.
-	 * @param bandwidth The bandwidth parameter of the regression.
-	 * @param independentValues The realization of a random variable X.
-	 * @param dependentValues The realization of a random variable Y.
-	 * @param partitionValues The values to create a partition. It is important that min(partition) &le; min(X) and max(partition) &ge; max(X).
-	 * @param weight The weight needed to create a partition.
-	 * @param distribution The kernel type.
+	 * Creates a local linear estimator with the specified kernel.
+	 * @param referenceDate Reference date of the resulting curve.
+	 * @param bandwidth Strictly positive passive bandwidth.
+	 * @param independentValues Passive observation abscissae.
+	 * @param dependentValues Active or passive dependent observations.
+	 * @param partitionValues Passive partition points.
+	 * @param weight Relative interval reference-point location.
+	 * @param distribution Kernel shape.
 	 */
-	public CurveEstimation(
-			final LocalDate referenceDate,
-			final double bandwidth,
-			final double[] independentValues,
-			final double[] dependentValues,
-			final double[] partitionValues,
-			final double weight,
-			final Distribution distribution){
+	public CurveEstimation(final LocalDate referenceDate, final double bandwidth, final double[] independentValues,
+			final RandomVariable[] dependentValues, final double[] partitionValues, final double weight, final Distribution distribution) {
+		if(!(bandwidth>0) || !Double.isFinite(bandwidth) || independentValues.length == 0 || independentValues.length != dependentValues.length) {
+			throw new IllegalArgumentException("Regression requires a positive finite bandwidth and equally sized nonempty observation arrays.");
+		}
 		this.referenceDate = referenceDate;
 		this.bandwidth = bandwidth;
-		this.independentValues = independentValues;
-		this.dependentValues = dependentValues;
-		partition = new Partition(partitionValues.clone(), weight);
-
-
+		this.independentValues = independentValues.clone();
+		this.dependentValues = dependentValues.clone();
+		partition = new Partition(partitionValues, weight);
 		switch(distribution) {
+		case NORMAL:
+			kernel = new NormalDistribution();
+			break;
 		case LAPLACE:
-			kernel=new LaplaceDistribution(0,1);
+			kernel = new LaplaceDistribution(0, 1);
 			break;
 		case CAUCHY:
-			kernel=new CauchyDistribution();
+			kernel = new CauchyDistribution();
 			break;
-		case NORMAL:
 		default:
-			kernel=new NormalDistribution();
-			break;
+			throw new IllegalArgumentException("Unsupported kernel " + distribution);
 		}
-
 	}
 
 	/**
-	 * Creates a curve estimation object with a normal kernel.
-	 *
-	 * @param referenceDate The reference date for the resulting regression curve, i.e., the date which defined t=0.
-	 * @param bandwidth The bandwidth parameter of the regression.
-	 * @param independentValues The realization of a random variable X.
-	 * @param dependentValues The realization of a random variable Y.
-	 * @param partitionValues The values to create a partition. It is important that min(partition) &le; min(X) and max(partition) &ge; max(X).
-	 * @param weight The weight needed to create a partition.
+	 * Creates an estimator with a normal kernel.
+	 * @param referenceDate Reference date of the resulting curve.
+	 * @param bandwidth Strictly positive passive bandwidth.
+	 * @param independentValues Passive observation abscissae.
+	 * @param dependentValues Active or passive dependent observations.
+	 * @param partitionValues Passive partition points.
+	 * @param weight Relative interval reference-point location.
 	 */
-	public CurveEstimation(
-			final LocalDate referenceDate,
-			final double bandwidth,
-			final double[] independentValues,
-			final double[] dependentValues,
-			final double[] partitionValues,
-			final double weight) {
-		this(referenceDate,bandwidth,independentValues,dependentValues,partitionValues,weight,Distribution.NORMAL);
+	public CurveEstimation(final LocalDate referenceDate, final double bandwidth, final double[] independentValues,
+			final RandomVariable[] dependentValues, final double[] partitionValues, final double weight) {
+		this(referenceDate, bandwidth, independentValues, dependentValues, partitionValues, weight, Distribution.NORMAL);
 	}
 
 	/**
-	 * Returns the curve resulting from the local linear regression with discrete kernel.
-	 *
-	 * @return The regression curve.
+	 * Returns the fitted piecewise linear curve, retaining observation dependencies.
+	 * @return The instance-local fitted curve.
+	 * @throws IllegalArgumentException If the unregularized normal system is singular.
 	 */
-	public Curve getRegressionCurve(){
-		// @TODO Add threadsafe lazy init.
-		if(regressionCurve !=null) {
+	public synchronized Curve getRegressionCurve() {
+		if(regressionCurve != null) {
 			return regressionCurve;
 		}
-		final DoubleMatrix a = solveEquationSystem();
-		final double[] curvePoints=new double[partition.getLength()];
-		curvePoints[0]=a.get(0);
-		for(int i=1;i<curvePoints.length;i++) {
-			curvePoints[i]=curvePoints[i-1]+a.get(i)*(partition.getIntervalLength(i-1));
-		}
-		return new CurveInterpolation(
-				"RegressionCurve",
-				referenceDate,
-				CurveInterpolation.InterpolationMethod.LINEAR,
-				CurveInterpolation.ExtrapolationMethod.CONSTANT,
-				CurveInterpolation.InterpolationEntity.VALUE,
-				partition.getPoints(),
-				curvePoints);
-	}
-
-
-	/**
-	 * Returns the vector a from proposition 3 in Beier/Fries (2017).
-	 *
-	 * @return The vector a.
-	 */
-	private DoubleMatrix solveEquationSystem(){
-		DoubleMatrix R=new DoubleMatrix(partition.getLength());
-		final DoubleMatrix M=new DoubleMatrix(partition.getLength(),partition.getLength());
-		final DoubleMatrix partitionAsVector=new DoubleMatrix(partition.getPoints());
-		final DoubleMatrix shiftedPartition=new DoubleMatrix(partition.getLength());
-		for(int j=1; j<shiftedPartition.length;j++) {
-			shiftedPartition.put(j, partition.getPoint(j-1));
-		}
-		final DoubleMatrix partitionIncrements= partitionAsVector.sub(shiftedPartition).put(0,1);
-		final DoubleMatrix kernelValues=new DoubleMatrix(partition.getLength()-1);
-		DoubleMatrix M1_1= new DoubleMatrix(1);
-		DoubleMatrix MFirstCol= new DoubleMatrix(partition.getLength()-1);
-		DoubleMatrix MSubDiagonal= new DoubleMatrix(partition.getLength()-1);
-		DoubleMatrix MSubMatrix= new DoubleMatrix(partition.getLength()-1,partition.getLength()-1);
-		DoubleMatrix MSubMatrixSum= new DoubleMatrix(partition.getLength()-1);
-
-		for(int i=0;i<independentValues.length;i++){
-
-			final DoubleMatrix oneZeroVector= new DoubleMatrix(partition.getLength());
-			DoubleMatrix kernelSum= new DoubleMatrix(partition.getLength());
-			final DoubleMatrix shiftedKernelVector= new DoubleMatrix(partition.getLength());
-
-
-			for(int r=0;r<partition.getLength()-1;r++){
-				oneZeroVector.put(r, 1);
-				kernelValues.put( r,kernel.density((partition.getIntervalReferencePoint(r)-independentValues[i])/bandwidth));
-				shiftedKernelVector.put(r+1,kernelValues.get( r) );
-				kernelSum=kernelSum.add(oneZeroVector.mmul(kernelValues.get(r)));
+		final int n = partition.getLength();
+		final double[][] matrix = new double[n][n];
+		final RandomVariable[] rhs = new RandomVariable[n];
+		Arrays.fill(rhs, new Scalar(0.0));
+		// Each interval supplies a local affine predictor, expressed in cumulative slopes.
+		for(int observation=0; observation<independentValues.length; observation++) {
+			final double x = independentValues[observation];
+			if(!Double.isFinite(x)) {
+				throw new IllegalArgumentException("Observation abscissae must be finite.");
 			}
-
-			R=R.add(shiftedPartition.neg().add(independentValues[i]).mul(shiftedKernelVector)
-					.add(partitionIncrements.mul(kernelSum)).mul(dependentValues[i]));
-
-			M1_1=M1_1.add( kernelSum.get(0));
-
-			MFirstCol=MFirstCol.add(
-					partitionAsVector.getRange(0,partitionAsVector.length-1).neg().add(independentValues[i])
-					.mul(kernelValues).add(
-							partitionIncrements.getRange(1,partitionAsVector.length)
-							.mul(kernelSum.getRange(1, kernelSum.length))));
-
-			MSubDiagonal=MSubDiagonal.add(
-					partitionAsVector.getRange(0,partitionAsVector.length-1).neg().add(independentValues[i])
-					.mul(partitionAsVector.getRange(0,partitionAsVector.length-1).neg().add(independentValues[i]))
-					.mul(kernelValues).add(
-							partitionIncrements.getRange(1,partitionAsVector.length)
-							.mul(partitionIncrements.getRange(1,partitionAsVector.length)
-									.mul(kernelSum.getRange(1, kernelSum.length)))));
-
-			MSubMatrixSum=MSubMatrixSum.add(
-					partitionAsVector.getRange(0, partitionAsVector.length-1).neg().add(independentValues[i])
-					.mul(kernelValues).add(
-							partitionIncrements.getRange(1, partitionIncrements.length)
-							.mul(kernelSum.getRange(1, kernelSum.length))));
+			for(int interval=0; interval<n-1; interval++) {
+				final double kernelWeight = kernel.density((partition.getIntervalReferencePoint(interval)-x)/bandwidth);
+				final double[] basis = new double[n];
+				basis[0] = 1;
+				for(int j=1; j<=interval; j++) {
+					basis[j] = partition.getIntervalLength(j-1);
+				}
+				basis[interval+1] = x-partition.getPoint(interval);
+				for(int row=0; row<n; row++) {
+					rhs[row] = rhs[row].add(dependentValues[observation].mult(kernelWeight*basis[row]));
+					for(int column=0; column<n; column++) {
+						matrix[row][column] += kernelWeight*basis[row]*basis[column];
+					}
+				}
+			}
 		}
-
-		final DoubleMatrix partitionIncrementMatrix= new DoubleMatrix(partition.getLength()-1,partition.getLength()-1);
-		final DoubleMatrix matrixDefine= DoubleMatrix.ones(partition.getLength()-1);
-		for(int m=0;m<matrixDefine.length-1;m++) {
-			matrixDefine.put(m, 0);
-			partitionIncrementMatrix.putColumn(m, matrixDefine.mul(partitionIncrements.get(m+1)));
+		final LUDecomposition decomposition = new LUDecomposition(new Array2DRowRealMatrix(matrix, false));
+		if(!decomposition.getSolver().isNonSingular()) {
+			throw new IllegalArgumentException("Local regression normal matrix is singular; specify a determined partition and observations.");
 		}
-
-		MSubMatrix=partitionIncrementMatrix.mulColumnVector(MSubMatrixSum);
-		MSubMatrix=MSubMatrix.add(MSubMatrix.transpose()).add(DoubleMatrix.diag(MSubDiagonal));
-
-		final int[] rowColIndex =new int[partition.getLength()-1];
-		for(int n=0;n<rowColIndex.length;n++) {
-			rowColIndex[n]=n+1;
+		final int[] permutation = decomposition.getPivot();
+		final double[][] lower = decomposition.getL().getData();
+		final double[][] upper = decomposition.getU().getData();
+		final RandomVariable[] coefficients = new RandomVariable[n];
+		for(int i=0; i<n; i++) {
+			coefficients[i] = rhs[permutation[i]];
+			for(int j=0; j<i; j++) {
+				coefficients[i] = coefficients[i].sub(coefficients[j].mult(lower[i][j]));
+			}
 		}
-
-		M.put(0,0,M1_1.get(0));
-		M.put(rowColIndex, 0, MFirstCol);
-		M.put(0, rowColIndex, MFirstCol.transpose());
-		M.put(rowColIndex, rowColIndex, MSubMatrix);
-
-		return Solve.solve(M, R);
+		for(int i=n-1; i>=0; i--) {
+			for(int j=i+1; j<n; j++) {
+				coefficients[i] = coefficients[i].sub(coefficients[j].mult(upper[i][j]));
+			}
+			coefficients[i] = coefficients[i].div(upper[i][i]);
+		}
+		final RandomVariable[] curvePoints = new RandomVariable[n];
+		curvePoints[0] = coefficients[0];
+		for(int i=1; i<n; i++) {
+			curvePoints[i] = curvePoints[i-1].add(coefficients[i].mult(partition.getIntervalLength(i-1)));
+		}
+		regressionCurve = new CurveInterpolation("RegressionCurve", referenceDate, CurveInterpolation.InterpolationMethod.LINEAR,
+				CurveInterpolation.ExtrapolationMethod.CONSTANT, CurveInterpolation.InterpolationEntity.VALUE, partition.getPoints(), curvePoints);
+		return regressionCurve;
 	}
-}
 
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public CurveEstimation(final LocalDate referenceDate, final double bandwidth, final double[] independentValues, final double[] dependentValues, final double[] partitionValues, final double weight, final Distribution distribution) { this(referenceDate, bandwidth, independentValues, ScalarAdapter.toRandomVariableArray(dependentValues), partitionValues, weight, distribution); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public CurveEstimation(final LocalDate referenceDate, final double bandwidth, final double[] independentValues, final double[] dependentValues, final double[] partitionValues, final double weight) { this(referenceDate, bandwidth, independentValues, ScalarAdapter.toRandomVariableArray(dependentValues), partitionValues, weight); }
+}

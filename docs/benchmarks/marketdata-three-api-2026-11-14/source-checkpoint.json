@@ -1,0 +1,25 @@
+{
+  "baselineCommit": "3169406f9a4e9c6c440468d74834e6979887c76e",
+  "mainJavaFileCount": 1900,
+  "mainSourceSha256": "2d327b711f6dffb5e1fd8a2cd125c1bf5a5311d443d13b00236d641720c21442",
+  "benchmarkFixtureSha256": {
+    "src/jmh/java/net/finmath/marketdata/calibration/MarketdataApiJmhBenchmark.java": "8b136fbe3b51416e36b7be02fc7ddfb5635a7d9cdda84fd55b2962acaf08320e",
+    "src/jmh/java/net/finmath/marketdata/calibration/MarketdataMemoryProbe.java": "e98a450fa92b27e33956a35f8f5c1d1fad5f4a6d301eb6a932b4de9445c55d51",
+    "src/jmh/java/net/finmath/marketdata/calibration/OIS3MCurveJmhBenchmark.java": "1f84ca7d70c4d9d2173ec977259b4c589ef6453cad08292e1bd25df65df65d92",
+    "src/jmh/java/net/finmath/marketdata/calibration/OIS3MDoubleApiBenchmarkSupport.java": "38d127bfad8075a569ea0c420f4ab7b769764f3c67a1a0cdbbc4e3def2b0d11b",
+    "src/jmh/java/net/finmath/marketdata/calibration/OIS3MSwapAnalyticRisk.java": "6475cfa89b73d0edf4a0eacc5b873170a654a00bc67ec8031e28dfe4ab272b80",
+    "pom.xml": "57dc132c284b82334fde7f79ae571f64704c216e31f009b5ac6023582722635b",
+    "scripts/benchmark-marketdata-apis.sh": "bff9d26d67403c09f14725f2b5d8a58e1ad229a1b917bbf8e747ef45b0cdb959",
+    "src/test/java/net/finmath/marketdata/calibration/OIS3MCurveAADExampleTest.java": "abd4278dbdaf38be2ae09e80eb1063e1dbf917858ff94977e9af0c88acb53bc6"
+  },
+  "jdk": "Oracle JDK 25.0.3",
+  "javaSourceProfile": "java-11",
+  "jmh": "1.37",
+  "forks": 3,
+  "warmup": "3 x 1 s",
+  "measurement": "5 x 1 s",
+  "heap": "512 MiB",
+  "machine": "Apple M1 Max, 10 cores, 64 GB; macOS 26.6.2",
+  "quietMeasurementPolicy": "Final timings rerun after all validation and worker jobs completed. No competing owned validation workload.",
+  "normalizationCompatibility": "Final source accepts passive all-one scenario normalization; selected AAD normalization inputs remain diagnostic."
+}

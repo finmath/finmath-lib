@@ -1,7 +1,11 @@
 package net.finmath.marketdata.products;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.DiscountCurve;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.Schedule;
 
 /**
@@ -22,13 +26,13 @@ import net.finmath.time.Schedule;
  *
  * @author Rebecca Declara
  * @author Christian Fries
- * @version 1.1
+ * @version 1.0
  */
 public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 
 	private final Schedule	schedule;
-	private final double	rate;
-	private final String	discountCurveName;
+	private final RandomVariable				rate;
+	private final String				discountCurveName;
 
 	/**
 	 * @param schedule The schedule of the deposit consisting of one period, providing start, payment and periodLength.
@@ -36,6 +40,11 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 	 * @param discountCurveName The discount curve name.
 	 */
 	public Deposit(final Schedule schedule, final double rate, final String discountCurveName) {
+		this(schedule, new Scalar(rate), discountCurveName);
+	}
+
+	/** Creates the product with a selected RV contractual input. */
+	public Deposit(final Schedule schedule, final RandomVariable rate, final String discountCurveName) {
 		super();
 		this.schedule =  schedule;
 		this.rate = rate;
@@ -48,7 +57,7 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 	}
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
 		if(model==null) {
 			throw new IllegalArgumentException("model==null");
 		}
@@ -60,24 +69,25 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 
 		final double maturity = schedule.getPayment(0);
 
-		if (evaluationTime > maturity) {
-			return 0; // after maturity the contract is worth nothing
+		if (evaluationTime > maturity)
+		{
+			return model.getRandomVariableForConstant(0.0); // after maturity the contract is worth nothing
 		}
 
 		final double payoutDate	= schedule.getPeriodStart(0);
 		final double periodLength = schedule.getPeriodLength(0);
-		final double discountFactor = discountCurve.getDiscountFactor(model, maturity);
-		final double discountFactorPayout = discountCurve.getDiscountFactor(model, payoutDate);
+		final RandomVariable discountFactor = discountCurve.getDiscountFactorAsRandomVariable(model, maturity);
+		final RandomVariable discountFactorPayout = discountCurve.getDiscountFactorAsRandomVariable(model, payoutDate);
 
-		if (evaluationTime > maturity) {
-			return 0.0; // matured
-		}
-		else if (evaluationTime > payoutDate) {
-			return discountFactor * (1.0 + rate * periodLength);
+		RandomVariable value;
+		if (evaluationTime > payoutDate) {
+			value = discountFactor.mult(rate.mult(periodLength).add(1.0));
 		}
 		else {
-			return discountFactor * (1.0 + rate * periodLength) - discountFactorPayout;
+			value = discountFactor.mult(rate.mult(periodLength).add(1.0)).sub(discountFactorPayout);
 		}
+
+		return value.div(discountCurve.getDiscountFactorAsRandomVariable(model, evaluationTime));
 	}
 
 	/**
@@ -86,7 +96,7 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 	 * @param model The given model containing the curve of name <code>discountCurveName</code>.
 	 * @return The value of the deposit rate implied by the given model's curve.
 	 */
-	public double getRate(final AnalyticModel model) {
+	public RandomVariable getRateAsRandomVariable(final AnalyticModel model) {
 		if(model==null) {
 			throw new IllegalArgumentException("model==null");
 		}
@@ -100,10 +110,10 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 		final double maturity = schedule.getPayment(0);
 		final double periodLength = schedule.getPeriodLength(0);
 
-		final double discountFactor = discountCurve.getDiscountFactor(model, maturity);
-		final double discountFactorPayout = discountCurve.getDiscountFactor(model, payoutDate);
+		final RandomVariable discountFactor = discountCurve.getDiscountFactorAsRandomVariable(model, maturity);
+		final RandomVariable discountFactorPayout = discountCurve.getDiscountFactorAsRandomVariable(model, payoutDate);
 
-		return (discountFactorPayout/discountFactor - 1.)/periodLength;
+		return discountFactorPayout.div(discountFactor).sub(1).div(periodLength);
 	}
 
 	public Schedule getSchedule() {
@@ -114,9 +124,11 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 		return discountCurveName;
 	}
 
-	public double getRate() {
-		return rate;
-	}
+	/** @return The contractual rate retaining selected dependencies. */
+	public RandomVariable getRateAsRandomVariable() { return rate; }
+
+	/** @return Contractual rate at an explicit deterministic reporting boundary. */
+
 
 	public double getPeriodEndTime() {
 		final double tenorEnd = schedule.getPeriodEnd(0);
@@ -132,4 +144,13 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 	public String toString() {
 		return "Deposit [schedule=" + schedule + ", rate=" + rate + ", forwardCurveName=" + discountCurveName + "]";
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getRate(final AnalyticModel model) { return ScalarAdapter.toDouble(getRateAsRandomVariable(model)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getRate() { return ScalarAdapter.toDouble(getRateAsRandomVariable()); }
+
 }

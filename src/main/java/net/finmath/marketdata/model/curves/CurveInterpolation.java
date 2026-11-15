@@ -5,6 +5,8 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.IOException;
 import java.io.Serializable;
 import java.lang.ref.SoftReference;
@@ -12,19 +14,21 @@ import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import net.finmath.interpolation.RationalFunctionInterpolation;
+import net.finmath.marketdata.interpolation.RationalFunctionInterpolation;
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.montecarlo.RandomVariableFromDoubleArray;
+import net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiable;
+import net.finmath.stochastic.RandomVariable;
 import net.finmath.time.FloatingpointDate;
 
 /**
- * This class represents a curve build from a set of points in 2D.
+ * This class represents a curveFromInterpolationPoints build from a set of points in 2D.
  *
  * It provides different interpolation and extrapolation methods applied to a transformation of the input point,
  * examples are
@@ -32,7 +36,7 @@ import net.finmath.time.FloatingpointDate;
  * 	<li>linear interpolation of the input points</li>
  *  <li>linear interpolation of the log of the input points</li>
  *  <li>linear interpolation of the log of the input points divided by their respective time</li>
- * 	<li>cubic spline interpolation of the input points (or a function of the input points) (the curve will be C<sup>1</sup>).</li>
+ * 	<li>cubic spline interpolation of the input points (or a function of the input points) (the curveFromInterpolationPoints will be C<sup>1</sup>).</li>
  * 	<li>Akima interpolation of the input points (or a function of the input points).</li>
  *  <li>etc.</li>
  * </ul>
@@ -43,9 +47,16 @@ import net.finmath.time.FloatingpointDate;
  * For the extrapolation methods provided see {@link net.finmath.marketdata.model.curves.CurveInterpolation.ExtrapolationMethod}.
  * For the possible interpolation entities see {@link net.finmath.marketdata.model.curves.CurveInterpolation.InterpolationEntity}.
  *
- * To construct the curve, please use the inner class CurveBuilder (a builder pattern).
+ * Interpolation and query caches belong to this parameter snapshot. Parameter
+ * replacement always creates a new curve and cache, even for equal numerical
+ * values, because AAD identities may differ. Cached graphs can be released by
+ * releasing the curve snapshot; the query cache also uses a soft reference.
+ * Concurrent valuation of immutable snapshots is supported; builders are not
+ * thread-safe and must not be shared across requests.
  *
- * For a demo on how to construct and/or calibrate a curve see, e.g.
+ * To construct the curveFromInterpolationPoints, please use the inner class CurveBuilder (a builder pattern).
+ *
+ * For a demo on how to construct and/or calibrate a curveFromInterpolationPoints see, e.g.
  * net.finmath.tests.marketdata.curves.CurveTest.
  *
  * @author Christian Fries
@@ -67,7 +78,7 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		PIECEWISE_CONSTANT_RIGHTPOINT,
 		/** Linear interpolation. **/
 		LINEAR,
-		/** Cubic spline interpolation. **/
+		/** Natural cubic spline interpolation. **/
 		CUBIC_SPLINE,
 		/** Akima interpolation (C1 sub-spline interpolation). **/
 		AKIMA,
@@ -77,6 +88,7 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		HARMONIC_SPLINE,
 		/** Harmonic spline interpolation (C1 sub-spline interpolation) with a monotonic filtering at the boundary points. **/
 		HARMONIC_SPLINE_WITH_MONOTONIC_FILTERING
+
 	}
 
 	/**
@@ -95,7 +107,6 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 
 	/**
 	 * Possible interpolation entities.
-	 *
 	 * @author Christian Fries
 	 */
 	public enum InterpolationEntity {
@@ -107,24 +118,27 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		LOG_OF_VALUE_PER_TIME
 	}
 
-	/**
-	 * Representation of a 2D curve point including the boolean property if the point is fixed or calibrateable.
-	 *
-	 * @author Christian Fries
-	 */
+	/** Read-only interpolation point with a selected RV ordinate and passive time/parameter flag. */
 	public static class Point implements Comparable<Point>, Serializable {
 		private static final long serialVersionUID = 8857387999991917430L;
+		/* Keep the legacy primitive field descriptor; RV values have a separate slot. */
+		private static final java.io.ObjectStreamField[] serialPersistentFields = {
+				new java.io.ObjectStreamField("time",double.class),
+				new java.io.ObjectStreamField("value",double.class),
+				new java.io.ObjectStreamField("isParameter",boolean.class),
+				new java.io.ObjectStreamField("randomVariableValue",RandomVariable.class)
+		};
 
-		private final double time;
-		private double value;
-		private final boolean isParameter;
+		private double time;
+		private RandomVariable value;
+		private boolean isParameter;
 
 		/**
 		 * @param time The time (or x-value) of the point.
 		 * @param value The value (or y-value) of the point.
 		 * @param isParameter A boolean specifying if this point is considered a "degree of freedom", e.g., in a calibration.
 		 */
-		Point(final double time, final double value, final boolean isParameter) {
+		Point(final double time, final RandomVariable value, final boolean isParameter) {
 			super();
 			this.time = time;
 			this.value = value;
@@ -133,7 +147,7 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 
 		@Override
 		public int compareTo(final Point point) {
-			// Ordering of the curve points with respect to time.
+			// Ordering of the curveFromInterpolationPoints points with respect to time.
 			if(time < point.time) {
 				return -1;
 			}
@@ -144,32 +158,44 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 			return 0;
 		}
 
-		public double getTime() {
-			return time;
-		}
-
-		public double getValue() {
-			return value;
-		}
-
-		public boolean isParameter() {
-			return isParameter;
-		}
-
+		/** @return Passive interpolation time. */
+		public double getTime() { return time; }
+		/** @return Selected ordinate in the curve's interpolation entity. */
+		public RandomVariable getValueAsRandomVariable() { return value; }
+		/** @return Whether this point belongs to the calibration parameter vector. */
+		public boolean isParameter() { return isParameter; }
 		@Override
-		public String toString() {
-			return "Point [time=" + time + ", value=" + value + ", isParameter=" + isParameter + "]";
-		}
+		public String toString() { return "Point [time="+time+", value="+value+", isParameter="+isParameter+"]"; }
 
 		@Override
 		public Object clone() {
 			return new Point(time,value,isParameter);
 		}
+
+		private void writeObject(final java.io.ObjectOutputStream output) throws IOException {
+			final java.io.ObjectOutputStream.PutField fields = output.putFields();
+			fields.put("time",time);
+			fields.put("isParameter",isParameter);
+			// Compatibility reporting only: the complete RV remains in its own slot.
+			fields.put("value",value.isDeterministic() ? value.doubleValue() : Double.NaN);
+			fields.put("randomVariableValue",value);
+			output.writeFields();
+		}
+		private void readObject(final java.io.ObjectInputStream input) throws IOException, ClassNotFoundException {
+			final java.io.ObjectInputStream.GetField fields = input.readFields();
+			time = fields.get("time",0.0);
+			isParameter = fields.get("isParameter",false);
+			value = (RandomVariable)fields.get("randomVariableValue",null);
+			if(value == null) { value = ScalarAdapter.toRandomVariable(fields.get("value",0.0)); }
+		}
+
+		/** Legacy passive scalar adapter to the RV implementation. */
+		public double getValue() { return ScalarAdapter.toDouble(getValueAsRandomVariable()); }
 	}
 
 	/**
 	 * A builder (following the builder pattern) for CurveFromInterpolationPoints objects.
-	 * Allows to successively construct a curve object by adding points.
+	 * Allows to successively construct a curveFromInterpolationPoints object by adding points.
 	 *
 	 * @author Christian Fries
 	 */
@@ -177,27 +203,27 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		private CurveInterpolation curveInterpolation = null;
 
 		/**
-		 * Build a curve.
+		 * Build a curveFromInterpolationPoints.
 		 */
 		public Builder() {
 			curveInterpolation = new CurveInterpolation(null, null);
 		}
 
 		/**
-		 * Build a curve with a given name and given reference date.
+		 * Build a curveFromInterpolationPoints with a given name and given reference date.
 		 *
-		 * @param name The name of this curve.
-		 * @param referenceDate The reference date for this curve, i.e., the date which defined t=0.
+		 * @param name The name of this curveFromInterpolationPoints.
+		 * @param referenceDate The reference date for this curveFromInterpolationPoints, i.e., the date which defined t=0.
 		 */
 		public Builder(final String name, final LocalDate referenceDate) {
 			curveInterpolation = new CurveInterpolation(name, referenceDate);
 		}
 
 		/**
-		 * Build a curve by cloning a given curve.
+		 * Build a curveFromInterpolationPoints by cloning a given curveFromInterpolationPoints.
 		 *
-		 * @param curveInterpolation A curve to be used as starting point for the new curve.
-		 * @throws CloneNotSupportedException Thrown, when the curve could not be cloned.
+		 * @param curveInterpolation A curveFromInterpolationPoints to be used as starting point for the new curveFromInterpolationPoints.
+		 * @throws CloneNotSupportedException Thrown, when the curveFromInterpolationPoints could not be cloned.
 		 */
 		public Builder(final CurveInterpolation curveInterpolation) throws CloneNotSupportedException {
 			this.curveInterpolation = curveInterpolation.clone();
@@ -213,20 +239,11 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 			return buildCurve;
 		}
 
-		/* (non-Javadoc)
-		 * @see net.finmath.marketdata.model.curves.CurveBuilderInterface#addPoint(double, double, boolean)
-		 */
-		@Override
-		public Builder addPoint(final double time, final double value, final boolean isParameter) {
-			curveInterpolation.addPoint(time, value, isParameter);
-			return this;
-		}
-
 		/**
-		 * Set the interpolation method of the curve.
+		 * Set the interpolation method of the curveFromInterpolationPoints.
 		 *
-		 * @param interpolationMethod The interpolation method of the curve.
-		 * @return A self reference to this curve build object.
+		 * @param interpolationMethod The interpolation method of the curveFromInterpolationPoints.
+		 * @return A self reference to this curveFromInterpolationPoints build object.
 		 */
 		public Builder setInterpolationMethod(final InterpolationMethod interpolationMethod) {
 			curveInterpolation.interpolationMethod = interpolationMethod;
@@ -234,10 +251,10 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		}
 
 		/**
-		 * Set the extrapolation method of the curve.
+		 * Set the extrapolation method of the curveFromInterpolationPoints.
 		 *
-		 * @param extrapolationMethod The extrapolation method of the curve.
-		 * @return A self reference to this curve build object.
+		 * @param extrapolationMethod The extrapolation method of the curveFromInterpolationPoints.
+		 * @return A self reference to this curveFromInterpolationPoints build object.
 		 */
 		public Builder setExtrapolationMethod(final ExtrapolationMethod extrapolationMethod) {
 			curveInterpolation.extrapolationMethod = extrapolationMethod;
@@ -245,50 +262,67 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		}
 
 		/**
-		 * Set the interpolationEntity of the curve.
+		 * Set the interpolationEntity of the curveFromInterpolationPoints.
 		 *
-		 * @param interpolationEntity The interpolation entity of the curve.
-		 * @return A self reference to this curve build object.
+		 * @param interpolationEntity The interpolation entity of the curveFromInterpolationPoints.
+		 * @return A self reference to this curveFromInterpolationPoints build object.
 		 */
 		public Builder setInterpolationEntity(final InterpolationEntity interpolationEntity) {
 			curveInterpolation.interpolationEntity = interpolationEntity;
 			return this;
 		}
+
+		/* (non-Javadoc)
+		 * @see net.finmath.marketdata.model.curves.CurveBuilderInterface#addPoint(double, double, boolean)
+		 */
+		@Override
+		public Builder addPoint(final double time, final RandomVariable value, final boolean isParameter) {
+			curveInterpolation.addPoint(time, value, isParameter);
+			return this;
+		}
+
+		/** Legacy passive scalar adapter to the RV implementation. */
+		public Builder addPoint(final double time, final double value, final boolean isParameter) { return addPoint(time, ScalarAdapter.toRandomVariable(value), isParameter); }
 	}
 
 	private ArrayList<Point>	points					= new ArrayList<>();
 	private ArrayList<Point>	pointsBeingParameters	= new ArrayList<>();
-	private InterpolationMethod	interpolationMethod	= InterpolationMethod.CUBIC_SPLINE;
+	private InterpolationMethod	interpolationMethod	= InterpolationMethod.LINEAR; //CUBIC_SPLINE;
 	private ExtrapolationMethod	extrapolationMethod = ExtrapolationMethod.CONSTANT;
 	private InterpolationEntity interpolationEntity = InterpolationEntity.LOG_OF_VALUE;
 
-	private RationalFunctionInterpolation	rationalFunctionInterpolation =  null;
+	private transient RationalFunctionInterpolation	rationalFunctionInterpolation =  null;
 	private transient Object					rationalFunctionInterpolationLazyInitLock = new Object();
-	private transient SoftReference<Map<Double, Double>> curveCacheReference = null;
+	private transient volatile SoftReference<Map<Double, RandomVariable>> curveCacheReference = null;
+	//private LIBORModelMonteCarloSimulationModel model;
+
 
 	private static final long serialVersionUID = -4126228588123963885L;
 	private static NumberFormat	formatterReal = NumberFormat.getInstance(Locale.US);
 
 
 	/**
-	 * Create a curve with a given name, reference date and an interpolation method from given points
+	 * Create a curveFromInterpolationPoints with a given name, reference date and an interpolation method from given points
 	 *
-	 * @param name The name of this curve.
-	 * @param referenceDate The reference date for this curve, i.e., the date which defined t=0.
-	 * @param interpolationMethod The interpolation method used for the curve.
-	 * @param extrapolationMethod The extrapolation method used for the curve.
+	 * @param name The name of this curveFromInterpolationPoints.
+	 * @param referenceDate The reference date for this curveFromInterpolationPoints, i.e., the date which defined t=0.
+	 * @param interpolationMethod The interpolation method used for the curveFromInterpolationPoints.
+	 * @param extrapolationMethod The extrapolation method used for the curveFromInterpolationPoints.
 	 * @param interpolationEntity The entity interpolated/extrapolated.
 	 * @param times A vector of times.
 	 * @param values A vector of corresponding values.
 	 */
-	public CurveInterpolation(final String name, final LocalDate referenceDate, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity, final double[] times, final double[] values) {
+	public CurveInterpolation(final String name,
+			final LocalDate referenceDate,
+			final InterpolationMethod interpolationMethod,
+			final ExtrapolationMethod extrapolationMethod,
+			final InterpolationEntity interpolationEntity,
+			final double[] times,
+			final RandomVariable[] values) {
 		super(name, referenceDate);
 		this.interpolationMethod	= interpolationMethod;
 		this.extrapolationMethod	= extrapolationMethod;
 		this.interpolationEntity	= interpolationEntity;
-		if(times.length == 0) {
-			throw new IllegalArgumentException("Curve interpolation with no points.");
-		}
 		if(times.length != values.length) {
 			throw new IllegalArgumentException("Length of times not equal to length of values.");
 		}
@@ -298,62 +332,70 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 	}
 
 	/**
-	 * Create a curve with a given name, reference date and an interpolation method.
+	 * Create a curveFromInterpolationPoints with a given name, reference date and an interpolation method.
 	 *
-	 * @param name The name of this curve.
-	 * @param referenceDate The reference date for this curve, i.e., the date which defined t=0.
-	 * @param interpolationMethod The interpolation method used for the curve.
-	 * @param extrapolationMethod The extrapolation method used for the curve.
+	 * @param name The name of this curveFromInterpolationPoints.
+	 * @param referenceDate The reference date for this curveFromInterpolationPoints, i.e., the date which defined t=0.
+	 * @param interpolationMethod The interpolation method used for the curveFromInterpolationPoints.
+	 * @param extrapolationMethod The extrapolation method used for the curveFromInterpolationPoints.
 	 * @param interpolationEntity The entity interpolated/extrapolated.
 	 */
-	protected CurveInterpolation(final String name, final LocalDate referenceDate, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
+
+	protected CurveInterpolation(final String name,
+			final LocalDate referenceDate,
+			final InterpolationMethod interpolationMethod,
+			final ExtrapolationMethod extrapolationMethod,
+			final InterpolationEntity interpolationEntity) {
+
 		super(name, referenceDate);
 		this.interpolationMethod	= interpolationMethod;
 		this.extrapolationMethod	= extrapolationMethod;
 		this.interpolationEntity	= interpolationEntity;
+
 	}
 
 	/**
-	 * Create a curve with a given name, reference date.
+	 * Create a curveFromInterpolationPoints with a given name, reference date.
 	 *
-	 * @param name The name of this curve.
-	 * @param referenceDate The reference date for this curve, i.e., the date which defined t=0.
+	 * @param name The name of this curveFromInterpolationPoints.
+	 * @param referenceDate The reference date for this curveFromInterpolationPoints, i.e., the date which defined t=0.
 	 */
 	private CurveInterpolation(final String name, final LocalDate referenceDate) {
 		super(name, referenceDate);
 	}
 
+
 	@Override
-	public double getValue(final double time)
+	public RandomVariable getValueAsRandomVariable(final double time)
 	{
-		return getValue(null, time);
+		return getValueAsRandomVariable(null, time);
 	}
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time)
+	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time)
 	{
-		Map<Double, Double> curveCache = curveCacheReference != null ? curveCacheReference.get() : null;
+		Map<Double, RandomVariable> curveCache = curveCacheReference != null ? curveCacheReference.get() : null;
 		if(curveCache == null) {
 			curveCache = new ConcurrentHashMap<>();
 			curveCacheReference = new SoftReference<>(curveCache);
 		}
-		final Double valueFromCache = curveCache.get(time);
+		final RandomVariable valueFromCache = curveCache.get(time);
 		if(valueFromCache != null) {
-			return valueFromCache.doubleValue();
+			return valueFromCache;
 		}
 
-		final double value = valueFromInterpolationEntity(getInterpolationEntityValue(time), time);
+		final RandomVariable value = valueFromInterpolationEntity(getInterpolationEntityValue(time), time);
 		curveCache.put(time, value);
 		return value;
 	}
 
-	private double getInterpolationEntityValue(final double time)
+	private  RandomVariable getInterpolationEntityValue(final double time)
 	{
 		synchronized(rationalFunctionInterpolationLazyInitLock) {
 			// Lazy initialization of interpolation function
 			if(rationalFunctionInterpolation == null) {
-				final double[] pointsArray = new double[points.size()];
-				final double[] valuesArray = new double[points.size()];
+				final double[] pointsArray = new double[points.size()];//time
+				final RandomVariable[] valuesArray = new RandomVariable[points.size()];
 				for(int i=0; i<points.size(); i++) {
 					pointsArray[i] = points.get(i).time;
 					valuesArray[i] = points.get(i).value;
@@ -369,32 +411,48 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		return rationalFunctionInterpolation.getValue(time);
 	}
 
+
 	/**
-	 * Add a point to this curve. The method will throw an exception if the point
-	 * is already part of the curve.
+	 * Add a point to this curveFromInterpolationPoints. The method will throw an exception if the point
+	 * is already part of the curveFromInterpolationPoints. For legacy calibration
+	 * builders, a passive scalar parameter point at an existing time is an initial
+	 * guess and leaves that knot unchanged. Selected or scenario replacements must
+	 * use getCloneForParameter; they are never silently ignored. The log-per-time
+	 * normalization at zero accepts a passive nonparameter one on every path.
 	 *
 	 * @param time The x<sub>i</sub> in <sub>i</sub> = f(x<sub>i</sub>).
 	 * @param value The y<sub>i</sub> in <sub>i</sub> = f(x<sub>i</sub>).
-	 * @param isParameter If true, then this point is served via {@link #getParameter()} and changed via {@link #getCloneForParameter(double[])}, i.e., it can be calibrated.
+	 * @param isParameter If true, then this point is served via {@link #getParameterAsRandomVariable()} and changed via {@link #getCloneForParameter(RandomVariable[])}, i.e., it can be calibrated.
 	 */
-	protected void addPoint(final double time, final double value, final boolean isParameter) {
+	protected void addPoint(final double time, final RandomVariable value, final boolean isParameter) {
 		synchronized (rationalFunctionInterpolationLazyInitLock) {
 			if(interpolationEntity == InterpolationEntity.LOG_OF_VALUE_PER_TIME && time == 0) {
-				if(value == 1.0 && !isParameter) {
+				if(value instanceof RandomVariableDifferentiable) {
+					throw new IllegalArgumentException("LOG_OF_VALUE_PER_TIME fixes the zero-time normalization at a passive nonparameter one on every path; selected normalization inputs are not supported.");
+				}
+				// Validation boundary: the normalization at zero must hold on every path.
+				boolean allOne = true;
+				for(int i=0; i<value.size(); i++) {
+					allOne &= value.get(i) == 1.0;
+				}
+				if(allOne && !isParameter) {
 					return;
 				} else {
-					throw new IllegalArgumentException("The interpolation method LOG_OF_VALUE_PER_TIME does not allow to add a value at time = 0 other than 1.0 (received " + value + ").");
+					throw new IllegalArgumentException("LOG_OF_VALUE_PER_TIME requires a nonparameter value of 1.0 on every path at time zero.");
 				}
 			}
 
-			final double interpolationEntityValue = interpolationEntityFromValue(value, time);
+			final RandomVariable interpolationEntityValue = interpolationEntityFromValue(value, time);
 
 			final int index = getTimeIndex(time);
 			if(index >= 0) {
 				if(points.get(index).value == interpolationEntityValue) {
 					return;			// Already in list
 				} else if(isParameter) {
-					return;
+					if(value instanceof RandomVariableDifferentiable || !value.isDeterministic()) {
+						throw new IllegalArgumentException("A duplicate knot cannot replace selected or scenario values; use getCloneForParameter.");
+					}
+					return; // Legacy passive initial-guess insertion retains an existing knot.
 				} else {
 					throw new RuntimeException("Trying to add a value for a time for which another value already exists.");
 				}
@@ -419,81 +477,75 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 	}
 
 	/**
-	 * Returns the interpolation method used by this curve.
+	 * Returns the interpolation method used by this curveFromInterpolationPoints.
 	 *
-	 * @return The interpolation method used by this curve.
+	 * @return The interpolation method used by this curveFromInterpolationPoints.
 	 */
 	public InterpolationMethod getInterpolationMethod() {
 		return interpolationMethod;
 	}
 
 	/**
-	 * Returns the extrapolation method used by this curve.
+	 * Returns the extrapolation method used by this curveFromInterpolationPoints.
 	 *
-	 * @return The extrapolation method used by this curve.
+	 * @return The extrapolation method used by this curveFromInterpolationPoints.
 	 */
 	public ExtrapolationMethod getExtrapolationMethod() {
 		return extrapolationMethod;
 	}
 
 	/**
-	 * Returns the interpolation entity used by this curve.
+	 * Returns the interpolation entity used by this curveFromInterpolationPoints.
 	 *
-	 * @return The interpolation entity used by this curve.
+	 * @return The interpolation entity used by this curveFromInterpolationPoints.
 	 */
 	public InterpolationEntity getInterpolationEntity() {
 		return interpolationEntity;
 	}
 
-	/**
-	 * Returns the interpolation points.
-	 *
-	 * @return An unmodifiable list of points.
-	 */
-	public List<Point> getPoints() {
-		return Collections.unmodifiableList(points);
+	protected int getTimeIndex(final double time) {
+		final Point point = new Point(time, new RandomVariableFromDoubleArray(Double.NaN), false);
+		final int index =  java.util.Collections.binarySearch(points, point);
+		return index;
 	}
 
+	protected int getParameterIndex(final double time) {
+		final Point point = new Point(time, new RandomVariableFromDoubleArray(Double.NaN), false);
+		return java.util.Collections.binarySearch(pointsBeingParameters, point);
+	}
+
+
+	/** @return An unmodifiable snapshot of the interpolation points, retaining RV identities. */
+	public List<Point> getPoints() { return Collections.unmodifiableList(new ArrayList<>(points)); }
+
 	/**
-	 * Returns the interpolation times (the x-values).
-	 *
-	 * The method creates a defensive copy.
-	 *
-	 * @return Array of interpolation times (the x-values).
+	 * Returns the interpolation knot times in increasing order.
+	 * @return A defensive copy of the passive interpolation abscissae.
 	 */
 	public double[] getTimes() {
 		final double[] times = new double[points.size()];
-		for(int i=0; i<points.size(); i++) {
+		for(int i=0; i<times.length; i++) {
 			times[i] = points.get(i).time;
 		}
 		return times;
 	}
 
-	protected int getTimeIndex(final double time) {
-		final Point point = new Point(time, Double.NaN, false);
-		return java.util.Collections.binarySearch(points, point);
-	}
-
-	protected int getParameterIndex(final double time) {
-		final Point point = new Point(time, Double.NaN, false);
-		return java.util.Collections.binarySearch(pointsBeingParameters, point);
-	}
-
 	@Override
-	public double[] getParameter() {
-		final double[] parameters = new double[pointsBeingParameters.size()];
+	public  RandomVariable[] getParameterAsRandomVariable() {
+		final RandomVariable[] parameters = new RandomVariable[pointsBeingParameters.size()];
 		for(int i=0; i<pointsBeingParameters.size(); i++) {
 			parameters[i] = valueFromInterpolationEntity(pointsBeingParameters.get(i).value, pointsBeingParameters.get(i).time);
 		}
 		return parameters;
 	}
 
+
 	@Override
-	public void setParameter(final double[] parameter) {
+	public void setParameter(final RandomVariable[] parameter) {
 		throw new UnsupportedOperationException("This class is immutable. Use getCloneForParameter(double[]) instead.");
 	}
 
-	private void setParameterPrivate(final double[] parameter) {
+	private void setParameterPrivate(final RandomVariable[] parameter) {
 		for(int i=0; i<pointsBeingParameters.size(); i++) {
 			pointsBeingParameters.get(i).value = interpolationEntityFromValue(parameter[i], pointsBeingParameters.get(i).time);
 		}
@@ -501,31 +553,31 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		curveCacheReference = null;
 	}
 
-	private double interpolationEntityFromValue(final double value, final double time) {
+	private RandomVariable interpolationEntityFromValue(final RandomVariable value, final double time) {
 		switch(interpolationEntity) {
 		case VALUE:
 		default:
 			return value;
 		case LOG_OF_VALUE:
-			return Math.log(Math.max(value,0));
+			return value.floor(0.0).log();
 		case LOG_OF_VALUE_PER_TIME:
 			if(time == 0) {
 				throw new IllegalArgumentException("The interpolation method LOG_OF_VALUE_PER_TIME does not allow to add a value at time = 0.");
 			} else {
-				return Math.log(Math.max(value,0)) / time;
+				return  value.floor(0.0).log().div(time);
 			}
 		}
 	}
 
-	private double valueFromInterpolationEntity(final double interpolationEntityValue, final double time) {
+	private RandomVariable valueFromInterpolationEntity(final RandomVariable interpolationEntityValue, final double time) {
 		switch(interpolationEntity) {
 		case VALUE:
 		default:
 			return interpolationEntityValue;
 		case LOG_OF_VALUE:
-			return Math.exp(interpolationEntityValue);
+			return interpolationEntityValue.exp();
 		case LOG_OF_VALUE_PER_TIME:
-			return Math.exp(interpolationEntityValue * time);
+			return interpolationEntityValue.mult(time).exp();
 		}
 	}
 
@@ -535,6 +587,7 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 
 		newCurve.points					= new ArrayList<>();
 		newCurve.pointsBeingParameters	= new ArrayList<>();
+		newCurve.rationalFunctionInterpolationLazyInitLock = new Object();
 		newCurve.rationalFunctionInterpolation = null;
 		newCurve.curveCacheReference = null;
 		for(final Point point : points) {
@@ -549,10 +602,11 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 	}
 
 	@Override
-	public Curve getCloneForParameter(final double[] parameter) throws CloneNotSupportedException {
-		if(Arrays.equals(parameter, getParameter())) {
-			return this;
+	public Curve getCloneForParameter(final RandomVariable[] parameter) throws CloneNotSupportedException {
+		if(parameter == null || parameter.length != pointsBeingParameters.size()) {
+			throw new IllegalArgumentException("Parameter vector has wrong length.");
 		}
+		// Numeric equality does not imply equal AAD dependency identity.
 		final CurveInterpolation newCurve = this.clone();
 		newCurve.setParameterPrivate(parameter);
 
@@ -568,7 +622,7 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 	@Override
 	public String toString() {
 		/*
-		 * Pretty print curve (appended to standard toString)
+		 * Pretty print curveFromInterpolationPoints (appended to standard toString)
 		 */
 		final StringBuilder curveTableString = new StringBuilder();
 		final NumberFormat formatTime = new DecimalFormat("0.00000000E0");	// Floating point time is accurate to 3+5 digits.
@@ -589,4 +643,25 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		// initialization of transients
 		rationalFunctionInterpolationLazyInitLock = new Object();
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public CurveInterpolation(final String name, final LocalDate referenceDate, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity, final double[] times, final double[] values) { this(name, referenceDate, interpolationMethod, extrapolationMethod, interpolationEntity, times, ScalarAdapter.toRandomVariableArray(values)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	protected void addPoint(final double time, final double value, final boolean isParameter) { addPoint(time, ScalarAdapter.toRandomVariable(value), isParameter); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public Curve getCloneForParameter(final double[] parameter) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
 }
