@@ -37,7 +37,7 @@ import net.finmath.stochastic.Scalar;
  * without replacing their dependency identities. For a nonpositive decay
  * parameter tau the corresponding loadings are zero, matching the primitive
  * convention; the local derivative holds that regime fixed, including at zero.
- * Near zero maturity a stable loading expansion is used, and getZeroRateAsRandomVariable(0)
+ * Near zero maturity a stable loading expansion is used, and getZeroRate(0)
  * returns the analytic limit rather than a small-time discount-factor quotient.
  *
  * @author Christian Fries
@@ -61,7 +61,7 @@ public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements 
 	 * @param name The name of the curve (the curve can be referenced under this name, if added to an <code>AnalyticModelFromCuvesAndVols</code>.
 	 * @param referenceDate The reference date of this curve, i.e. the date associated with t=0.
 	 * @param parameter The Nelson-Siegel-Svensson parameters in the order \( ( \beta_0, \beta_1, \beta_2, \beta_3, \tau_0, \tau_1 ) \).
-	 * @param timeScaling The time parameter argument rescaling. See {@link #getDiscountFactorAsRandomVariable(AnalyticModel, double)}.
+	 * @param timeScaling The time parameter argument rescaling. See {@link #getDiscountFactor(AnalyticModel, double)}.
 	 */
 	public DiscountCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final RandomVariable[] parameter, final double timeScaling) {
 		super(name, referenceDate);
@@ -74,19 +74,19 @@ public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements 
 	}
 
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final double maturity)
+	public RandomVariable getDiscountFactor(final double maturity)
 	{
-		return getDiscountFactorAsRandomVariable(null, maturity);
+		return getDiscountFactor(null, maturity);
 	}
 
 	/**
 	 * Return the discount factor within a given model context for a given maturity.
 	 * @param model The model used as a context (not required for this class).
 	 * @param maturity The maturity in terms of ACT/365 daycount form this curve reference date. Note that this parameter might get rescaled to a different time parameter.
-	 * @see net.finmath.marketdata.model.curves.DiscountCurve#getDiscountFactorAsRandomVariable(net.finmath.marketdata.model.AnalyticModel, double)
+	 * @see net.finmath.marketdata.model.curves.DiscountCurve#getDiscountFactor(net.finmath.marketdata.model.AnalyticModel, double)
 	 */
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final AnalyticModel model, double maturity)
+	public RandomVariable getDiscountFactor(final AnalyticModel model, double maturity)
 	{
 		return zeroRate(maturity*timeScaling).mult(-maturity*timeScaling).exp();
 	}
@@ -120,8 +120,8 @@ public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements 
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
-		return getDiscountFactorAsRandomVariable(model, time);
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+		return getDiscountFactor(model, time);
 	}
 
 	/**
@@ -131,7 +131,7 @@ public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements 
 	 * @param maturity The given maturity.
 	 * @return The zero rate.
 	 */
-	public RandomVariable getZeroRateAsRandomVariable(final double maturity)
+	public RandomVariable getZeroRate(final double maturity)
 	{
 		return zeroRate(maturity*timeScaling).mult(timeScaling);
 	}
@@ -142,12 +142,12 @@ public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements 
 	 * @param maturities The given maturities.
 	 * @return The zero rates.
 	 */
-	public RandomVariable[] getZeroRatesAsRandomVariable(final double[] maturities)
+	public RandomVariable[] getZeroRates(final double[] maturities)
 	{
 		final RandomVariable[] values = new RandomVariable[maturities.length];
 
 		for(int i=0; i<maturities.length; i++) {
-			values[i] = getZeroRateAsRandomVariable(maturities[i]);
+			values[i] = getZeroRate(maturities[i]);
 		}
 
 		return values;
@@ -172,7 +172,7 @@ public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements 
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
+	public RandomVariable[] getParameter() {
 		return parameter.clone();
 	}
 
@@ -208,22 +208,22 @@ public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements 
 	public DiscountCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final double[] parameter, final double timeScaling) { this(name, referenceDate, ScalarAdapter.toRandomVariableArray(parameter), timeScaling); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(maturity)); }
+	public double getDiscountFactorAsDouble(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final AnalyticModel model, double maturity) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(model, maturity)); }
+	public double getDiscountFactorAsDouble(final AnalyticModel model, double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(model, maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getZeroRate(final double maturity) { return ScalarAdapter.toDouble(getZeroRateAsRandomVariable(maturity)); }
+	public double getZeroRateAsDouble(final double maturity) { return ScalarAdapter.toDouble(getZeroRate(maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getZeroRates(final double[] maturities) { return ScalarAdapter.toDoubleArray(getZeroRatesAsRandomVariable(maturities)); }
+	public double[] getZeroRatesAsDouble(final double[] maturities) { return ScalarAdapter.toDoubleArray(getZeroRates(maturities)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }

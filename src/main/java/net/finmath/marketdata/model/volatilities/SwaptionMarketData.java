@@ -21,7 +21,7 @@ public interface SwaptionMarketData {
 
 	TimeDiscretization	getOptionMaturities();
 	TimeDiscretization	getTenor();
-	double						getSwapPeriodLength();
+	RandomVariable getSwapPeriodLength();
 
 	/**
 	 * Returns the option price of a swaption for a given option maturity and tenor length.
@@ -31,7 +31,7 @@ public interface SwaptionMarketData {
 	 * @param strike The strike (swap) rate.
 	 * @return The option price.
 	 */
-	double getValue(double optionMaturity, double tenorLength, double periodLength, double strike);
+	RandomVariable getValue(double optionMaturity, double tenorLength, double periodLength, double strike);
 
 	/**
 	 * Returns the option implied volatility of a swaption for a given option maturity and tenor length.
@@ -42,20 +42,20 @@ public interface SwaptionMarketData {
 	 * @param strike The strike (swap) rate.
 	 * @return The implied volatility.
 	 */
-	double getVolatility(double optionMaturity, double tenorLength, double periodLength, double strike);
+	RandomVariable getVolatility(double optionMaturity, double tenorLength, double periodLength, double strike);
 
-	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
-	default RandomVariable getSwapPeriodLengthAsRandomVariable() {
-		return ScalarAdapter.toRandomVariable(getSwapPeriodLength());
+	/** Convenience method for passive deterministic values. */
+	default double getSwapPeriodLengthAsDouble() {
+		return ScalarAdapter.toDouble(getSwapPeriodLength());
 	}
 
-	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
-	default RandomVariable getValueAsRandomVariable(double optionMaturity, double tenorLength, double periodLength, double strike) {
-		return ScalarAdapter.toRandomVariable(getValue(optionMaturity, tenorLength, periodLength, strike));
+	/** Convenience method for passive deterministic values. */
+	default double getValueAsDouble(double optionMaturity, double tenorLength, double periodLength, double strike) {
+		return ScalarAdapter.toDouble(getValue(optionMaturity, tenorLength, periodLength, strike));
 	}
 
-	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
-	default RandomVariable getVolatilityAsRandomVariable(double optionMaturity, double tenorLength, double periodLength, double strike) {
-		return ScalarAdapter.toRandomVariable(getVolatility(optionMaturity, tenorLength, periodLength, strike));
+	/** Convenience method for passive deterministic values. */
+	default double getVolatilityAsDouble(double optionMaturity, double tenorLength, double periodLength, double strike) {
+		return ScalarAdapter.toDouble(getVolatility(optionMaturity, tenorLength, periodLength, strike));
 	}
 }

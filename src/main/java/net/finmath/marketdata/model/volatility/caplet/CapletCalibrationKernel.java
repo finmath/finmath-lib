@@ -63,7 +63,7 @@ final class CapletCalibrationKernel {
 		Result(final RandomVariable[] volatilities, final double[] residualNorms, final double[] conditionNumbers) {
 			this.volatilities = volatilities; this.residualNorms = residualNorms; this.conditionNumbers = conditionNumbers;
 		}
-		RandomVariable[] getVolatilitiesAsRandomVariable() { return volatilities.clone(); }
+		RandomVariable[] getVolatilities() { return volatilities.clone(); }
 		double[] getResidualNorms() { return residualNorms.clone(); }
 		double[] getConditionNumbers() { return conditionNumbers.clone(); }
 	}

@@ -9,13 +9,6 @@ import net.finmath.stochastic.RandomVariable;
  * {@code sigma = sigma(t, S)}.
  *
  * <p>
- * The interface is intentionally framework-neutral. Built-in implementations evaluate through {@link #getValueAsRandomVariable(double, RandomVariable)}.
- * The scalar method remains a compatibility boundary for finite-difference models.
- * Third-party scalar implementations retain their passive pathwise default;
- * selected asset derivatives require an explicit RV rule.
- * </p>
- *
- * <p>
  * Implementations may represent local volatility obtained from Dupire,
  * Gatheral's implied-volatility formula, piecewise-constant Black-Scholes
  * volatility, deterministic local-volatility tables, or any other model.
@@ -23,70 +16,39 @@ import net.finmath.stochastic.RandomVariable;
  *
  * @author Alessandro Gnoatto
  */
+@FunctionalInterface
 public interface LocalVolatility {
 
 	/**
-	 * Returns the local volatility {@code sigma(t, S)}.
-	 *
+	 * Returns local volatility at the given time and asset level.
 	 * @param time The evaluation time.
-	 * @param assetValue The asset value.
+	 * @param assetValue The asset level, which may have scenarios or AAD dependencies.
 	 * @return The local volatility.
 	 */
-	double getValue(double time, double assetValue);
+	RandomVariable getValue(double time, RandomVariable assetValue);
 
-	/**
-	 * Returns the local volatility {@code sigma(t, S)}.
-	 *
-	 * @param time The evaluation time.
-	 * @param assetValue The asset value.
-	 * @return The local volatility.
-	 */
-	default double getLocalVolatility(final double time, final double assetValue) {
-		return getValue(time, assetValue);
+	/** Evaluate at a fixed asset level. */
+	default RandomVariable getValue(final double time, final double assetValue) {
+		return getValue(time, ScalarAdapter.toRandomVariable(assetValue));
 	}
 
-	/**
-	 * Returns the local volatility path-wise for a random variable representing
-	 * the asset value.
-	 *
-	 * @param time The evaluation time.
-	 * @param assetValue The asset value random variable.
-	 * @return The local volatility random variable.
-	 */
-	default RandomVariable getValue(final double time, final RandomVariable assetValue) {
-		return getValueAsRandomVariable(time, assetValue);
+	/** Return a passive deterministic local volatility. */
+	default double getValueAsDouble(final double time, final double assetValue) {
+		return ScalarAdapter.toDouble(getValue(time, assetValue));
 	}
 
-	/**
-	 * Returns the local volatility path-wise for a random variable representing
-	 * the asset value.
-	 *
-	 * @param time The evaluation time.
-	 * @param assetValue The asset value random variable.
-	 * @return The local volatility random variable.
-	 */
+	/** Alias for {@link #getValue(double, RandomVariable)}. */
 	default RandomVariable getLocalVolatility(final double time, final RandomVariable assetValue) {
 		return getValue(time, assetValue);
 	}
 
-	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
-	default RandomVariable getValueAsRandomVariable(double time, double assetValue) {
-		return ScalarAdapter.toRandomVariable(getValue(time, assetValue));
+	/** Alias for {@link #getValue(double, double)}. */
+	default RandomVariable getLocalVolatility(final double time, final double assetValue) {
+		return getValue(time, assetValue);
 	}
 
-	/** Evaluate selected asset values without erasing derivative dependencies. */
-	default RandomVariable getValueAsRandomVariable(final double time, final RandomVariable assetValue) {
-		if(assetValue instanceof net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiable) {
-			throw new UnsupportedOperationException("Implement an RV rule for active asset values.");
-		}
-		return assetValue.apply(value -> getValue(time, value));
-	}
-	/** RV local volatility alias. */
-	default RandomVariable getLocalVolatilityAsRandomVariable(final double time, final double assetValue) {
-		return getValueAsRandomVariable(time, assetValue);
-	}
-	/** RV local volatility alias. */
-	default RandomVariable getLocalVolatilityAsRandomVariable(final double time, final RandomVariable assetValue) {
-		return getValueAsRandomVariable(time, assetValue);
+	/** Alias for {@link #getValueAsDouble(double, double)}. */
+	default double getLocalVolatilityAsDouble(final double time, final double assetValue) {
+		return getValueAsDouble(time, assetValue);
 	}
 }

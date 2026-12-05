@@ -25,7 +25,7 @@ public class ParametricZeroVolatilityAADTest {
 		for(final double decay : new double[] {0,.3}) {
 			final RandomVariable[] parameters = {factory.createRandomVariable(0),factory.createRandomVariable(0),factory.createRandomVariable(decay),factory.createRandomVariable(0)};
 			for(final AbstractVolatilitySurface surface : surfaces(parameters)) {
-				final RandomVariableDifferentiable value = (RandomVariableDifferentiable)surface.getValueAsRandomVariable(2,.03,QuotingConvention.VOLATILITYLOGNORMAL);
+				final RandomVariableDifferentiable value = (RandomVariableDifferentiable)surface.getValue(2,.03,QuotingConvention.VOLATILITYLOGNORMAL);
 				assertEquals(0,value.doubleValue(),0);
 				final Map<Long,RandomVariable> gradient = value.getGradient();
 				for(final RandomVariable parameter : parameters) {
@@ -43,7 +43,7 @@ public class ParametricZeroVolatilityAADTest {
 		final RandomVariable[] parameters = {factory.createRandomVariable(0,new double[] {0,.2}),factory.createRandomVariable(0,new double[] {0,0}),factory.createRandomVariable(0,new double[] {.3,0}),factory.createRandomVariable(0,new double[] {0,0})};
 		final AbstractVolatilitySurface[] surfaces = surfaces(parameters);
 		for(int implementation=0; implementation<surfaces.length; implementation++) {
-			final RandomVariableDifferentiable value = (RandomVariableDifferentiable)surfaces[implementation].getValueAsRandomVariable(2,.03,QuotingConvention.VOLATILITYLOGNORMAL);
+			final RandomVariableDifferentiable value = (RandomVariableDifferentiable)surfaces[implementation].getValue(2,.03,QuotingConvention.VOLATILITYLOGNORMAL);
 			assertEquals(0,value.get(0),0);
 			assertEquals(.2,value.get(1),2E-15);
 			// Continuous mean remaining time is T/2=1. Discrete evaluation uses

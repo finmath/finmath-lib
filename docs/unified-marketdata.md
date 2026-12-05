@@ -1,41 +1,56 @@
 # Unified marketdata API
 
-This branch puts the RV financial implementation in `net.finmath.marketdata`.
-The existing double API remains as thin adapters. There is one set of curve,
-surface and product formulas, supporting passive values, scenarios and selected
-first-order AAD inputs. The earlier dual-evaluator prototype was discarded.
+`net.finmath.marketdata` uses `RandomVariable` (RV) for curve, surface and
+product valuations. The same methods support deterministic prices, scenarios
+and first-order AAD with selected market inputs.
 
-## API shape
+## Migrating a 6.x caller
 
 ```java
-// Existing deterministic callers keep their signatures.
-double pv = swap.getValue(0.0, model);
+// Migrate a 6.x scalar caller by adding AsDouble.
+double price = swap.getValueAsDouble(0.0, model);
 
-// Same product and model; the RV method retains scenarios and AAD dependencies.
-RandomVariable pvRV = swap.getValueAsRandomVariable(0.0, model);
+// Carry scenarios and selected input dependencies through pricing logic.
+RandomVariable value = swap.getValue(0.0, model);
 ```
 
-Numeric getters with identical argument lists add `AsRandomVariable`: value,
-forward, discount factor and parameter getters. Constructors, builders and
-parameter replacement overload `double[]` with `RandomVariable[]` where Java
-allows it. The model's RV parameter-map clone is named
-`getCloneForParameterAsRandomVariable` because generic maps erase to the same type.
+The return-type change requires recompiling consumers and custom implementations.
+When migrating a caller of the former `marketdata2` package, use
+`net.finmath.marketdata` imports, `DiscountCurve` and `ForwardCurve`. The
+intermediate branch used `getValueAsRandomVariable(...)` for RV valuation.
+That method is now `getValue(...)`.
 
-The double adapters accept passive deterministic results. Active AAD nodes and
-scenario values require RV methods; the adapter rejects accidental scalar
-extraction. A caller may explicitly report an RV result's `doubleValue()` at its
-own reporting boundary. Scalar constructor arguments become passive `Scalar`
-constants and create no AAD leaves.
+| Quantity | RV access | Passive deterministic access |
+|---|---|---|
+| Product PV | `swap.getValue(t, model)` | `swap.getValueAsDouble(t, model)` |
+| Discount factor | `discount.getDiscountFactor(model, t)` | `discount.getDiscountFactorAsDouble(model, t)` |
+| Projected forward | `forward.getForward(model, t)` | `forward.getForwardAsDouble(model, t)` |
+| Curve parameters | `curve.getParameter()` | `curve.getParameterAsDouble()` |
 
-Legacy custom curves/products can keep their double implementations. Their RV
-fallback supports passive scalar calculations only. Custom implementations must
-override the RV entry point to support selected dependencies or scenarios.
-`AbstractAnalyticProduct` subclasses implement either valuation entry point.
-Parameter transformations implement either the original double pair or the RV
-pair; selected AAD transformations require the latter.
+`getParameter()` returns `RandomVariable[]`. The scalar adapter returns `double[]`.
+The scalar valuation adapters reject active or scenario-valued results. For an
+active deterministic result, the caller can explicitly use `value.doubleValue()`
+at the reporting boundary. Double constructor arguments create passive constants.
 
-Swap descriptors retain the old `InterestRateSwapProductDescriptor` contract.
-`getDescriptorAsRandomVariable` retains selected RV coupon/notional inputs.
+Custom products implement `RandomVariable getValue(double, AnalyticModel)`.
+For example, this `AnalyticProduct` values a discounted unit payment at time 1
+for evaluation times before payment.
+
+```java
+AnalyticProduct payment = (evaluationTime, model) -> {
+    DiscountCurve discount = model.getDiscountCurve("ois");
+    return discount.getDiscountFactor(model, 1.0)
+            .div(discount.getDiscountFactor(model, evaluationTime));
+};
+```
+
+Implement curve and surface valuations using their corresponding RV entry points.
+Parameter transformations overload on `double[]` and `RandomVariable[]`.
+Implement the RV transformation pair when the transformation should carry AAD
+or scenario inputs. The model's RV parameter-map clone is named
+`getCloneForParameterAsRandomVariable` to distinguish the erased map types.
+Swap descriptors retain the `InterestRateSwapProductDescriptor` contract.
+`getDescriptorAsRandomVariable` retains selected coupon and notional inputs.
 
 ## Calibration and risk
 
@@ -83,9 +98,8 @@ nonzero-residual weighted/regularized objectives, quote-dependent weights/priors
 and singular/invalid systems. The current `Solver` exposes no constrained
 optimizer. For externally supplied KKT systems, the sensitivity operator requires
 the caller to provide the derivatives and establish a stable active set. Existing
-primitive API tests remain; migrated AAD tests exercise the canonical API.
-Double/RV comparisons now test adapters, while analytic formulas and finite differences provide the
-independent derivative references.
+scalar valuation tests use the `AsDouble` methods. Analytic formulas and finite
+differences provide independent references for the AAD tests.
 
 Java 11 and Java 8 source trees are manually maintained mirrors in this checkout.
 No generated duplicate source was edited. The release script is not executed.
@@ -93,27 +107,18 @@ See [benchmark definitions and results](unified-marketdata-benchmarks.md).
 
 ## Migration status
 
-The duplicate `marketdata2` source and tests have been removed. The two previous
-main-source packages contained 183 Java files and 30,780 lines per maintained
-source tree; the canonical package has 102 files and 17,946 lines. All 97
+The duplicate `marketdata2` source and tests have been removed. All 97
 former `marketdata2` source files have canonical destinations in the [migration inventory](unified-marketdata-inventory.md).
-Old RV callers change imports, `*CurveInterface` names and the numeric getters
-described above. No second compatibility model/product hierarchy is retained.
 The JMH profile is now `marketdata-jmh`.
 
-Focused validation passes: 235 tests on native Java 11 and 209 tests on native
-Java 8. After the final scenario-normalization compatibility refinement, the
-20 affected curve/interpolation tests pass again on each JDK. The broad Java 11
-run completed 969 tests with two parser errors; both were corrected and covered
-by the focused run and a separate 27-test recheck. Checkstyle passes both source
-profiles; Javadoc generation passes on JDK 25. The preceding prototype's
-tests and timings are separate evidence, not validation of this consolidation.
+The [benchmark validation record](benchmarks/marketdata-three-api-2026-11-14/validation.json)
+records the tests at the November benchmark checkpoint, before the public method rename.
 
 The original scalar serialized curve fixtures and swaption lattices remain
 readable through small field migration adapters. This does not promise arbitrary
-historic serialized application-graph compatibility. Legacy custom subclasses
-that override a built-in double method must override the corresponding RV method
-to customize RV valuation too.
+historic serialized application-graph compatibility. Subclasses that specialize
+a built-in valuation override its RV entry point so the scalar adapter and AAD
+callers share that implementation.
 
 One legacy surface test used a normal-volatility target as a lognormal surface
 input in its comparison. The corrected test verifies quote conversion and the
@@ -121,10 +126,8 @@ normal fit's actual stationarity at three finite-difference steps. It uses an
 explicit optimizer tolerance instead of depending on a rounded historic parameter
 vector from a different inverse/stopping implementation.
 
-The legacy `LocalVolatility` callback also supports passive pathwise asset
-values; an active asset requires the RV override. Passive option/cap prices exactly
-at intrinsic report zero implied volatility. Active nonidentifiable inversions
-still fail explicitly.
+Passive option/cap prices exactly at intrinsic report zero implied volatility.
+Active nonidentifiable inversions still fail explicitly.
 
 Legacy serialized `SwapLeg` object graphs require reconstruction from contract
 data or descriptors using the preceding runtime; their old double-array fields

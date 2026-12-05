@@ -47,7 +47,7 @@ public class CapShiftedVol extends Cap {
 		this(schedule, forwardCurveName, new Scalar(strike), isStrikeMoneyness, discountCurveName, volatilitySurfaceName, shift);
 	}
 	@Override
-	public RandomVariable getValueAsPriceAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValueAsPrice(final double evaluationTime, final AnalyticModel model) {
 		final VolatilitySurface surface = model.getVolatilitySurface(surfaceName);
 		if(surface == null) { throw new IllegalArgumentException("Missing caplet surface " + surfaceName); }
 		final boolean black = surface.getQuotingConvention() == QuotingConvention.VOLATILITYLOGNORMAL;
@@ -55,13 +55,13 @@ public class CapShiftedVol extends Cap {
 		final RandomVariable strike = effectiveStrike(model);
 		RandomVariable value = new Scalar(0);
 		for(final Observation observation : observations(evaluationTime, model)) {
-			final RandomVariable volatility = surface.getValueAsRandomVariable(model, observation.maturity, strike, convention);
+			final RandomVariable volatility = surface.getValue(model, observation.maturity, strike, convention);
 			value = value.add(OptionQuoteConversion.price(observation.forward.add(shift), volatility, observation.maturity, strike.add(shift), observation.unit, black));
 		}
 		return value;
 	}
 	@Override
-	public RandomVariable getImpliedVolatilityAsRandomVariable(final double evaluationTime, final AnalyticModel model, final QuotingConvention convention) {
+	public RandomVariable getImpliedVolatility(final double evaluationTime, final AnalyticModel model, final QuotingConvention convention) {
 		if(convention == QuotingConvention.PRICE) { throw new IllegalArgumentException("Volatility convention required."); }
 		final boolean black = convention == QuotingConvention.VOLATILITYLOGNORMAL;
 		final RandomVariable strike = effectiveStrike(model).add(shift);
@@ -69,24 +69,24 @@ public class CapShiftedVol extends Cap {
 		for(final Observation observation : observations(evaluationTime, model)) {
 			coupons.add(new CapletCalibrationKernel.Coupon(observation.forward.add(shift), strike, observation.unit, observation.maturity, new Scalar(0), new RandomVariable[] { new Scalar(1) }, black));
 		}
-		return CapletCalibrationKernel.solve(Collections.singletonList(coupons), new RandomVariable[] { getValueAsPriceAsRandomVariable(evaluationTime, model) }, new RandomVariable[] { new Scalar(black ? 0.2 : 0.01) })[0];
+		return CapletCalibrationKernel.solve(Collections.singletonList(coupons), new RandomVariable[] { getValueAsPrice(evaluationTime, model) }, new RandomVariable[] { new Scalar(black ? 0.2 : 0.01) })[0];
 	}
 	/** @return Selected shift input. */
-	public RandomVariable getShiftAsRandomVariable() { return shift; }
-	RandomVariable effectiveStrike(final AnalyticModel model) { return moneyness ? getStrikeAsRandomVariable().add(getATMForwardAsRandomVariable(model, true)) : getStrikeAsRandomVariable(); }
+	public RandomVariable getShift() { return shift; }
+	RandomVariable effectiveStrike(final AnalyticModel model) { return moneyness ? getStrike().add(getATMForward(model, true)) : getStrike(); }
 	List<Observation> observations(final double evaluationTime, final AnalyticModel model) {
 		final DiscountCurve discount = model.getDiscountCurve(getDiscountCurveName());
 		if(discount == null) { throw new IllegalArgumentException("Missing discount curve " + getDiscountCurveName()); }
 		final ForwardCurve forward = model.getForwardCurve(getForwardCurveName());
 		final DiscountCurve projectionDiscount = forward == null ? model.getDiscountCurve(getForwardCurveName()) : null;
 		if(forward == null && projectionDiscount == null) { throw new IllegalArgumentException("Missing projection curve " + getForwardCurveName()); }
-		final RandomVariable normalization = discount.getDiscountFactorAsRandomVariable(model, evaluationTime);
+		final RandomVariable normalization = discount.getDiscountFactor(model, evaluationTime);
 		final List<Observation> result = new ArrayList<>();
 		for(int i=0; i<schedule.getNumberOfPeriods(); i++) {
 			final double fixing = schedule.getFixing(i), payment = schedule.getPayment(i), accrual = schedule.getPeriodLength(i);
 			if(accrual == 0 || payment <= evaluationTime || fixing < 0.5*(payment-fixing)) { continue; }
-			final RandomVariable rate = forward != null ? forward.getForwardAsRandomVariable(model, fixing, payment-fixing) : projectionDiscount.getDiscountFactorAsRandomVariable(model, fixing).div(projectionDiscount.getDiscountFactorAsRandomVariable(model, payment)).sub(1).div(payment-fixing);
-			result.add(new Observation(rate, discount.getDiscountFactorAsRandomVariable(model, payment).mult(accrual).div(normalization), fixing));
+			final RandomVariable rate = forward != null ? forward.getForward(model, fixing, payment-fixing) : projectionDiscount.getDiscountFactor(model, fixing).div(projectionDiscount.getDiscountFactor(model, payment)).sub(1).div(payment-fixing);
+			result.add(new Observation(rate, discount.getDiscountFactor(model, payment).mult(accrual).div(normalization), fixing));
 		}
 		return result;
 	}
@@ -94,13 +94,13 @@ public class CapShiftedVol extends Cap {
 		private final RandomVariable forward, unit;
 		private final double maturity;
 		Observation(final RandomVariable forward, final RandomVariable unit, final double maturity) { this.forward = forward; this.unit = unit; this.maturity = maturity; }
-		RandomVariable getForwardAsRandomVariable() { return forward; }
+		RandomVariable getForward() { return forward; }
 		RandomVariable getUnit() { return unit; }
 		double getMaturity() { return maturity; }
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValueAsPrice(final double evaluationTime, final AnalyticModel model) {
-		return ScalarAdapter.toDouble(getValueAsPriceAsRandomVariable(evaluationTime, model));
+	public double getValueAsPriceAsDouble(final double evaluationTime, final AnalyticModel model) {
+		return ScalarAdapter.toDouble(getValueAsPrice(evaluationTime, model));
 	}
 }

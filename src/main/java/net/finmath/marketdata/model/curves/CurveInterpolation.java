@@ -161,7 +161,7 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		/** @return Passive interpolation time. */
 		public double getTime() { return time; }
 		/** @return Selected ordinate in the curve's interpolation entity. */
-		public RandomVariable getValueAsRandomVariable() { return value; }
+		public RandomVariable getValue() { return value; }
 		/** @return Whether this point belongs to the calibration parameter vector. */
 		public boolean isParameter() { return isParameter; }
 		@Override
@@ -190,7 +190,7 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 		}
 
 		/** Legacy passive scalar adapter to the RV implementation. */
-		public double getValue() { return ScalarAdapter.toDouble(getValueAsRandomVariable()); }
+		public double getValueAsDouble() { return ScalarAdapter.toDouble(getValue()); }
 	}
 
 	/**
@@ -366,13 +366,13 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double time)
+	public RandomVariable getValue(final double time)
 	{
-		return getValueAsRandomVariable(null, time);
+		return getValue(null, time);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time)
+	public RandomVariable getValue(final AnalyticModel model, final double time)
 	{
 		Map<Double, RandomVariable> curveCache = curveCacheReference != null ? curveCacheReference.get() : null;
 		if(curveCache == null) {
@@ -422,7 +422,7 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 	 *
 	 * @param time The x<sub>i</sub> in <sub>i</sub> = f(x<sub>i</sub>).
 	 * @param value The y<sub>i</sub> in <sub>i</sub> = f(x<sub>i</sub>).
-	 * @param isParameter If true, then this point is served via {@link #getParameterAsRandomVariable()} and changed via {@link #getCloneForParameter(RandomVariable[])}, i.e., it can be calibrated.
+	 * @param isParameter If true, then this point is served via {@link #getParameter()} and changed via {@link #getCloneForParameter(RandomVariable[])}, i.e., it can be calibrated.
 	 */
 	protected void addPoint(final double time, final RandomVariable value, final boolean isParameter) {
 		synchronized (rationalFunctionInterpolationLazyInitLock) {
@@ -531,7 +531,7 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 	}
 
 	@Override
-	public  RandomVariable[] getParameterAsRandomVariable() {
+	public  RandomVariable[] getParameter() {
 		final RandomVariable[] parameters = new RandomVariable[pointsBeingParameters.size()];
 		for(int i=0; i<pointsBeingParameters.size(); i++) {
 			parameters[i] = valueFromInterpolationEntity(pointsBeingParameters.get(i).value, pointsBeingParameters.get(i).time);
@@ -648,16 +648,16 @@ public class CurveInterpolation extends AbstractCurve implements Serializable, C
 	public CurveInterpolation(final String name, final LocalDate referenceDate, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity, final double[] times, final double[] values) { this(name, referenceDate, interpolationMethod, extrapolationMethod, interpolationEntity, times, ScalarAdapter.toRandomVariableArray(values)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(time)); }
+	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	protected void addPoint(final double time, final double value, final boolean isParameter) { addPoint(time, ScalarAdapter.toRandomVariable(value), isParameter); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }

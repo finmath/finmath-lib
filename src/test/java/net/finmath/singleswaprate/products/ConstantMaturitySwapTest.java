@@ -161,12 +161,12 @@ public class ConstantMaturitySwapTest {
 		valueCMS = cms.getValue(fixSchedule.getFixing(0), model);
 
 		//analytic
-		baseSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveSingleName), model);
-		final double swapAnnuity 	= SwapAnnuity.getSwapAnnuity(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
+		baseSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveSingleName), model);
+		final double swapAnnuity 	= SwapAnnuity.getSwapAnnuityAsDouble(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
 		final double swapFixing	= fixSchedule.getFixing(0);
 		final double swapMaturity = fixSchedule.getPayment(fixSchedule.getNumberOfPeriods()-1);
 		final double volatility	= model.getVolatilityCube(volatilityCubeName).getValue(model, swapMaturity, swapFixing, baseSwapRate, QuotingConvention.VOLATILITYNORMAL);
-		final double payoffUnit	= model.getDiscountCurve(discountCurveName).getDiscountFactor(swapFixing);
+		final double payoffUnit	= model.getDiscountCurve(discountCurveName).getDiscountFactorAsDouble(swapFixing);
 
 		analyticValue = ConstantMaturitySwap.analyticApproximation(baseSwapRate, volatility, swapAnnuity, swapFixing, swapMaturity, payoffUnit);
 
@@ -189,12 +189,12 @@ public class ConstantMaturitySwapTest {
 		valueCMS = cms.getValue(fixSchedule.getFixing(0), model);
 
 		//analytic
-		baseSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveSingleName), model);
-		final double swapAnnuity 	= SwapAnnuity.getSwapAnnuity(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
+		baseSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveSingleName), model);
+		final double swapAnnuity 	= SwapAnnuity.getSwapAnnuityAsDouble(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
 		final double swapFixing	= fixSchedule.getFixing(0);
 		final double swapMaturity = fixSchedule.getPayment(fixSchedule.getNumberOfPeriods()-1);
 		final double volatility	= model.getVolatilityCube(volatilityCubeName).getValue(model, swapMaturity, swapFixing, baseSwapRate, QuotingConvention.VOLATILITYNORMAL);
-		final double payoffUnit	= model.getDiscountCurve(discountCurveName).getDiscountFactor(swapFixing);
+		final double payoffUnit	= model.getDiscountCurve(discountCurveName).getDiscountFactorAsDouble(swapFixing);
 
 		analyticValue = ConstantMaturitySwap.analyticApproximation(baseSwapRate, volatility, swapAnnuity, swapFixing, swapMaturity, payoffUnit);
 
@@ -217,12 +217,12 @@ public class ConstantMaturitySwapTest {
 		valueCMS = cms.getValue(fixSchedule.getFixing(0), model);
 
 		//analytic
-		baseSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveMarketName), model);
-		final double swapAnnuity 	= SwapAnnuity.getSwapAnnuity(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
+		baseSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveMarketName), model);
+		final double swapAnnuity 	= SwapAnnuity.getSwapAnnuityAsDouble(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
 		final double swapFixing	= fixSchedule.getFixing(0);
 		final double swapMaturity = fixSchedule.getPayment(fixSchedule.getNumberOfPeriods()-1);
 		final double volatility	= model.getVolatilityCube(volatilityCubeName).getValue(model, swapMaturity, swapFixing, baseSwapRate, QuotingConvention.VOLATILITYNORMAL);
-		final double payoffUnit	= model.getDiscountCurve(discountCurveName).getDiscountFactor(swapFixing);
+		final double payoffUnit	= model.getDiscountCurve(discountCurveName).getDiscountFactorAsDouble(swapFixing);
 
 		analyticValue = ConstantMaturitySwap.analyticApproximation(baseSwapRate, volatility, swapAnnuity, swapFixing, swapMaturity, payoffUnit);
 

@@ -139,8 +139,8 @@ public class LIBORIndexMultiCurveTest {
 			final double value = period.getValue(liborMarketModel);
 
 			final AnalyticModel analyticModel = liborMarketModel.getModel().getAnalyticModel();
-			final double forward = analyticModel.getForwardCurve(forwardCurveName).getForward(analyticModel, fixingTime, paymentTime-fixingTime);
-			final double discountFactor = liborMarketModel.getModel().getDiscountCurve().getDiscountFactor(paymentTime);
+			final double forward = analyticModel.getForwardCurve(forwardCurveName).getForwardAsDouble(analyticModel, fixingTime, paymentTime-fixingTime);
+			final double discountFactor = liborMarketModel.getModel().getDiscountCurve().getDiscountFactorAsDouble(paymentTime);
 
 			final double valueAnalytic = forward * periodLength * discountFactor;
 

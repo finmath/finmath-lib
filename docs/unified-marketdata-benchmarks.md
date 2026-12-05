@@ -1,9 +1,9 @@
 # Unified marketdata benchmark
 
-The requested comparison uses **old double API**, **new double API** and **new
-ordinary RandomVariable API** on identical OIS/3M inputs. The new double API is
-a scalar adapter over the RV financial implementation. Ordinary RV valuation
-creates no AAD leaves; AAD costs are measured separately.
+The November 2026 measurements compare the **old double API**, **new double API**
+and **new ordinary RandomVariable API** on identical OIS/3M inputs. They predate
+the RV-first method names. In the current benchmark, the new double API calls
+`getValueAsDouble(...)` and the RV API calls `getValue(...)` on the same products.
 
 ## Meaning of the risk names
 
@@ -38,8 +38,8 @@ conventions. The runnable example and all quote derivatives use decimal-rate
 units; multiply by `1e-4` for value per bp. Discount-curve parameters are discount
 factors; projection parameters are decimal forward rates.
 
-The same compiled `MarketdataApiJmhBenchmark` runs with separate original/new
-main-class classpaths. The original 86 primitive financial source files were
+For the recorded measurements, the same compiled `MarketdataApiJmhBenchmark`
+ran with separate original/new main-class classpaths. The original 86 primitive financial source files were
 verified byte-for-byte against commit `3169406f9a4e9c6c440468d74834e6979887c76e`.
 Only the unchanged original double financial classes are timed in that case.
 The original primitive finite-difference cases use their baseline risk harness.
@@ -185,9 +185,10 @@ export PATH="$JAVA_HOME/bin:$PATH"
 bash scripts/benchmark-marketdata-apis.sh
 ```
 
-The script archives the original commit to a temporary directory, compiles both
-versions and runs all comparisons, concurrency and heap observations. It does not
-change branches or publish artifacts. On macOS, prefix the script with
+The script compiles the baseline and a copy of the pre-rename benchmark from
+`4cf4af2c4` in a temporary directory. The old-double timing runs that benchmark's
+test classes with the baseline's primitive implementation. The current benchmark
+compiles against the RV-first signatures. On macOS, prefix the script with
 `caffeinate -i -s` to keep the machine awake for that command. To repeat the
 additional RSS observation, wrap the script's final Java memory-probe command
 with `/usr/bin/time -l`.

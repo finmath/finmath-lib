@@ -25,7 +25,9 @@ public interface DiscountCurve extends Curve {
 	 * @param maturity The maturity for which the discount factor is requested.
 	 * @return The discount factor (i.e., price of the zero coupon bond with given maturity and notional 1.
 	 */
-	double getDiscountFactor(double maturity);
+	default RandomVariable getDiscountFactor(double maturity) {
+		return getDiscountFactor(null, maturity);
+	}
 
 	/**
 	 * Returns the discount factor for the corresponding maturity. This getter is not optimized for performance.
@@ -35,11 +37,15 @@ public interface DiscountCurve extends Curve {
 	 *
 	 * @return The discount factor (i.e., price of the zero coupon bond with given maturity and notional 1.
 	 */
-	double getDiscountFactor(AnalyticModel model, double maturity);
+	RandomVariable getDiscountFactor(AnalyticModel model, double maturity);
 
+	/** Convenience method for passive deterministic values. */
+	default double getDiscountFactorAsDouble(double maturity) {
+		return ScalarAdapter.toDouble(getDiscountFactor(maturity));
+	}
 
-	/** Passive fallback for legacy discount curves. RV curves override this calculation. */
-	default RandomVariable getDiscountFactorAsRandomVariable(final double maturity) { return ScalarAdapter.toRandomVariable(getDiscountFactor(maturity)); }
-	/** Passive fallback for legacy discount curves. RV curves override this calculation. */
-	default RandomVariable getDiscountFactorAsRandomVariable(final AnalyticModel model, final double maturity) { if(model != null) { model.requireScalarInputs(); } return ScalarAdapter.toRandomVariable(getDiscountFactor(model,maturity)); }
+	/** Convenience method for passive deterministic values. */
+	default double getDiscountFactorAsDouble(AnalyticModel model, double maturity) {
+		return ScalarAdapter.toDouble(getDiscountFactor(model, maturity));
+	}
 }

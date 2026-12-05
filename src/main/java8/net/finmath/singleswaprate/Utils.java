@@ -129,8 +129,8 @@ public class Utils {
 						smileMoneynesss.add(moneyness);
 						smileMaturities.add(maturity);
 						smileTerminations.add(termination);
-						smileVolatilities.add(physicalLattice.getValue(maturity, termination, 0) +
-								cashLattice.getValue(maturity, termination, moneyness) - cashLattice.getValue(maturity, termination, 0));
+						smileVolatilities.add(physicalLattice.getValueAsDouble(maturity, termination, 0) +
+								cashLattice.getValueAsDouble(maturity, termination, moneyness) - cashLattice.getValueAsDouble(maturity, termination, 0));
 					}
 				}
 			}
@@ -182,10 +182,10 @@ public class Utils {
 				for(final int tenor : cashLattice.getTenors(moneyness, maturity)) {
 					final Schedule fixSchedule	= fixMetaSchedule.generateSchedule(referenceDate, maturity, tenor);
 					final Schedule floatSchedule	= floatMetaSchedule.generateSchedule(referenceDate, maturity, tenor);
-					final double parSwapRate		= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(cashLattice.getForwardCurveName()), model);
+					final double parSwapRate		= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(cashLattice.getForwardCurveName()), model);
 					final double strike			= parSwapRate + 0.0001 * (isPayer ? moneyness : - moneyness);
 					final double cashAnnuity		= cashFunction(parSwapRate, fixSchedule);
-					final double optionValue		= cashLattice.getValue(maturity, tenor, moneyness);
+					final double optionValue		= cashLattice.getValueAsDouble(maturity, tenor, moneyness);
 
 					maturities.add(maturity);
 					tenors.add(tenor);

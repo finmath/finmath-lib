@@ -98,17 +98,17 @@ public class CapletVolatilitiesParametric extends AbstractVolatilitySurfaceParam
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double maturity, final double strike, final QuotingConvention convention) {
-		return getValueAsRandomVariable(null,maturity,strike,convention);
+	public RandomVariable getValue(final double maturity, final double strike, final QuotingConvention convention) {
+		return getValue(null,maturity,strike,convention);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
-		return getValueAsRandomVariable(model,maturity,new Scalar(strike),convention);
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
+		return getValue(model,maturity,new Scalar(strike),convention);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
 		if(maturity <= 0) { return new Scalar(0); }
 		final double t=maturity*timeScaling;
 		final RandomVariable variance=a.squared().mult(moment(c.mult(2),t,0))
@@ -116,11 +116,11 @@ public class CapletVolatilitiesParametric extends AbstractVolatilitySurfaceParam
 				.add(b.squared().mult(moment(c.mult(2),t,2)))
 				.add(a.mult(d).mult(2).mult(moment(c,t,0)))
 				.add(b.mult(d).mult(2).mult(moment(c,t,1))).add(d.squared().mult(t));
-		return convertFromToAsRandomVariable(model,maturity,strike,sqrtIntegratedVariance(variance.div(maturity)),getQuotingConvention(),convention);
+		return convertFromTo(model,maturity,strike,sqrtIntegratedVariance(variance.div(maturity)),getQuotingConvention(),convention);
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() { return new RandomVariable[] {a,b,c,d}; }
+	public RandomVariable[] getParameter() { return new RandomVariable[] {a,b,c,d}; }
 	@Override
 	public void setParameter(final RandomVariable[] parameter) { throw new UnsupportedOperationException("Immutable surface: use getCloneForParameter."); }
 	@Override
@@ -189,18 +189,18 @@ public class CapletVolatilitiesParametric extends AbstractVolatilitySurfaceParam
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, strike, quotingConvention));
+	public double getValueAsDouble(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(model, maturity, strike, quotingConvention));
+	public double getValueAsDouble(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[] getParameter() {
-		return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable());
+	public double[] getParameterAsDouble() {
+		return ScalarAdapter.toDoubleArray(getParameter());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */

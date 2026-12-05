@@ -56,23 +56,23 @@ public class CapletVolatilitiesParametricFourParameterPicewiseConstant extends A
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValueAsRandomVariable(double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
+	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValue(double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
 	 */
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return getValueAsRandomVariable(null, maturity, strike, quotingConvention);
+	public RandomVariable getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return getValue(null, maturity, strike, quotingConvention);
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValueAsRandomVariable(net.finmath.marketdata.model.AnalyticModelInterface, double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
+	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValue(net.finmath.marketdata.model.AnalyticModelInterface, double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
 	 */
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return getValueAsRandomVariable(model, maturity, new Scalar(strike), quotingConvention);
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return getValue(model, maturity, new Scalar(strike), quotingConvention);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention quotingConvention) {
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention quotingConvention) {
 		if(maturity <= 0) {
 			return new Scalar(0);
 		}
@@ -95,11 +95,11 @@ public class CapletVolatilitiesParametricFourParameterPicewiseConstant extends A
 		}
 
 		final RandomVariable value = CapletVolatilitiesParametric.sqrtIntegratedVariance(integratedVariance.div(maturity));
-		return convertFromToAsRandomVariable(model, maturity, strike, value, this.getQuotingConvention(), quotingConvention);
+		return convertFromTo(model, maturity, strike, value, this.getQuotingConvention(), quotingConvention);
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
+	public RandomVariable[] getParameter() {
 		final RandomVariable[] parameter = new RandomVariable[4];
 		parameter[0] = a;
 		parameter[1] = b;
@@ -126,18 +126,18 @@ public class CapletVolatilitiesParametricFourParameterPicewiseConstant extends A
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, strike, quotingConvention));
+	public double getValueAsDouble(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(model, maturity, strike, quotingConvention));
+	public double getValueAsDouble(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[] getParameter() {
-		return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable());
+	public double[] getParameterAsDouble() {
+		return ScalarAdapter.toDoubleArray(getParameter());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */

@@ -174,17 +174,17 @@ public class CapVolMarketData {
 		}
 	}
 
-	public RandomVariable getCapVolDataAsRandomVariable(final int expiry, final double strike) {
+	public RandomVariable getCapVolData(final int expiry, final double strike) {
 		final int row = getRowIndex(expiry), column = getColumnIndex(strike);
 		if(row<0 || column<0) { throw new IllegalArgumentException("Expiry/strike quote is not present in this market data."); }
 		return capVolatilities[row][column];
 	}
 
-	public RandomVariable getCapVolDataAsRandomVariable(final int i, final int j) {
+	public RandomVariable getCapVolData(final int i, final int j) {
 		return capVolatilities[i][j];
 	}
 
-	public RandomVariable getShiftAsRandomVariable() {
+	public RandomVariable getShift() {
 		return shift;
 	}
 
@@ -212,11 +212,11 @@ public class CapVolMarketData {
 		return expiryVectorInYears[i];
 	}
 
-	public RandomVariable[][] getVolMatrixAsRandomVariable() {
+	public RandomVariable[][] getVolMatrix() {
 		return copy(capVolatilities);
 	}
 
-	public RandomVariable[] getStrikeVectorAsRandomVariable() {
+	public RandomVariable[] getStrikeVector() {
 		return strikeVector.clone();
 	}
 
@@ -237,7 +237,7 @@ public class CapVolMarketData {
 		return -1;
 	}
 
-	public RandomVariable getStrikeAsRandomVariable(final int j) {
+	public RandomVariable getStrike(final int j) {
 		return strikeVector[j];
 	}
 
@@ -312,33 +312,33 @@ public class CapVolMarketData {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getCapVolData(final int expiry, final double strike) {
-		return ScalarAdapter.toDouble(getCapVolDataAsRandomVariable(expiry, strike));
+	public double getCapVolDataAsDouble(final int expiry, final double strike) {
+		return ScalarAdapter.toDouble(getCapVolData(expiry, strike));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getCapVolData(final int i, final int j) {
-		return ScalarAdapter.toDouble(getCapVolDataAsRandomVariable(i, j));
+	public double getCapVolDataAsDouble(final int i, final int j) {
+		return ScalarAdapter.toDouble(getCapVolData(i, j));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getShift() {
-		return ScalarAdapter.toDouble(getShiftAsRandomVariable());
+	public double getShiftAsDouble() {
+		return ScalarAdapter.toDouble(getShift());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[][] getVolMatrix() {
-		return ScalarAdapter.toDoubleArray(getVolMatrixAsRandomVariable());
+	public double[][] getVolMatrixAsDouble() {
+		return ScalarAdapter.toDoubleArray(getVolMatrix());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[] getStrikeVector() {
-		return ScalarAdapter.toDoubleArray(getStrikeVectorAsRandomVariable());
+	public double[] getStrikeVectorAsDouble() {
+		return ScalarAdapter.toDoubleArray(getStrikeVector());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getStrike(final int j) {
-		return ScalarAdapter.toDouble(getStrikeAsRandomVariable(j));
+	public double getStrikeAsDouble(final int j) {
+		return ScalarAdapter.toDouble(getStrike(j));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */

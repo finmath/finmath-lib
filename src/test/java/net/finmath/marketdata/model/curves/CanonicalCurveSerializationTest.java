@@ -46,8 +46,8 @@ public class CanonicalCurveSerializationTest {
 		for(int file=0;file<files.length;file++) {
 			try(ObjectInputStream input = new ObjectInputStream(Files.newInputStream(Paths.get("src/test/resources/curves",files[file])))) {
 				final DiscountCurve curve = (DiscountCurve)input.readObject();
-				for(int i=0;i<times.length;i++) { assertEquals(expected[file][i],curve.getDiscountFactor(times[i]),2E-15); }
-				assertFalse(curve.getDiscountFactorAsRandomVariable(2) instanceof RandomVariableDifferentiable);
+				for(int i=0;i<times.length;i++) { assertEquals(expected[file][i],curve.getDiscountFactorAsDouble(times[i]),2E-15); }
+				assertFalse(curve.getDiscountFactor(2) instanceof RandomVariableDifferentiable);
 			}
 		}
 	}
@@ -60,8 +60,8 @@ public class CanonicalCurveSerializationTest {
 			assertEquals(LocalDate.of(2026,11,14),nss.getReferenceDate());
 			for(final double maturity : new double[] {0,1,5,10,30}) {
 				final double expected = nssDiscount(.03,maturity);
-				assertEquals(expected,nss.getDiscountFactor(maturity),2E-15);
-				assertEquals(123/expected,index.getValue(maturity),2E-12);
+				assertEquals(expected,nss.getDiscountFactorAsDouble(maturity),2E-15);
+				assertEquals(123/expected,index.getValueAsDouble(maturity),2E-12);
 			}
 		}
 	}
@@ -72,17 +72,17 @@ public class CanonicalCurveSerializationTest {
 		final DiscountCurve nss = new DiscountCurveNelsonSiegelSvensson("nss",null,parameters,1.1);
 		final Curve index = new IndexCurveFromDiscountCurve("index",new RandomVariableFromDoubleArray(0,new double[] {123,127}),nss);
 		final DiscountCurve curve = DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors("d",new double[] {0,1},new RandomVariable[] {new Scalar(1),new RandomVariableFromDoubleArray(0,new double[] {.96,.91})});
-		curve.getDiscountFactorAsRandomVariable(.5); // Populate a cache before serialization.
+		curve.getDiscountFactor(.5); // Populate a cache before serialization.
 		final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
 		try(ObjectOutputStream output = new ObjectOutputStream(bytes)) { output.writeObject(curve); output.writeObject(nss); output.writeObject(index); }
 		try(ObjectInputStream input = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
 			final DiscountCurve restoredCurve = (DiscountCurve)input.readObject(), restoredNss = (DiscountCurve)input.readObject();
 			final Curve restoredIndex = (Curve)input.readObject();
 			for(int path=0;path<2;path++) {
-				assertEquals(Math.sqrt(path==0 ? .96 : .91),restoredCurve.getDiscountFactorAsRandomVariable(.5).get(path),1E-15);
+				assertEquals(Math.sqrt(path==0 ? .96 : .91),restoredCurve.getDiscountFactor(.5).get(path),1E-15);
 				final double expected = nssDiscount(path==0 ? .03 : .04,2);
-				assertEquals(expected,restoredNss.getDiscountFactorAsRandomVariable(2).get(path),1E-15);
-				assertEquals((path==0 ? 123 : 127)/expected,restoredIndex.getValueAsRandomVariable(2).get(path),1E-12);
+				assertEquals(expected,restoredNss.getDiscountFactor(2).get(path),1E-15);
+				assertEquals((path==0 ? 123 : 127)/expected,restoredIndex.getValue(2).get(path),1E-12);
 			}
 		}
 	}

@@ -90,10 +90,10 @@ public class OIS3MCurveJmhBenchmark {
 		doubleApiFitted = OIS3MDoubleApiBenchmarkSupport.parameters(doubleApiModel);
 		for(int i=0; i<SIZE; i++) { close(fitted[i],doubleApiFitted[i],2E-11,"double/RV fitted parameters"); }
 		for(final AnalyticProduct product : OIS3MCurveAADExampleTest.instruments(OIS3MCurveAADExampleTest.constants(QUOTES))) {
-			close(0,product.getValueAsRandomVariable(0,ordinaryModel).doubleValue(),3E-12,"RV calibration residual");
+			close(0,product.getValue(0,ordinaryModel).doubleValue(),3E-12,"RV calibration residual");
 		}
 		for(final net.finmath.marketdata.products.AnalyticProduct product : OIS3MDoubleApiBenchmarkSupport.instruments(QUOTES)) {
-			close(0,product.getValue(0,doubleApiModel),3E-12,"double API calibration residual");
+			close(0,product.getValueAsDouble(0,doubleApiModel),3E-12,"double API calibration residual");
 		}
 		snapshot = prepareSnapshot(fitted);
 		prebuiltValue = value(snapshot.model);
@@ -104,7 +104,7 @@ public class OIS3MCurveJmhBenchmark {
 		final double[] aggregateRisk = existingSnapshotQuoteRisk();
 		for(int i=0; i<trades.length; i++) {
 			close(OIS3MCurveAADExampleTest.primitiveSwapValue(fitted,TRADE_YEARS[i],COUPONS[i]),
-					trades[i].getValueAsRandomVariable(0,snapshot.model).doubleValue(),2E-12,"independent scalar cashflow value");
+					trades[i].getValue(0,snapshot.model).doubleValue(),2E-12,"independent scalar cashflow value");
 		}
 		for(int j=0; j<SIZE; j++) {
 			double sum = 0;
@@ -152,7 +152,7 @@ public class OIS3MCurveJmhBenchmark {
 	@Benchmark public double[][] existingSnapshotAllTradeQuoteRisk() {
 		final double[][] result = new double[trades.length][];
 		for(int i=0; i<trades.length; i++) {
-			result[i] = snapshot.operator.applyAdjoint(gradient(trades[i].getValueAsRandomVariable(0,snapshot.model),snapshot.parameters,tradeDependencies[i]));
+			result[i] = snapshot.operator.applyAdjoint(gradient(trades[i].getValue(0,snapshot.model),snapshot.parameters,tradeDependencies[i]));
 		}
 		return result;
 	}
@@ -212,7 +212,7 @@ public class OIS3MCurveJmhBenchmark {
 	}
 	private RandomVariable value(final AnalyticModel model) {
 		RandomVariable result = new Scalar(0);
-		for(int i=0; i<trades.length; i++) { result = result.add(trades[i].getValueAsRandomVariable(0,model).mult(WEIGHTS[i])); }
+		for(int i=0; i<trades.length; i++) { result = result.add(trades[i].getValue(0,model).mult(WEIGHTS[i])); }
 		return result;
 	}
 	private double[] quoteRisk(final Snapshot state) { return state.operator.applyAdjoint(gradient(value(state.model),state.parameters,allParameters)); }
@@ -226,7 +226,7 @@ public class OIS3MCurveJmhBenchmark {
 		final AnalyticModel model = OIS3MCurveAADExampleTest.model(parameters);
 		final java.util.List<AnalyticProduct> products = OIS3MCurveAADExampleTest.instruments(quotes);
 		final RandomVariable[] equations = new RandomVariable[SIZE];
-		for(int i=0; i<SIZE; i++) { equations[i] = products.get(i).getValueAsRandomVariable(0,model); }
+		for(int i=0; i<SIZE; i++) { equations[i] = products.get(i).getValue(0,model); }
 		return new Snapshot(parameters,model,CalibrationSensitivity.fromAAD(PARAMETER_IDS,QUOTE_IDS,parameters,quotes,equations,
 				OIS3MCurveAADExampleTest.equationDependencies(),2E-11,1E8));
 	}

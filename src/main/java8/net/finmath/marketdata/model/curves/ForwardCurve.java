@@ -25,7 +25,7 @@ public interface ForwardCurve extends Curve {
 	 *
 	 * @return The forward.
 	 */
-	double getForward(AnalyticModel model, double fixingTime);
+	RandomVariable getForward(AnalyticModel model, double fixingTime);
 
 	/**
 	 * Returns the forward for the corresponding fixing time and paymentOffset.
@@ -35,7 +35,7 @@ public interface ForwardCurve extends Curve {
 	 *
 	 * @return The forward.
 	 */
-	double getForward(AnalyticModel model, double fixingTime, double paymentOffset);
+	RandomVariable getForward(AnalyticModel model, double fixingTime, double paymentOffset);
 
 	/**
 	 * @return The name of the discount curve associated with this forward curve (e.g. OIS for collateralized forwards)
@@ -50,8 +50,13 @@ public interface ForwardCurve extends Curve {
 	 */
 	double getPaymentOffset(double fixingTime);
 
-	/** Passive fallback for legacy forward curves. RV curves override this calculation. */
-	default RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime) { if(model != null) { model.requireScalarInputs(); } return ScalarAdapter.toRandomVariable(getForward(model,fixingTime)); }
-	/** Passive fallback for legacy forward curves. RV curves override this calculation. */
-	default RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime, final double paymentOffset) { if(model != null) { model.requireScalarInputs(); } return ScalarAdapter.toRandomVariable(getForward(model,fixingTime,paymentOffset)); }
+	/** Convenience method for passive deterministic values. */
+	default double getForwardAsDouble(AnalyticModel model, double fixingTime) {
+		return ScalarAdapter.toDouble(getForward(model, fixingTime));
+	}
+
+	/** Convenience method for passive deterministic values. */
+	default double getForwardAsDouble(AnalyticModel model, double fixingTime, double paymentOffset) {
+		return ScalarAdapter.toDouble(getForward(model, fixingTime, paymentOffset));
+	}
 }

@@ -71,7 +71,7 @@ public class CapletVolBootstrapping {
 	public CapletVolBootstrapping(final CapVolMarketData marketData, final AnalyticModel model) { this(null, marketData, model); }
 
 	/** @return Bootstrapped maturity-by-strike RV volatilities. @throws CalculationException If tenor conversion fails. */
-	public RandomVariable[][] getCapletVolMatrixAsRandomVariable() throws CalculationException {
+	public RandomVariable[][] getCapletVolMatrix() throws CalculationException {
 		return getResult().getCapletVolatilities();
 	}
 
@@ -100,26 +100,26 @@ public class CapletVolBootstrapping {
 			final List<List<CapletCalibrationKernel.Coupon>> equations = new ArrayList<>();
 			final RandomVariable[] targets = new RandomVariable[columns], initial = new RandomVariable[columns];
 			for(int column=0; column<columns; column++) {
-				final RandomVariable strike = quotes.getStrikeAsRandomVariable(column);
+				final RandomVariable strike = quotes.getStrike(column);
 				final CapShiftedVol cap = cap(quotes.getExpiryInMonths(expiry), strike);
-				initial[column] = quotes.getCapVolDataAsRandomVariable(expiry, column);
-				targets[column] = cap.getValueAsPriceAsRandomVariable(0, model.addVolatilitySurfaces(new CapletVolatilitySurface("bootstrap", discountCurve.getReferenceDate(), initial[column], maturities, quotes.getStrikeVectorAsRandomVariable(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve)));
+				initial[column] = quotes.getCapVolData(expiry, column);
+				targets[column] = cap.getValueAsPrice(0, model.addVolatilitySurfaces(new CapletVolatilitySurface("bootstrap", discountCurve.getReferenceDate(), initial[column], maturities, quotes.getStrikeVector(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve)));
 				final List<CapletCalibrationKernel.Coupon> coupons = new ArrayList<>();
 				for(final CapShiftedVol.Observation observation : cap.observations(0, model)) {
-					final RandomVariable referenceVol = referenceSurface.getValueAsRandomVariable(model, observation.getMaturity(), strike, QuotingConvention.VOLATILITYLOGNORMAL);
+					final RandomVariable referenceVol = referenceSurface.getValue(model, observation.getMaturity(), strike, QuotingConvention.VOLATILITYLOGNORMAL);
 					final RandomVariable[] weights = new RandomVariable[columns];
 					RandomVariable known = referenceVol;
 					for(int parameter=0; parameter<columns; parameter++) {
-						weights[parameter] = basisSurfaces[parameter].getValueAsRandomVariable(model, observation.getMaturity(), strike, QuotingConvention.VOLATILITYLOGNORMAL).sub(referenceVol);
+						weights[parameter] = basisSurfaces[parameter].getValue(model, observation.getMaturity(), strike, QuotingConvention.VOLATILITYLOGNORMAL).sub(referenceVol);
 						known = known.sub(weights[parameter]);
 					}
-					coupons.add(new CapletCalibrationKernel.Coupon(observation.getForwardAsRandomVariable().add(quotes.getShiftAsRandomVariable()), strike.add(quotes.getShiftAsRandomVariable()), observation.getUnit(), observation.getMaturity(), known, weights, true));
+					coupons.add(new CapletCalibrationKernel.Coupon(observation.getForward().add(quotes.getShift()), strike.add(quotes.getShift()), observation.getUnit(), observation.getMaturity(), known, weights, true));
 				}
 				equations.add(coupons);
 			}
 			final CapletCalibrationKernel.Result fitted = CapletCalibrationKernel.solveWithDiagnostics(equations, targets, initial);
 			diagnostics.add(new BlockDiagnostics(quotes.getExpiryInMonths(expiry), fitted.getResidualNorms(), fitted.getConditionNumbers()));
-			for(int row=previousCount; row<currentCount; row++) { matrix[row] = fitted.getVolatilitiesAsRandomVariable(); }
+			for(int row=previousCount; row<currentCount; row++) { matrix[row] = fitted.getVolatilities(); }
 			previousCount = currentCount;
 		}
 		return new BootstrapResult(matrix, diagnostics);
@@ -166,13 +166,13 @@ public class CapletVolBootstrapping {
 	 * All output quotes use the target tenor, including expiries preceding a tenor change.
 	 * The original mixed-tenor market-data container remains unchanged.
 	 */
-	public RandomVariable[][] calculateCapVolsFromCapletVolsAsRandomVariable(final RandomVariable[][] capletVolatilities) {
+	public RandomVariable[][] calculateCapVolsFromCapletVols(final RandomVariable[][] capletVolatilities) {
 		final CapletVolatilitySurface surface = surface(capletVolatilities);
 		final RandomVariable[][] result = new RandomVariable[marketData.getNumberOfExpiryDates()][marketData.getNumberOfStrikes()];
 		for(int expiry=0; expiry<result.length; expiry++) {
 			for(int column=0; column<result[expiry].length; column++) {
-				final CapShiftedVol cap = cap(marketData.getExpiryInMonths(expiry), marketData.getStrikeAsRandomVariable(column));
-				result[expiry][column] = cap.getImpliedVolatilityAsRandomVariable(0, model.addVolatilitySurfaces(surface), QuotingConvention.VOLATILITYLOGNORMAL);
+				final CapShiftedVol cap = cap(marketData.getExpiryInMonths(expiry), marketData.getStrike(column));
+				result[expiry][column] = cap.getImpliedVolatility(0, model.addVolatilitySurfaces(surface), QuotingConvention.VOLATILITYLOGNORMAL);
 			}
 		}
 		return result;
@@ -191,24 +191,24 @@ public class CapletVolBootstrapping {
 		if(before == 0) { return result; }
 		final int[] expiries = new int[before];
 		final RandomVariable[][] quotes = new RandomVariable[before][];
-		for(int i=0; i<before; i++) { expiries[i] = marketData.getExpiryInMonths(i); quotes[i] = marketData.getVolMatrixAsRandomVariable()[i]; }
-		final CapVolMarketData oldData = new CapVolMarketData(marketData.getIndexBeforeChange(), marketData.getDiscountIndex(), marketData.getCapTenorStructure(), expiries, marketData.getStrikeVectorAsRandomVariable(), quotes, marketData.getShiftAsRandomVariable(), marketData.getUnderlyingTenorInMonthsBeforeChange());
+		for(int i=0; i<before; i++) { expiries[i] = marketData.getExpiryInMonths(i); quotes[i] = marketData.getVolMatrix()[i]; }
+		final CapVolMarketData oldData = new CapVolMarketData(marketData.getIndexBeforeChange(), marketData.getDiscountIndex(), marketData.getCapTenorStructure(), expiries, marketData.getStrikeVector(), quotes, marketData.getShift(), marketData.getUnderlyingTenorInMonthsBeforeChange());
 		final CapletVolBootstrapping oldBootstrap = new CapletVolBootstrapping(oldData, model);
-		final TenorConverter converter = new TenorConverter(correlationProvider, marketData.getUnderlyingTenorInMonthsBeforeChange(), marketData.getUnderlyingTenorInMonths(), oldBootstrap.getCapletFixingTimeVectorInYears(), marketData.getStrikeVectorAsRandomVariable(), oldBootstrap.getCapletVolMatrixAsRandomVariable(), marketData.getCapTenorStructure(), model, marketData.getDiscountIndex(), marketData.getIndexBeforeChange(), marketData.getIndex(), marketData.getShiftAsRandomVariable(), marketData.getShiftAsRandomVariable());
-		final CapVolMarketData newData = new CapVolMarketData(marketData.getIndex(), marketData.getDiscountIndex(), marketData.getCapTenorStructure(), expiries, marketData.getStrikeVectorAsRandomVariable(), quotes, marketData.getShiftAsRandomVariable(), marketData.getUnderlyingTenorInMonths());
-		final RandomVariable[][] converted = new CapletVolBootstrapping(newData, model).calculateCapVolsFromCapletVolsAsRandomVariable(converter.convertTenorAsRandomVariable());
+		final TenorConverter converter = new TenorConverter(correlationProvider, marketData.getUnderlyingTenorInMonthsBeforeChange(), marketData.getUnderlyingTenorInMonths(), oldBootstrap.getCapletFixingTimeVectorInYears(), marketData.getStrikeVector(), oldBootstrap.getCapletVolMatrix(), marketData.getCapTenorStructure(), model, marketData.getDiscountIndex(), marketData.getIndexBeforeChange(), marketData.getIndex(), marketData.getShift(), marketData.getShift());
+		final CapVolMarketData newData = new CapVolMarketData(marketData.getIndex(), marketData.getDiscountIndex(), marketData.getCapTenorStructure(), expiries, marketData.getStrikeVector(), quotes, marketData.getShift(), marketData.getUnderlyingTenorInMonths());
+		final RandomVariable[][] converted = new CapletVolBootstrapping(newData, model).calculateCapVolsFromCapletVols(converter.convertTenor());
 		for(int row=0; row<before; row++) { for(int column=0; column<result.getNumberOfStrikes(); column++) { result.setCapVolMatrixEntry(row, column, converted[row][column]); } }
 		return result;
 	}
 	private CapletVolatilitySurface surface(final RandomVariable[][] matrix) {
 		if(matrix.length != maturities.length) { throw new IllegalArgumentException("Caplet matrix row count differs from bootstrap maturity grid."); }
-		return new CapletVolatilitySurface("bootstrap", discountCurve.getReferenceDate(), matrix, maturities, marketData.getStrikeVectorAsRandomVariable(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);
+		return new CapletVolatilitySurface("bootstrap", discountCurve.getReferenceDate(), matrix, maturities, marketData.getStrikeVector(), forwardCurve, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);
 	}
 	private CapShiftedVol cap(final int expiry, final RandomVariable strike) {
 		final BusinessdayCalendar calendar = new BusinessdayCalendarExcludingTARGETHolidays(new BusinessdayCalendarExcludingWeekends());
 		final LocalDate reference = discountCurve.getReferenceDate(), start = calendar.getRolledDate(reference, 2);
 		final Schedule schedule = ScheduleGenerator.createScheduleFromConventions(reference, start, reference.plusMonths(expiry), frequency(), DaycountConvention.ACT_365, ShortPeriodConvention.FIRST, DateRollConvention.MODIFIED_FOLLOWING, calendar, -2, 0);
-		return new CapShiftedVol(schedule, forwardCurve.getName(), strike, false, discountCurve.getName(), "bootstrap", marketData.getShiftAsRandomVariable());
+		return new CapShiftedVol(schedule, forwardCurve.getName(), strike, false, discountCurve.getName(), "bootstrap", marketData.getShift());
 	}
 	private Frequency frequency() {
 		switch(marketData.getUnderlyingTenorInMonths()) {
@@ -231,12 +231,12 @@ public class CapletVolBootstrapping {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[][] getCapletVolMatrix() throws CalculationException {
-		return ScalarAdapter.toDoubleArray(getCapletVolMatrixAsRandomVariable());
+	public double[][] getCapletVolMatrixAsDouble() throws CalculationException {
+		return ScalarAdapter.toDoubleArray(getCapletVolMatrix());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[][] calculateCapVolsFromCapletVols(final double[][] inputCapletVolMatrix) {
-		return ScalarAdapter.toDoubleArray(calculateCapVolsFromCapletVolsAsRandomVariable(ScalarAdapter.toRandomVariableArray(inputCapletVolMatrix)));
+	public double[][] calculateCapVolsFromCapletVolsAsDouble(final double[][] inputCapletVolMatrix) {
+		return ScalarAdapter.toDoubleArray(calculateCapVolsFromCapletVols(ScalarAdapter.toRandomVariableArray(inputCapletVolMatrix)));
 	}
 }

@@ -19,7 +19,7 @@ public class ParametricVolatilityAADTest {
 			final RandomVariableDifferentiable[] active=new RandomVariableDifferentiable[4];
 			for(int i=0;i<4;i++) { active[i]=factory.createRandomVariable(p[i]); }
 			final CapletVolatilitiesParametric surface=new CapletVolatilitiesParametric("vol",null,active[0],active[1],active[2],active[3]);
-			final RandomVariableDifferentiable value=(RandomVariableDifferentiable)surface.getValueAsRandomVariable(3,.02,QuotingConvention.VOLATILITYLOGNORMAL);
+			final RandomVariableDifferentiable value=(RandomVariableDifferentiable)surface.getValue(3,.02,QuotingConvention.VOLATILITYLOGNORMAL);
 			assertEquals(integrate(p),value.doubleValue(),1E-11);
 			for(int i=0;i<4;i++) {
 				assertNotNull(value.getGradient().get(active[i].getID()));
@@ -29,8 +29,8 @@ public class ParametricVolatilityAADTest {
 				}
 			}
 			final RandomVariableDifferentiable replacement=factory.createRandomVariable(.15);
-			final RandomVariable[] modified=surface.getParameterAsRandomVariable();modified[0]=replacement;
-			final RandomVariableDifferentiable cloned=(RandomVariableDifferentiable)surface.getCloneForParameter(modified).getValueAsRandomVariable(3,.02,QuotingConvention.VOLATILITYLOGNORMAL);
+			final RandomVariable[] modified=surface.getParameter();modified[0]=replacement;
+			final RandomVariableDifferentiable cloned=(RandomVariableDifferentiable)surface.getCloneForParameter(modified).getValue(3,.02,QuotingConvention.VOLATILITYLOGNORMAL);
 			assertNotNull(cloned.getGradient().get(replacement.getID()));
 			assertFalse(cloned.getGradient().containsKey(active[0].getID()));
 		}
@@ -40,7 +40,7 @@ public class ParametricVolatilityAADTest {
 	public void decayRegimesAreIndependentPerPath() {
 		final RandomVariableDifferentiableAADFactory factory=new RandomVariableDifferentiableAADFactory();
 		final RandomVariableDifferentiable decay=factory.createRandomVariable(0,new double[] {0,.5});
-		final RandomVariable value=new CapletVolatilitiesParametric("vol",null,factory.createRandomVariable(.15),factory.createRandomVariable(.04),decay,factory.createRandomVariable(.05)).getValueAsRandomVariable(3,.02,QuotingConvention.VOLATILITYLOGNORMAL);
+		final RandomVariable value=new CapletVolatilitiesParametric("vol",null,factory.createRandomVariable(.15),factory.createRandomVariable(.04),decay,factory.createRandomVariable(.05)).getValue(3,.02,QuotingConvention.VOLATILITYLOGNORMAL);
 		assertEquals(integrate(new double[] {.15,.04,0,.05}),value.get(0),1E-11);
 		assertEquals(integrate(new double[] {.15,.04,.5,.05}),value.get(1),1E-11);
 	}

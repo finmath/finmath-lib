@@ -45,10 +45,10 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 		final DiscountCurve discountCurve = (DiscountCurve) model.getCurve(discountCurveName);
 
-		return getSwapAnnuityAsRandomVariable(evaluationTime, schedule, discountCurve, model);
+		return getSwapAnnuity(evaluationTime, schedule, discountCurve, model);
 	}
 
 	/**
@@ -58,8 +58,8 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	 * @param discountCurve The discount curve.
 	 * @return The swap annuity.
 	 */
-	public static RandomVariable getSwapAnnuityAsRandomVariable(final TimeDiscretization tenor, final DiscountCurve discountCurve) {
-		return getSwapAnnuityAsRandomVariable(new RegularSchedule(tenor), discountCurve);
+	public static RandomVariable getSwapAnnuity(final TimeDiscretization tenor, final DiscountCurve discountCurve) {
+		return getSwapAnnuity(new RegularSchedule(tenor), discountCurve);
 	}
 
 	/**
@@ -71,22 +71,22 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	 * @param forwardCurve The forward curve.
 	 * @return The swap annuity.
 	 */
-	public static RandomVariable getSwapAnnuityAsRandomVariable(final TimeDiscretization tenor, final ForwardCurve forwardCurve) {
-		return getSwapAnnuityAsRandomVariable(new RegularSchedule(tenor), forwardCurve);
+	public static RandomVariable getSwapAnnuity(final TimeDiscretization tenor, final ForwardCurve forwardCurve) {
+		return getSwapAnnuity(new RegularSchedule(tenor), forwardCurve);
 	}
 
 	/**
 	 * Function to calculate an (idealized) swap annuity for a given schedule and discount curve.
 	 *
-	 * Note: This method will consider evaluationTime being 0, see {@link net.finmath.marketdata.products.SwapAnnuity#getSwapAnnuityAsRandomVariable(double, Schedule, DiscountCurve, AnalyticModel)}.
+	 * Note: This method will consider evaluationTime being 0, see {@link net.finmath.marketdata.products.SwapAnnuity#getSwapAnnuity(double, Schedule, DiscountCurve, AnalyticModel)}.
 	 *
 	 * @param schedule The schedule discretization, i.e., the period start and end dates. End dates are considered payment dates and start of the next period.
 	 * @param discountCurve The discount curve.
 	 * @return The swap annuity.
 	 */
-	public static RandomVariable getSwapAnnuityAsRandomVariable(final Schedule schedule, final DiscountCurve discountCurve) {
+	public static RandomVariable getSwapAnnuity(final Schedule schedule, final DiscountCurve discountCurve) {
 		final double evaluationTime = 0.0;	// Consider only payment time > 0
-		return getSwapAnnuityAsRandomVariable(evaluationTime, schedule, discountCurve, null);
+		return getSwapAnnuity(evaluationTime, schedule, discountCurve, null);
 	}
 
 	/**
@@ -94,16 +94,16 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	 * The discount curve used to calculate the annuity is calculated from the forward curve using classical
 	 * single curve interpretations of forwards and a default period length. The may be a crude approximation.
 	 *
-	 * Note: This method will consider evaluationTime being 0, see {@link net.finmath.marketdata.products.SwapAnnuity#getSwapAnnuityAsRandomVariable(double, Schedule, DiscountCurve, AnalyticModel)}.
+	 * Note: This method will consider evaluationTime being 0, see {@link net.finmath.marketdata.products.SwapAnnuity#getSwapAnnuity(double, Schedule, DiscountCurve, AnalyticModel)}.
 	 *
 	 * @param schedule The schedule discretization, i.e., the period start and end dates. End dates are considered payment dates and start of the next period.
 	 * @param forwardCurve The forward curve.
 	 * @return The swap annuity.
 	 */
-	public static RandomVariable getSwapAnnuityAsRandomVariable(final Schedule schedule, final ForwardCurve forwardCurve) {
+	public static RandomVariable getSwapAnnuity(final Schedule schedule, final ForwardCurve forwardCurve) {
 		final DiscountCurve discountCurve = new DiscountCurveFromForwardCurve(forwardCurve.getName());
 		final double evaluationTime = 0.0;	// Consider only payment time > 0
-		return getSwapAnnuityAsRandomVariable(evaluationTime, schedule, discountCurve, new AnalyticModelFromCurvesAndVols( new Curve[] {forwardCurve, discountCurve} ));
+		return getSwapAnnuity(evaluationTime, schedule, discountCurve, new AnalyticModelFromCurvesAndVols( new Curve[] {forwardCurve, discountCurve} ));
 	}
 
 	/**
@@ -118,7 +118,7 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	 * @param model The model, needed only in case the discount curve evaluation depends on an additional curve.
 	 * @return The swap annuity.
 	 */
-	public static RandomVariable getSwapAnnuityAsRandomVariable(final double evaluationTime, final Schedule schedule, final DiscountCurve discountCurve, final AnalyticModel model) {
+	public static RandomVariable getSwapAnnuity(final double evaluationTime, final Schedule schedule, final DiscountCurve discountCurve, final AnalyticModel model) {
 		RandomVariable value = new Scalar(0.0);
 		for(int periodIndex=0; periodIndex<schedule.getNumberOfPeriods(); periodIndex++) {
 			final double paymentDate		= schedule.getPayment(periodIndex);
@@ -127,10 +127,10 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 			}
 
 			final double periodLength		= schedule.getPeriodLength(periodIndex);
-			final RandomVariable discountFactor	= discountCurve.getDiscountFactorAsRandomVariable(model, paymentDate);
+			final RandomVariable discountFactor	= discountCurve.getDiscountFactor(model, paymentDate);
 			value = discountFactor.mult(periodLength).add(value);
 		}
-		return value.div(discountCurve.getDiscountFactorAsRandomVariable(model, evaluationTime));
+		return value.div(discountCurve.getDiscountFactor(model, evaluationTime));
 	}
 
 	@Override
@@ -139,21 +139,21 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 				+ discountCurveName + "]";
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public static double getSwapAnnuity(final TimeDiscretization tenor, final DiscountCurve discountCurve) { return ScalarAdapter.toDouble(getSwapAnnuityAsRandomVariable(tenor, discountCurve)); }
+	public static double getSwapAnnuityAsDouble(final TimeDiscretization tenor, final DiscountCurve discountCurve) { return ScalarAdapter.toDouble(getSwapAnnuity(tenor, discountCurve)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public static double getSwapAnnuity(final TimeDiscretization tenor, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getSwapAnnuityAsRandomVariable(tenor, forwardCurve)); }
+	public static double getSwapAnnuityAsDouble(final TimeDiscretization tenor, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getSwapAnnuity(tenor, forwardCurve)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public static double getSwapAnnuity(final Schedule schedule, final DiscountCurve discountCurve) { return ScalarAdapter.toDouble(getSwapAnnuityAsRandomVariable(schedule, discountCurve)); }
+	public static double getSwapAnnuityAsDouble(final Schedule schedule, final DiscountCurve discountCurve) { return ScalarAdapter.toDouble(getSwapAnnuity(schedule, discountCurve)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public static double getSwapAnnuity(final Schedule schedule, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getSwapAnnuityAsRandomVariable(schedule, forwardCurve)); }
+	public static double getSwapAnnuityAsDouble(final Schedule schedule, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getSwapAnnuity(schedule, forwardCurve)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public static double getSwapAnnuity(final double evaluationTime, final Schedule schedule, final DiscountCurve discountCurve, final AnalyticModel model) { return ScalarAdapter.toDouble(getSwapAnnuityAsRandomVariable(evaluationTime, schedule, discountCurve, model)); }
+	public static double getSwapAnnuityAsDouble(final double evaluationTime, final Schedule schedule, final DiscountCurve discountCurve, final AnalyticModel model) { return ScalarAdapter.toDouble(getSwapAnnuity(evaluationTime, schedule, discountCurve, model)); }
 
 }

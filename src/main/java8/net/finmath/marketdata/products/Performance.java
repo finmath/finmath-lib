@@ -41,10 +41,10 @@ public class Performance extends AbstractAnalyticProduct implements AnalyticProd
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 
-		final RandomVariable valueNumerator	= productNumerator.getValueAsRandomVariable(evaluationTime, model);
-		final RandomVariable valueDenominator	= productDenominator.getValueAsRandomVariable(evaluationTime, model);
+		final RandomVariable valueNumerator	= productNumerator.getValue(evaluationTime, model);
+		final RandomVariable valueDenominator	= productDenominator.getValue(evaluationTime, model);
 
 		final RandomVariable value = valueNumerator.div(valueDenominator);
 		return value;
@@ -56,6 +56,6 @@ public class Performance extends AbstractAnalyticProduct implements AnalyticProd
 				+ ", productDenominator=" + productDenominator + "]";
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 }

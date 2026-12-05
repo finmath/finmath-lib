@@ -66,7 +66,7 @@ implements FiniteDifferenceBoundary {
 			time = Math.max(time, EPSILON);
 
 			final double discountFactorRiskFree =
-					model.getRiskFreeCurve().getDiscountFactor(time);
+					model.getRiskFreeCurve().getDiscountFactorAsDouble(time);
 			final double riskFreeRate =
 					-Math.log(discountFactorRiskFree) / time;
 
@@ -102,7 +102,7 @@ implements FiniteDifferenceBoundary {
 			time = Math.max(time, EPSILON);
 
 			final double discountFactorRiskFree =
-					model.getRiskFreeCurve().getDiscountFactor(time);
+					model.getRiskFreeCurve().getDiscountFactorAsDouble(time);
 			final double riskFreeRate =
 					-Math.log(discountFactorRiskFree) / time;
 

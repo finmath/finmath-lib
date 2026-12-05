@@ -136,7 +136,7 @@ public class AnnuityMappingFactory {
 			} else {
 				forwardCurve = model.getForwardCurve(forwardCurveName);
 			}
-			strike = Swap.getForwardSwapRate(fixSchedule, floatSchedule, forwardCurve, model);
+			strike = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, forwardCurve, model);
 		}
 
 		AnnuityMapping annuityMapping;

@@ -40,32 +40,32 @@ public class SurfaceBackendPreservationTest {
 			for(final ExtrapolationMethod extrapolation : ExtrapolationMethod.values()) {
 				final OptionSurfaceDataInterpolated surface = equitySurface(quote,method,extrapolation);
 				for(final double strike : new double[] {70,95,130}) {
-					assertFloat(surface.getInterpolatedValueAsRandomVariable(1.5,strike),.2,.3,2E-6);
-					assertFloat(surface.getValueAsRandomVariable(1.5,strike,QuotingConvention.VOLATILITYLOGNORMAL),.2,.3,2E-6);
+					assertFloat(surface.getInterpolatedValue(1.5,strike),.2,.3,2E-6);
+					assertFloat(surface.getValue(1.5,strike,QuotingConvention.VOLATILITYLOGNORMAL),.2,.3,2E-6);
 				}
 			}
 		}
 		final ForwardCurve forward = forward();
 		final DiscountCurve discount = constantCurve("d",scenarios(1,1));
 		final CapletVolatilities smile = new CapletVolatilities("v",DATE,forward,new double[] {1,1,1},new double[] {.01,.03,.06},new RandomVariable[] {quote,quote,quote},QuotingConvention.VOLATILITYLOGNORMAL,discount);
-		assertFloat(smile.getValueAsRandomVariable(1,.035,QuotingConvention.VOLATILITYLOGNORMAL),.2,.3,2E-7);
+		assertFloat(smile.getValue(1,.035,QuotingConvention.VOLATILITYLOGNORMAL),.2,.3,2E-7);
 		final Scalar zero = new Scalar(0);
 		final CapletVolatilitiesParametric parametric = new CapletVolatilitiesParametric("v",DATE,forward,discount,zero,zero,new Scalar(.3),quote,1);
-		assertFloat(parametric.getValueAsRandomVariable(1,.035,QuotingConvention.VOLATILITYLOGNORMAL),.2,.3,2E-7);
+		assertFloat(parametric.getValue(1,.035,QuotingConvention.VOLATILITYLOGNORMAL),.2,.3,2E-7);
 		final CapletVolatilitiesParametricFourParameterPicewiseConstant piecewise = new CapletVolatilitiesParametricFourParameterPicewiseConstant("v",DATE,zero,zero,new Scalar(.3),quote,new TimeDiscretizationFromArray(0,8,.25));
-		assertFloat(piecewise.getValueAsRandomVariable(1,.035,QuotingConvention.VOLATILITYLOGNORMAL),.2,.3,2E-7);
+		assertFloat(piecewise.getValue(1,.035,QuotingConvention.VOLATILITYLOGNORMAL),.2,.3,2E-7);
 	}
 
 	@Test
 	public void dupirePublicDoubleAssetRetainsPassiveAndSelectedFloatBackend() {
 		final RandomVariable quote = scenarios(.2,.3);
 		final DupireLocalVolatility local = new DupireLocalVolatility(equitySurface(quote,InterpolationMethod.LINEAR,ExtrapolationMethod.LINEAR),DupireLocalVolatility.LocalVolatilityFormula.GATHERAL_FROM_IMPLIED_VOLATILITIES,.05,.05,0,DupireLocalVolatility.NegativeLocalVarianceHandling.THROW_EXCEPTION);
-		assertFloat(local.getValueAsRandomVariable(1.5,100),.2,.3,2E-5);
-		assertFloat(new ConstantLocalVolatility(quote).getValueAsRandomVariable(1.5,100),.2,.3,2E-8);
-		assertFloat(new PiecewiseConstantVolatility(new TimeDiscretizationFromArray(0,1,1.0),new RandomVariable[] {quote,quote}).getValueAsRandomVariable(1.5,100),.2,.3,2E-8);
+		assertFloat(local.getValue(1.5,100),.2,.3,2E-5);
+		assertFloat(new ConstantLocalVolatility(quote).getValue(1.5,100),.2,.3,2E-8);
+		assertFloat(new PiecewiseConstantVolatility(new TimeDiscretizationFromArray(0,1,1.0),new RandomVariable[] {quote,quote}).getValue(1.5,100),.2,.3,2E-8);
 		final RandomVariableDifferentiable selected = (RandomVariableDifferentiable)new RandomVariableDifferentiableAADFactory(new RandomVariableFromArrayFactory(false)).createRandomVariable(0,new double[] {.2,.3});
 		final DupireLocalVolatility selectedLocal = new DupireLocalVolatility(equitySurface(selected,InterpolationMethod.LINEAR,ExtrapolationMethod.LINEAR),DupireLocalVolatility.LocalVolatilityFormula.GATHERAL_FROM_IMPLIED_VOLATILITIES,.05,.05,0,DupireLocalVolatility.NegativeLocalVarianceHandling.THROW_EXCEPTION);
-		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)selectedLocal.getValueAsRandomVariable(1.5,100);
+		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)selectedLocal.getValue(1.5,100);
 		assertTrue(value.getValues() instanceof RandomVariableFromFloatArray);
 		final RandomVariable derivative = value.getGradient().get(selected.getID());
 		assertNotNull(derivative,"Passive local-volatility mask must retain selected quote identity.");
@@ -80,16 +80,16 @@ public class SurfaceBackendPreservationTest {
 		final ForwardCurve forward = forward();
 		final DiscountCurve discount = constantCurve("d",scenarios(1,1));
 		final CapletVolatilitiesParametric parametric = new CapletVolatilitiesParametric("v",DATE,forward,discount,zero,zero,new Scalar(.3),quote,1);
-		final RandomVariable caplet = parametric.getValueAsRandomVariable(1,.04,QuotingConvention.PRICE);
+		final RandomVariable caplet = parametric.getValue(1,.04,QuotingConvention.PRICE);
 		final double first = AnalyticFormulas.blackScholesGeneralizedOptionValue(.04,.2,1,.04,.5), second = AnalyticFormulas.blackScholesGeneralizedOptionValue(.04,.3,1,.04,.5);
 		assertFloat(caplet,first,second,2E-8);
 		final CapletVolatilitiesParametricDisplacedFourParameterAnalytic displaced = new CapletVolatilitiesParametricDisplacedFourParameterAnalytic("s",DATE,forward,discount,new Scalar(.01),true,zero,zero,new Scalar(.3),quote,1);
-		assertFloat(displaced.getValueAsRandomVariable(1,.04,QuotingConvention.PRICE),AnalyticFormulas.blackScholesGeneralizedOptionValue(.05,.2,1,.05,.5),AnalyticFormulas.blackScholesGeneralizedOptionValue(.05,.3,1,.05,.5),2E-8);
+		assertFloat(displaced.getValue(1,.04,QuotingConvention.PRICE),AnalyticFormulas.blackScholesGeneralizedOptionValue(.05,.2,1,.05,.5),AnalyticFormulas.blackScholesGeneralizedOptionValue(.05,.3,1,.05,.5),2E-8);
 		final AnalyticModel model = new AnalyticModelFromCurvesAndVols(new RandomVariableFromArrayFactory(false)).addCurve("d",discount).addCurve("f",forward).addVolatilitySurfaces(parametric);
 		final Cap cap = new Cap(new RegularSchedule(new TimeDiscretizationFromArray(1,1,.5)),"f",.04,false,"d","v");
-		assertFloat(cap.getValueAsPriceAsRandomVariable(0,model),first,second,2E-8);
+		assertFloat(cap.getValueAsPrice(0,model),first,second,2E-8);
 		final SwaptionATMMarketDataFromArray swaptions = new SwaptionATMMarketDataFromArray(forward,discount,new double[] {1},new double[] {1},.5,new RandomVariable[][] {{quote}});
-		assertFloat(swaptions.getValueAsRandomVariable(1,1,.5,.04),2*first,2*second,3E-8);
+		assertFloat(swaptions.getValue(1,1,.5,.04),2*first,2*second,3E-8);
 	}
 
 	private static OptionSurfaceDataInterpolated equitySurface(final RandomVariable quote, final InterpolationMethod method, final ExtrapolationMethod extrapolation) {

@@ -48,11 +48,11 @@ public abstract class AbstractCurve implements Curve, Cloneable {
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValueAsRandomVariable(double)
+	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValue(double)
 	 */
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double time) {
-		return getValueAsRandomVariable(null, time);
+	public RandomVariable getValue(final double time) {
+		return getValue(null, time);
 	}
 
 	/**
@@ -60,11 +60,11 @@ public abstract class AbstractCurve implements Curve, Cloneable {
 	 * @param times A given vector of times.
 	 * @return A vector of values corresponding to the given vector of times.
 	 */
-	public RandomVariable[] getValuesAsRandomVariable(final double[] times) {
+	public RandomVariable[] getValues(final double[] times) {
 		final RandomVariable[] values = new RandomVariable[times.length];
 
 		for(int i=0; i<times.length; i++) {
-			values[i] = getValueAsRandomVariable(null, times[i]);
+			values[i] = getValue(null, times[i]);
 		}
 
 		return values;
@@ -87,9 +87,9 @@ public abstract class AbstractCurve implements Curve, Cloneable {
 	}
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(time)); }
+	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getValues(final double[] times) { return ScalarAdapter.toDoubleArray(getValuesAsRandomVariable(times)); }
+	public double[] getValuesAsDouble(final double[] times) { return ScalarAdapter.toDoubleArray(getValues(times)); }
 
 }

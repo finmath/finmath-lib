@@ -308,7 +308,7 @@ public class SwaptionDataLattice implements Serializable {
 			maturities.add(key.maturity);
 			tenors.add(key.tenor);
 			moneynesss.add(key.moneyness * reverse);
-			values.add(getValueAsRandomVariable(key.maturity, key.tenor, key.moneyness, targetConvention, displacement, model));
+			values.add(getValue(key.maturity, key.tenor, key.moneyness, targetConvention, displacement, model));
 		}
 
 		return new SwaptionDataLattice(referenceDate, targetConvention, displacement,
@@ -350,7 +350,7 @@ public class SwaptionDataLattice implements Serializable {
 	 * The keys of the map are the levels of moneyness for which there are swaptions, sorted in ascending order.
 	 * The entries for each moneyness consist of an array of arrays { maturities, tenors }, each sorted in ascending order.
 	 * Note, there is no guarantee for the grid per moneyness to be regular.
-	 * Hence, getValueAsRandomVariable may still throw a NullPointerException, even when using entries from this view.
+	 * Hence, getValue may still throw a NullPointerException, even when using entries from this view.
 	 *
 	 * @return The view of recorded swaptions.
 	 */
@@ -559,7 +559,7 @@ public class SwaptionDataLattice implements Serializable {
 		final double[] tenors			= new double[tenorsInMonths.length];
 
 		for(int index = 0; index < tenors.length; index++) {
-			tenors[index] = convertTenorAsRandomVariable(maturityInMonths, tenorsInMonths[index]);
+			tenors[index] = convertTenor(maturityInMonths, tenorsInMonths[index]);
 		}
 		return tenors;
 	}
@@ -599,7 +599,7 @@ public class SwaptionDataLattice implements Serializable {
 	 * @param tenorInMonths The tenor as offset in months.
 	 * @return THe tenor as year fraction.
 	 */
-	private double convertTenorAsRandomVariable(final int maturityInMonths, final int tenorInMonths) {
+	private double convertTenor(final int maturityInMonths, final int tenorInMonths) {
 		final Schedule schedule = fixMetaSchedule.generateSchedule(referenceDate, maturityInMonths, tenorInMonths);
 		return schedule.getPayment(schedule.getNumberOfPeriods()-1);
 	}
@@ -625,8 +625,8 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value as stored in the lattice.
 	 */
-	public RandomVariable getValueAsRandomVariable(final double maturity, final double tenor, final double moneyness) {
-		return getValueAsRandomVariable(new DataKey(maturity, tenor, moneyness));
+	public RandomVariable getValue(final double maturity, final double tenor, final double moneyness) {
+		return getValue(new DataKey(maturity, tenor, moneyness));
 	}
 
 	/**
@@ -638,8 +638,8 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value as stored in the lattice.
 	 */
-	public RandomVariable getValueAsRandomVariable(final int maturityInMonths, final int tenorInMonths, final int moneynessBP) {
-		return getValueAsRandomVariable(new DataKey(maturityInMonths, tenorInMonths, moneynessBP));
+	public RandomVariable getValue(final int maturityInMonths, final int tenorInMonths, final int moneynessBP) {
+		return getValue(new DataKey(maturityInMonths, tenorInMonths, moneynessBP));
 	}
 
 	/**
@@ -650,17 +650,17 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value as stored in the lattice.
 	 */
-	public RandomVariable getValueAsRandomVariable(final String tenorCode, final int moneynessBP) {
-		return getValueAsRandomVariable(new DataKey(tenorCode, moneynessBP));
+	public RandomVariable getValue(final String tenorCode, final int moneynessBP) {
+		return getValue(new DataKey(tenorCode, moneynessBP));
 	}
 
 	/**
-	 * Internal getValueAsRandomVariable method for other methods to call.
+	 * Internal getValue method for other methods to call.
 	 *
 	 * @param key
 	 * @return The value as stored in the lattice.
 	 */
-	private RandomVariable getValueAsRandomVariable(final DataKey key) {
+	private RandomVariable getValue(final DataKey key) {
 		final RandomVariable value = entryMap.get(key);
 		if(value == null) { throw new IllegalArgumentException("No swaption quote for requested lattice node."); }
 		return value;
@@ -679,9 +679,9 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value converted to the convention.
 	 */
-	public RandomVariable getValueAsRandomVariable(final double maturity, final double tenor, final double moneyness, final QuotingConvention convention, final RandomVariable displacement, final AnalyticModel model) {
+	public RandomVariable getValue(final double maturity, final double tenor, final double moneyness, final QuotingConvention convention, final RandomVariable displacement, final AnalyticModel model) {
 		final DataKey key = new DataKey(maturity, tenor, moneyness);
-		return convertToConvention(getValueAsRandomVariable(key), key, convention, displacement, quotingConvention, this.displacement, model);
+		return convertToConvention(getValue(key), key, convention, displacement, quotingConvention, this.displacement, model);
 	}
 
 	/**
@@ -697,9 +697,9 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value converted to the convention.
 	 */
-	public RandomVariable getValueAsRandomVariable(final int maturityInMonths, final int tenorInMonths, final int moneynessBP, final QuotingConvention convention, final RandomVariable displacement, final AnalyticModel model) {
+	public RandomVariable getValue(final int maturityInMonths, final int tenorInMonths, final int moneynessBP, final QuotingConvention convention, final RandomVariable displacement, final AnalyticModel model) {
 		final DataKey key = new DataKey(maturityInMonths, tenorInMonths, moneynessBP);
-		return convertToConvention(getValueAsRandomVariable(key), key, convention, displacement, quotingConvention, this.displacement, model);
+		return convertToConvention(getValue(key), key, convention, displacement, quotingConvention, this.displacement, model);
 	}
 
 	/**
@@ -714,9 +714,9 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value converted to the convention.
 	 */
-	public RandomVariable getValueAsRandomVariable(final String tenorCode, final int moneynessBP, final QuotingConvention convention, final RandomVariable displacement, final AnalyticModel model) {
+	public RandomVariable getValue(final String tenorCode, final int moneynessBP, final QuotingConvention convention, final RandomVariable displacement, final AnalyticModel model) {
 		final DataKey key = new DataKey(tenorCode, moneynessBP);
-		return convertToConvention(getValueAsRandomVariable(key), key, convention, displacement, quotingConvention, this.displacement, model);
+		return convertToConvention(getValue(key), key, convention, displacement, quotingConvention, this.displacement, model);
 	}
 
 	/**
@@ -741,12 +741,12 @@ public class SwaptionDataLattice implements Serializable {
 		}
 		final Schedule floating = floatMetaSchedule.generateSchedule(getReferenceDate(), key.maturity, key.tenor);
 		final Schedule fixed = fixMetaSchedule.generateSchedule(getReferenceDate(), key.maturity, key.tenor);
-		final RandomVariable forward = Swap.getForwardSwapRateAsRandomVariable(fixed, floating, model.getForwardCurve(forwardCurveName), model);
+		final RandomVariable forward = Swap.getForwardSwapRate(fixed, floating, model.getForwardCurve(forwardCurveName), model);
 		final double maturity = floating.getFixing(0);
 		final double offset = key.moneyness / 10000.0;
 		// Keys use the original lattice's payer/receiver moneyness convention.
 		final RandomVariable strike = forward.add(quotingConvention == QuotingConvention.RECEIVERPRICE ? -offset : offset);
-		final RandomVariable unit = SwapAnnuity.getSwapAnnuityAsRandomVariable(fixed.getFixing(0), fixed, model.getDiscountCurve(discountCurveName), model);
+		final RandomVariable unit = SwapAnnuity.getSwapAnnuity(fixed.getFixing(0), fixed, model.getDiscountCurve(discountCurveName), model);
 		final RandomVariable payerPrice;
 		switch(fromConvention) {
 		case PAYERPRICE: payerPrice = value; break;
@@ -816,7 +816,7 @@ public class SwaptionDataLattice implements Serializable {
 	/**
 	 * @return The displacement, used in case of {@link QuotingConvention}{@code .PAYERVOLATILITYLOGNORMAL}.
 	 */
-	public RandomVariable getDisplacementAsRandomVariable() {
+	public RandomVariable getDisplacement() {
 		return displacement;
 	}
 
@@ -851,12 +851,12 @@ public class SwaptionDataLattice implements Serializable {
 	@Override
 	public String toString() {
 		final StringBuilder builder = new StringBuilder(super.toString());
-		builder.append("[referenceDate= " + getReferenceDate() + ", quotingConvention= " + getQuotingConvention() + ", displacement= " + getDisplacementAsRandomVariable() +
+		builder.append("[referenceDate= " + getReferenceDate() + ", quotingConvention= " + getQuotingConvention() + ", displacement= " + getDisplacement() +
 				", forwardCurveName= " + getForwardCurveName() + ", discountCurveName= " + getDiscountCurveName() + ", floatMetaSchedule= " + getFloatMetaSchedule() +
 				", fixMetaSchedule= " + getFixMetaSchedule() +", Entries:\n");
 		builder.append("Maturity\tTenor\tMoneyness\tValue\n");
 		for(final DataKey key : entryMap.keySet()) {
-			builder.append(key.maturity + "\t" + key.tenor + "\t" + key.moneyness + "\t" + getValueAsRandomVariable(key) + "\n");
+			builder.append(key.maturity + "\t" + key.tenor + "\t" + key.moneyness + "\t" + getValue(key) + "\n");
 		}
 		builder.append("]");
 
@@ -964,38 +964,38 @@ public class SwaptionDataLattice implements Serializable {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double maturity, final double tenor, final double moneyness) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, tenor, moneyness));
+	public double getValueAsDouble(final double maturity, final double tenor, final double moneyness) {
+		return ScalarAdapter.toDouble(getValue(maturity, tenor, moneyness));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final int maturityInMonths, final int tenorInMonths, final int moneynessBP) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturityInMonths, tenorInMonths, moneynessBP));
+	public double getValueAsDouble(final int maturityInMonths, final int tenorInMonths, final int moneynessBP) {
+		return ScalarAdapter.toDouble(getValue(maturityInMonths, tenorInMonths, moneynessBP));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final String tenorCode, final int moneynessBP) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(tenorCode, moneynessBP));
+	public double getValueAsDouble(final String tenorCode, final int moneynessBP) {
+		return ScalarAdapter.toDouble(getValue(tenorCode, moneynessBP));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double maturity, final double tenor, final double moneyness, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, tenor, moneyness, convention, ScalarAdapter.toRandomVariable(displacement), model));
+	public double getValueAsDouble(final double maturity, final double tenor, final double moneyness, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
+		return ScalarAdapter.toDouble(getValue(maturity, tenor, moneyness, convention, ScalarAdapter.toRandomVariable(displacement), model));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final int maturityInMonths, final int tenorInMonths, final int moneynessBP, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturityInMonths, tenorInMonths, moneynessBP, convention, ScalarAdapter.toRandomVariable(displacement), model));
+	public double getValueAsDouble(final int maturityInMonths, final int tenorInMonths, final int moneynessBP, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
+		return ScalarAdapter.toDouble(getValue(maturityInMonths, tenorInMonths, moneynessBP, convention, ScalarAdapter.toRandomVariable(displacement), model));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final String tenorCode, final int moneynessBP, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(tenorCode, moneynessBP, convention, ScalarAdapter.toRandomVariable(displacement), model));
+	public double getValueAsDouble(final String tenorCode, final int moneynessBP, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
+		return ScalarAdapter.toDouble(getValue(tenorCode, moneynessBP, convention, ScalarAdapter.toRandomVariable(displacement), model));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getDisplacement() {
-		return ScalarAdapter.toDouble(getDisplacementAsRandomVariable());
+	public double getDisplacementAsDouble() {
+		return ScalarAdapter.toDouble(getDisplacement());
 	}
 
 	private void writeObject(final ObjectOutputStream output) throws IOException {

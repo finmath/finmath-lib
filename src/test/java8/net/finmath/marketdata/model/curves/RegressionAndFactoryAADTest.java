@@ -37,7 +37,7 @@ public class RegressionAndFactoryAADTest {
 			final Curve curve = estimation.getRegressionCurve();
 			assertSame(curve, estimation.getRegressionCurve());
 			for(final double time : new double[] {0, 0.4, 1, 1.5, 2.7, 3}) {
-				final RandomVariableDifferentiable value = (RandomVariableDifferentiable)curve.getValueAsRandomVariable(time);
+				final RandomVariableDifferentiable value = (RandomVariableDifferentiable)curve.getValue(time);
 				assertEquals(2+3*time, value.get(0), 1E-12);
 				assertEquals(5-0.7*time, value.get(1), 1E-12);
 				final Map<Long, RandomVariable> gradient = value.getGradient();
@@ -54,8 +54,8 @@ public class RegressionAndFactoryAADTest {
 							up[j] = new RandomVariableFromDoubleArray(y[j].get(0)+(i == j ? h : 0));
 							down[j] = new RandomVariableFromDoubleArray(y[j].get(0)-(i == j ? h : 0));
 						}
-						final double bump = (new CurveEstimation(DATE, 0.7, x, up, partition, 0.4, kernel).getRegressionCurve().getValueAsRandomVariable(time).doubleValue()
-								-new CurveEstimation(DATE, 0.7, x, down, partition, 0.4, kernel).getRegressionCurve().getValueAsRandomVariable(time).doubleValue())/(2*h);
+						final double bump = (new CurveEstimation(DATE, 0.7, x, up, partition, 0.4, kernel).getRegressionCurve().getValue(time).doubleValue()
+								-new CurveEstimation(DATE, 0.7, x, down, partition, 0.4, kernel).getRegressionCurve().getValue(time).doubleValue())/(2*h);
 						assertEquals(bump, derivative.get(0), 1E-8);
 					}
 				}
@@ -97,8 +97,8 @@ public class RegressionAndFactoryAADTest {
 		final Curve curve = CurveFactory.createIndexCurveWithSeasonality("CPI", DATE, fixings, null, null, rates, null, null);
 		final net.finmath.marketdata.model.curves.Curve primitive = net.finmath.marketdata.model.curves.CurveFactory.createIndexCurveWithSeasonality("CPI", DATE, primitiveFixings, null, null, primitiveRates, null, null);
 		final double time = FloatingpointDate.getFloatingPointDateFromDate(DATE, maturity);
-		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)curve.getValueAsRandomVariable(time);
-		assertEquals(primitive.getValue(time), value.doubleValue(), 1E-12);
+		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)curve.getValue(time);
+		assertEquals(primitive.getValueAsDouble(time), value.doubleValue(), 1E-12);
 		assertEquals(102, value.doubleValue(), 1E-12);
 		assertEquals(100, value.getGradient().get(quote.getID()).doubleValue(), 1E-12);
 	}
@@ -117,7 +117,7 @@ public class RegressionAndFactoryAADTest {
 		adjustments.put("february", february);
 		final Curve curve = CurveFactory.createIndexCurveWithSeasonality("CPI", DATE, fixings, adjustments, null, rates, null, null);
 		final double time = FloatingpointDate.getFloatingPointDateFromDate(DATE, DATE.plusMonths(1));
-		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)curve.getValueAsRandomVariable(time);
+		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)curve.getValue(time);
 		assertEquals(100*Math.exp(0.12/12), value.doubleValue(), 1E-12);
 		assertEquals(value.doubleValue()/12, value.getGradient().get(february.getID()).doubleValue(), 1E-12);
 	}

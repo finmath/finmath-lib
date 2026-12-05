@@ -40,7 +40,7 @@ public class MultiPiterbargAnnuityMapping implements AnnuityMapping {
 		this(
 				fixSchedule,
 				floatSchedule,
-				Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model),
+				Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model),
 				model,
 				discountCurveName,
 				forwardCurveName,
@@ -81,8 +81,8 @@ public class MultiPiterbargAnnuityMapping implements AnnuityMapping {
 
 		this.basicMapping = new BasicPiterbargAnnuityMapping(fixSchedule, floatSchedule, strike, tempModel, discountCurveName, tempCube.getName(),
 				lowerBound, upperBound, numberOfEvaluationPoints);
-		this.iborSwapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), tempModel);
-		this.oisSwapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, forwardFromDiscount, tempModel);
+		this.iborSwapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), tempModel);
+		this.oisSwapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, forwardFromDiscount, tempModel);
 	}
 
 	@Override

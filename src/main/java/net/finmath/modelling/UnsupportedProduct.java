@@ -11,6 +11,7 @@ import java.util.Map;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.products.AnalyticProduct;
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * A product throwing an exception if its <code>getValue</code> method is called.
@@ -36,12 +37,12 @@ public class UnsupportedProduct implements Product, AnalyticProduct, Serializabl
 	}
 
 	@Override
-	public Object getValue(final double evaluationTime, final Model model) {
+	public RandomVariable getValue(final double evaluationTime, final Model model) {
 		throw exception instanceof RuntimeException ? (RuntimeException)exception : new RuntimeException(exception);
 	}
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 		throw exception instanceof RuntimeException ? (RuntimeException)exception : new RuntimeException(exception);
 	}
 

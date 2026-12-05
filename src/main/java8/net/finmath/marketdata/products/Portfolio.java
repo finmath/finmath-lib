@@ -35,7 +35,7 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	 * of an array of products and a corresponding array of weights.
 	 * The value of the portfolio is given by the sum over
 	 * <code>
-	 * 	weights[i] * products.get(i).getValueAsRandomVariable(evaluationTime, model)
+	 * 	weights[i] * products.get(i).getValue(evaluationTime, model)
 	 * </code>
 	 *
 	 * Note that a product in the array of products may itself be
@@ -58,7 +58,7 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	 * of an array of products and a corresponding array of weights.
 	 * The value of the portfolio is given by the sum over
 	 * <code>
-	 * 	weights[i] * products.get(i).getValueAsRandomVariable(evaluationTime, model)
+	 * 	weights[i] * products.get(i).getValue(evaluationTime, model)
 	 * </code>
 	 *
 	 * The portfolio is created by taking all products and weights of a given portfolio
@@ -98,7 +98,7 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	 *
 	 * The value of the portfolio is given by the sum over
 	 * <code>
-	 * 	products.get(i).getValueAsRandomVariable(evaluationTime, model)
+	 * 	products.get(i).getValue(evaluationTime, model)
 	 * </code>
 	 *
 	 * Note that a product in the array of products may itself be
@@ -111,13 +111,13 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 		RandomVariable value = model.getRandomVariableForConstant(0.0);
 
 		final List<RandomVariable> productValues	= products.parallelStream().map(new Function<AnalyticProduct, RandomVariable>() {
 			@Override
 			public RandomVariable apply(final AnalyticProduct product) {
-				return product.getValueAsRandomVariable(evaluationTime, model);
+				return product.getValue(evaluationTime, model);
 			}
 		}).collect(Collectors.toList());
 		final List<RandomVariable> weightsRandomVariables = weights.parallelStream().map(new Function<Double, RandomVariable>() {
@@ -152,6 +152,6 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 		return Collections.unmodifiableList(weights);
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 }

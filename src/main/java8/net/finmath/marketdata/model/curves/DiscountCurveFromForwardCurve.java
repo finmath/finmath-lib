@@ -107,18 +107,18 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.DiscountCurve#getDiscountFactorAsRandomVariable(double)
+	 * @see net.finmath.marketdata.DiscountCurve#getDiscountFactor(double)
 	 */
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final double maturity) {
-		return getDiscountFactorAsRandomVariable(null, maturity);
+	public RandomVariable getDiscountFactor(final double maturity) {
+		return getDiscountFactor(null, maturity);
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.DiscountCurve#getDiscountFactorAsRandomVariable(double)
+	 * @see net.finmath.marketdata.DiscountCurve#getDiscountFactor(double)
 	 */
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final AnalyticModel model, final double maturity) {
+	public RandomVariable getDiscountFactor(final AnalyticModel model, final double maturity) {
 		ForwardCurve	forwardCurve;
 		if(this.forwardCurve != null) {
 			forwardCurve = this.forwardCurve;
@@ -137,7 +137,7 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 			if(paymentOffset <= 0) {
 				throw new RuntimeException("Trying to calculate a discount curve from a forward curve with non-positive payment offset.");
 			}
-			discountFactor = forwardCurve.getForwardAsRandomVariable(model, time).mult(Math.min(paymentOffset, maturity-time) * timeScaling).add(1.0).pow(-1.0).mult(discountFactor);
+			discountFactor = forwardCurve.getForward(model, time).mult(Math.min(paymentOffset, maturity-time) * timeScaling).add(1.0).pow(-1.0).mult(discountFactor);
 			time += paymentOffset;
 		}
 
@@ -145,15 +145,15 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValueAsRandomVariable(double)
+	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValue(double)
 	 */
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
-		return getDiscountFactorAsRandomVariable(model, time);
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+		return getDiscountFactor(model, time);
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
+	public RandomVariable[] getParameter() {
 		return null;
 	}
 
@@ -212,16 +212,16 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 	}
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(maturity)); }
+	public double getDiscountFactorAsDouble(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(model, maturity)); }
+	public double getDiscountFactorAsDouble(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(model, maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }

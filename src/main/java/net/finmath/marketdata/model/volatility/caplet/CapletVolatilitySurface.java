@@ -58,24 +58,24 @@ public class CapletVolatilitySurface extends AbstractVolatilitySurface {
 		this(name, date, new Scalar(volatility), maturities, strikes, forward, convention, discount);
 	}
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double maturity, final double strike, final QuotingConvention convention) { return getValueAsRandomVariable(null, maturity, new Scalar(strike), convention); }
+	public RandomVariable getValue(final double maturity, final double strike, final QuotingConvention convention) { return getValue(null, maturity, new Scalar(strike), convention); }
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) { return getValueAsRandomVariable(model, maturity, new Scalar(strike), convention); }
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) { return getValue(model, maturity, new Scalar(strike), convention); }
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
 		if(maturity <= 0) { return new Scalar(0); }
 		int nearest = 0;
 		for(int i=1; i<maturities.length; i++) { if(Math.abs(maturities[i]-maturity) < Math.abs(maturities[nearest]-maturity)) { nearest = i; } }
 		RandomVariable query = strike;
 		if(maturity != maturities[nearest]) {
 			if(getForwardCurve() == null) { throw new IllegalArgumentException("Off-node maturity requires a forward curve for iso-moneyness adjustment."); }
-			query = query.add(getForwardCurve().getForwardAsRandomVariable(model, maturities[nearest])).sub(getForwardCurve().getForwardAsRandomVariable(model, maturity));
+			query = query.add(getForwardCurve().getForward(model, maturities[nearest])).sub(getForwardCurve().getForward(model, maturity));
 		}
-		final RandomVariable quote = smile.calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(query, nearest);
-		return convertFromToAsRandomVariable(model, maturity, strike, quote, getQuotingConvention(), convention);
+		final RandomVariable quote = smile.calculateInterpolatedExtrapolatedSmileVolatility(query, nearest);
+		return convertFromTo(model, maturity, strike, quote, getQuotingConvention(), convention);
 	}
 	/** @return A defensive matrix sharing the immutable input RVs. */
-	public RandomVariable[][] getVolatilityMatrixAsRandomVariable() {
+	public RandomVariable[][] getVolatilityMatrix() {
 		final RandomVariable[][] copy = new RandomVariable[volatilities.length][];
 		for(int i=0; i<copy.length; i++) { copy[i] = volatilities[i].clone(); }
 		return copy;
@@ -97,12 +97,12 @@ public class CapletVolatilitySurface extends AbstractVolatilitySurface {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, strike, quotingConvention));
+	public double getValueAsDouble(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(model, maturity, strike, quotingConvention));
+	public double getValueAsDouble(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));
 	}
 }

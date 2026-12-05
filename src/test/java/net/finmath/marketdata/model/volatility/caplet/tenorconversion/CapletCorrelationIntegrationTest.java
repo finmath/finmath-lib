@@ -41,7 +41,7 @@ public class CapletCorrelationIntegrationTest {
 	public void inferredCorrelationMatchesIndependentVarianceEquationAndRebootstrapBumps() throws CalculationException {
 		final RandomVariableDifferentiable shortQuote = FACTORY.createRandomVariable(.2), longQuote = FACTORY.createRandomVariable(.16);
 		final RandomVariableDifferentiable forward = FACTORY.createRandomVariable(.03);
-		final RandomVariable result = provider(shortQuote,longQuote).get3MCorrelationAsRandomVariable(.5,.75,model(forward));
+		final RandomVariable result = provider(shortQuote,longQuote).get3MCorrelation(.5,.75,model(forward));
 		final Schedule shortSchedule = schedule(Frequency.QUARTERLY), longSchedule = schedule(Frequency.SEMIANNUAL);
 		final double longAccrual = longSchedule.getPeriodLength(0);
 		final double[] weights = new double[2];
@@ -70,10 +70,10 @@ public class CapletCorrelationIntegrationTest {
 		final CapVolMarketData longData = data("6M",6,new Scalar(.16));
 		final CorrelationProviderTenorBasis provider = new CorrelationProviderTenorBasis(shortData,longData);
 		final AnalyticModel oldModel = model(oldForward), newModel = model(newForward);
-		final RandomVariable oldValue = provider.get3MCorrelationAsRandomVariable(.5,.75,oldModel);
-		assertSame(oldValue,provider.get3MCorrelationAsRandomVariable(.5,.75,oldModel));
+		final RandomVariable oldValue = provider.get3MCorrelation(.5,.75,oldModel);
+		assertSame(oldValue,provider.get3MCorrelation(.5,.75,oldModel));
 		shortData.setCapVolMatrixEntry(0,0,newQuote);
-		final RandomVariable newValue = provider.get3MCorrelationAsRandomVariable(.5,.75,newModel);
+		final RandomVariable newValue = provider.get3MCorrelation(.5,.75,newModel);
 		assertNotSame(oldValue,newValue);
 		assertEquals(oldValue.doubleValue(),newValue.doubleValue(),1E-12);
 		assertNotNull(gradient(newValue).get(newForward.getID()));
@@ -81,17 +81,17 @@ public class CapletCorrelationIntegrationTest {
 		assertFalse(gradient(newValue).containsKey(oldForward.getID()));
 		assertFalse(gradient(newValue).containsKey(newQuote.getID()));
 		((AnalyticModelFromCurvesAndVols)newModel).setCurve(forward(mutatedForward));
-		final RandomVariable mutatedValue = provider.get3MCorrelationAsRandomVariable(.5,.75,newModel);
+		final RandomVariable mutatedValue = provider.get3MCorrelation(.5,.75,newModel);
 		assertNotNull(gradient(mutatedValue).get(mutatedForward.getID()));
 		assertFalse(gradient(mutatedValue).containsKey(newForward.getID()));
-		final RandomVariable newQuoteValue = new CorrelationProviderTenorBasis(shortData,longData).get3MCorrelationAsRandomVariable(.5,.75,newModel);
+		final RandomVariable newQuoteValue = new CorrelationProviderTenorBasis(shortData,longData).get3MCorrelation(.5,.75,newModel);
 		assertNotNull(gradient(newQuoteValue).get(newQuote.getID()));
 		assertFalse(gradient(newQuoteValue).containsKey(oldQuote.getID()));
 		assertNotNull(gradient(oldValue).get(oldForward.getID()),"A later cache replacement must not mutate an earlier result.");
 	}
 
 	private static double value(final double shortQuote, final double longQuote, final double forward) throws CalculationException {
-		return provider(new Scalar(shortQuote),new Scalar(longQuote)).get3MCorrelationAsRandomVariable(.5,.75,model(new Scalar(forward))).doubleValue();
+		return provider(new Scalar(shortQuote),new Scalar(longQuote)).get3MCorrelation(.5,.75,model(new Scalar(forward))).doubleValue();
 	}
 	private static CorrelationProviderTenorBasis provider(final RandomVariable shortQuote, final RandomVariable longQuote) {
 		return new CorrelationProviderTenorBasis(data("3M",3,shortQuote),data("6M",6,longQuote));

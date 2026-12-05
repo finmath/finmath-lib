@@ -173,14 +173,14 @@ public class SwaptionSingleCurveAnalyticApproximation extends AbstractTermStruct
 		// Calculate discount factor at swap start
 		discountFactors[0] = 1.0;
 		for(int liborPeriodIndex = 0; liborPeriodIndex < swapStartIndex; liborPeriodIndex++) {
-			final double libor = forwardCurve.getForward(null, liborPeriodDiscretization.getTime(liborPeriodIndex));
+			final double libor = forwardCurve.getForwardAsDouble(null, liborPeriodDiscretization.getTime(liborPeriodIndex));
 			final double liborPeriodLength = liborPeriodDiscretization.getTimeStep(liborPeriodIndex);
 			discountFactors[0] /= 1 + libor * liborPeriodLength;
 		}
 
 		// Calculate discount factors for swap period ends (used for swap annuity)
 		for(int liborPeriodIndex = swapStartIndex; liborPeriodIndex < swapEndIndex; liborPeriodIndex++) {
-			final double libor = forwardCurve.getForward(null, liborPeriodDiscretization.getTime(liborPeriodIndex));
+			final double libor = forwardCurve.getForwardAsDouble(null, liborPeriodDiscretization.getTime(liborPeriodIndex));
 			final double liborPeriodLength = liborPeriodDiscretization.getTimeStep(liborPeriodIndex);
 
 			forwardRates[liborPeriodIndex-swapStartIndex]       = libor;

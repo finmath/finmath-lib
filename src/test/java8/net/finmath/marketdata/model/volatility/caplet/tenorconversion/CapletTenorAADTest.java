@@ -35,17 +35,17 @@ public class CapletTenorAADTest {
 		final CapVolMarketData data = new CapVolMarketData("3M","OIS",CapTenorStructure.EUR,expiries,new RandomVariable[] {strike},matrix,shift,3);
 		matrix[0][0] = passive(.9);
 		expiries[0] = 24;
-		assertSame(vol,data.getCapVolDataAsRandomVariable(0,0));
-		assertSame(strike,data.getStrikeAsRandomVariable(0));
-		assertSame(shift,data.getShiftAsRandomVariable());
+		assertSame(vol,data.getCapVolData(0,0));
+		assertSame(strike,data.getStrike(0));
+		assertSame(shift,data.getShift());
 		assertEquals(12,data.getMaxExpiryInMonths());
 		assertEquals(0,data.getColumnIndex(.02));
-		assertSame(vol,data.getCapVolDataAsRandomVariable(12,.02));
+		assertSame(vol,data.getCapVolData(12,.02));
 		final CapVolMarketData snapshot = data.snapshot();
 		data.setCapVolMatrixEntry(0,0,passive(.4));
-		data.getVolMatrixAsRandomVariable()[0][0] = passive(.8);
-		assertEquals(.4,data.getCapVolDataAsRandomVariable(0,0).doubleValue(),0);
-		assertSame(vol,snapshot.getCapVolDataAsRandomVariable(0,0));
+		data.getVolMatrix()[0][0] = passive(.8);
+		assertEquals(.4,data.getCapVolData(0,0).doubleValue(),0);
+		assertSame(vol,snapshot.getCapVolData(0,0));
 		assertEquals("3M",CapVolMarketData.getOffsetCodeFromIndex("EUR3M"));
 	}
 
@@ -59,12 +59,12 @@ public class CapletTenorAADTest {
 		final net.finmath.marketdata.model.volatility.caplet.smile.LinearSmileInterpolater primitive = new net.finmath.marketdata.model.volatility.caplet.smile.LinearSmileInterpolater(vols,strikes);
 		for(int row=0; row<2; row++) {
 			for(final double strike : new double[] {0,.01,.02,.03,.04,.05,.06}) {
-				assertEquals(primitive.calculateInterpolatedExtrapolatedSmileVolatility(strike,row),smile.calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(strike,row).doubleValue(),1E-15);
+				assertEquals(primitive.calculateInterpolatedExtrapolatedSmileVolatilityAsDouble(strike,row),smile.calculateInterpolatedExtrapolatedSmileVolatility(strike,row).doubleValue(),1E-15);
 			}
 		}
 		final RandomVariableDifferentiable left = active(.01), right = active(.03), query = active(.02), v0 = active(.3), v1 = active(.2);
 		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)new LinearSmileInterpolater(new RandomVariable[][] {{v0,v1}},new RandomVariable[] {left,right})
-				.calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(query,0);
+				.calculateInterpolatedExtrapolatedSmileVolatility(query,0);
 		final Map<Long,RandomVariable> gradient = value.getGradient();
 		assertEquals(.25,value.doubleValue(),1E-15);
 		assertEquals(-5,gradient.get(query.getID()).doubleValue(),1E-13);
@@ -79,7 +79,7 @@ public class CapletTenorAADTest {
 		final RandomVariableDifferentiable rightQuote = (RandomVariableDifferentiable)factory.createRandomVariable(0,new double[] {.2,0});
 		final RandomVariableDifferentiable query = active(.02);
 		final LinearSmileInterpolater smile = new LinearSmileInterpolater(new RandomVariable[][] {{passive(.3),rightQuote}},new double[] {.01,.03});
-		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)smile.calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(query,0);
+		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)smile.calculateInterpolatedExtrapolatedSmileVolatility(query,0);
 		assertEquals(.25,value.get(0),1E-15);
 		assertEquals(.3,value.get(1),1E-15);
 		final Map<Long,RandomVariable> gradient = value.getGradient();
@@ -87,7 +87,7 @@ public class CapletTenorAADTest {
 		assertEquals(0,gradient.get(rightQuote.getID()).get(1),0);
 		assertEquals(0,gradient.get(query.getID()).get(1),0);
 		final RandomVariableDifferentiable knot = active(.01);
-		final RandomVariableDifferentiable atKnot = (RandomVariableDifferentiable)smile.calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(knot,0);
+		final RandomVariableDifferentiable atKnot = (RandomVariableDifferentiable)smile.calculateInterpolatedExtrapolatedSmileVolatility(knot,0);
 		assertEquals(0,atKnot.getGradient().get(knot.getID()).get(0),0);
 	}
 
@@ -98,7 +98,7 @@ public class CapletTenorAADTest {
 		final CorrelationProvider provider = CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> first == second ? passive(1) : rho);
 		final double[] times = {.25,.5,.75,1,1.25,1.5,1.75};
 		final RandomVariable[][] matrix = flat(volatility,times.length,3);
-		final RandomVariable[][] result = new TenorConverter(provider,3,6,times,new double[] {.01,.03,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenorAsRandomVariable();
+		final RandomVariable[][] result = new TenorConverter(provider,3,6,times,new double[] {.01,.03,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenor();
 		final double weight = .5*(1+.5*.03)/(1+.25*.02)*.02/.03;
 		final double expected = .2*weight*Math.sqrt(2+2*.6);
 		assertEquals(3,result.length);
@@ -110,7 +110,7 @@ public class CapletTenorAADTest {
 		assertEquals(expected*(.5/(1+.5*.03)-1/.03),gradient.get(newForward.getID()).doubleValue(),1E-12);
 		assertEquals(expected*(1/.02-.25/(1+.25*.02)),gradient.get(oldForward.getID()).doubleValue(),1E-12);
 		final RandomVariable[][] recovered = new TenorConverter(provider,6,3,new double[] {.5,1,1.5},new double[] {.01,.03,.05},result,
-				CapTenorStructure.EUR,model,"OIS","NEW","OLD").convertTenorAsRandomVariable();
+				CapTenorStructure.EUR,model,"OIS","NEW","OLD").convertTenor();
 		assertEquals(7,recovered.length);
 		for(final RandomVariable[] row : recovered) {
 			for(final RandomVariable entry : row) {
@@ -129,17 +129,17 @@ public class CapletTenorAADTest {
 		final double[] times = {.25,.5,.75,1,1.25,1.5,1.75};
 		final AnalyticModel model = model(passive(.02),passive(.03));
 		final CorrelationProvider provider = CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> first == second ? passive(1) : rho);
-		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)new TenorConverter(provider,3,6,times,new double[] {.01,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenorAsRandomVariable()[0][0];
+		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)new TenorConverter(provider,3,6,times,new double[] {.01,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenor()[0][0];
 		for(final double h : new double[] {1E-3,1E-4,1E-5}) {
 			final CorrelationProvider up = CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> passive(first == second ? 1 : .4+h));
 			final CorrelationProvider down = CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> passive(first == second ? 1 : .4-h));
-			final double plus = new TenorConverter(up,3,6,times,new double[] {.01,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenorAsRandomVariable()[0][0].doubleValue();
-			final double minus = new TenorConverter(down,3,6,times,new double[] {.01,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenorAsRandomVariable()[0][0].doubleValue();
+			final double plus = new TenorConverter(up,3,6,times,new double[] {.01,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenor()[0][0].doubleValue();
+			final double minus = new TenorConverter(down,3,6,times,new double[] {.01,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenor()[0][0].doubleValue();
 			assertEquals((plus-minus)/(2*h),value.getGradient().get(rho.getID()).doubleValue(),1E-8);
 		}
-		assertThrows(CalculationException.class,() -> new TenorConverter(provider,3,3,times,new double[] {.01,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenorAsRandomVariable());
+		assertThrows(CalculationException.class,() -> new TenorConverter(provider,3,3,times,new double[] {.01,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenor());
 		final CorrelationProvider invalid = CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> passive(1.1));
-		assertThrows(CalculationException.class,() -> new TenorConverter(invalid,3,6,times,new double[] {.01,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenorAsRandomVariable());
+		assertThrows(CalculationException.class,() -> new TenorConverter(invalid,3,6,times,new double[] {.01,.05},matrix,CapTenorStructure.EUR,model,"OIS","OLD","NEW").convertTenor());
 	}
 
 	@Test
@@ -153,10 +153,10 @@ public class CapletTenorAADTest {
 		final CapVolMarketData data3M = new CapVolMarketData("3M","OIS",CapTenorStructure.EUR,new int[] {12},new double[] {.02},flat(passive(.2),1,1),0,3);
 		final CapVolMarketData data6M = new CapVolMarketData("6M","OIS",CapTenorStructure.EUR,new int[] {12},new double[] {.02},flat(passive(.2),1,1),0,6);
 		final CorrelationProviderTenorBasis provider = new CorrelationProviderTenorBasis(data3M,data6M);
-		assertThrows(CalculationException.class,() -> provider.get3MCorrelationAsRandomVariable(.25,.5,null));
-		assertThrows(CalculationException.class,() -> provider.get6MCorrelationAsRandomVariable(.5,1,null));
-		assertThrows(CalculationException.class,() -> provider.getCorrelationAsRandomVariable(1,.25,.5,null,"OIS"));
-		assertEquals(1,provider.get3MCorrelationAsRandomVariable(.5,.5,null).doubleValue(),0);
+		assertThrows(CalculationException.class,() -> provider.get3MCorrelation(.25,.5,null));
+		assertThrows(CalculationException.class,() -> provider.get6MCorrelation(.5,1,null));
+		assertThrows(CalculationException.class,() -> provider.getCorrelation(1,.25,.5,null,"OIS"));
+		assertEquals(1,provider.get3MCorrelation(.5,.5,null).doubleValue(),0);
 	}
 
 	@Test
@@ -168,12 +168,12 @@ public class CapletTenorAADTest {
 				new net.finmath.marketdata.model.curves.DiscountCurveNelsonSiegelSvensson("EUR_OIS",DATE,new double[] {.02,0,0,0,1,1},1),
 				net.finmath.marketdata.model.curves.ForwardCurveInterpolation.createForwardCurveFromForwards("Forward_EUR_OLD",new double[] {0,5},new double[] {.02,.02},.25),
 				net.finmath.marketdata.model.curves.ForwardCurveInterpolation.createForwardCurveFromForwards("Forward_EUR_NEW",new double[] {0,5},new double[] {.02,.02},.5));
-		final net.finmath.marketdata.model.volatility.caplet.tenorconversion.CorrelationProvider primitiveCorrelation = (tenor,first,second,context,index) -> first == second ? 1 : .4;
+		final net.finmath.marketdata.model.volatility.caplet.tenorconversion.CorrelationProvider primitiveCorrelation = (tenor,first,second,context,index) -> passive(first == second ? 1 : .4);
 		final double[][] primitive = new net.finmath.marketdata.model.volatility.caplet.tenorconversion.TenorConverter(primitiveCorrelation,3,6,times,strikes,volatilities,
-				net.finmath.marketdata.model.volatility.caplet.CapTenorStructure.EUR,primitiveModel,"OIS","OLD","NEW").convertTenor();
+				net.finmath.marketdata.model.volatility.caplet.CapTenorStructure.EUR,primitiveModel,"OIS","OLD","NEW").convertTenorAsDouble();
 		final CorrelationProvider correlation = CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> passive(first == second ? 1 : .4));
 		final RandomVariable[][] actual = new TenorConverter(correlation,3,6,times,strikes,flat(passive(.2),times.length,strikes.length),
-				CapTenorStructure.EUR,model(passive(.02),passive(.02)),"OIS","OLD","NEW").convertTenorAsRandomVariable();
+				CapTenorStructure.EUR,model(passive(.02),passive(.02)),"OIS","OLD","NEW").convertTenor();
 		for(int row=0; row<actual.length; row++) {
 			for(int column=0; column<actual[row].length; column++) { assertEquals(primitive[row][column],actual[row][column].doubleValue(),1E-14); }
 		}
@@ -184,7 +184,7 @@ public class CapletTenorAADTest {
 		final RandomVariableDifferentiable rho = (RandomVariableDifferentiable)factory.createRandomVariable(0,new double[] {0,.6});
 		final CorrelationProvider provider = CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> first == second ? passive(1) : rho);
 		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)new TenorConverter(provider,3,6,new double[] {.25,.5,.75},new double[] {.01,.05},flat(passive(.2),3,2),
-				CapTenorStructure.EUR,model(passive(.02),passive(.03)),"OIS","OLD","NEW").convertTenorAsRandomVariable()[0][0];
+				CapTenorStructure.EUR,model(passive(.02),passive(.03)),"OIS","OLD","NEW").convertTenor()[0][0];
 		final double weight = .5*(1+.5*.03)/(1+.25*.02)*.02/.03;
 		for(int path=0; path<2; path++) {
 			assertEquals(.2*weight*Math.sqrt(2+2*rho.get(path)),value.get(path),1E-14);
@@ -197,7 +197,7 @@ public class CapletTenorAADTest {
 		final RandomVariableDifferentiable oldShift = active(.01), newShift = active(.02);
 		final CorrelationProvider correlation = CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> passive(first == second ? 1 : .6));
 		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)new TenorConverter(correlation,3,6,new double[] {.25,.5,.75},
-				new RandomVariable[] {passive(.01),passive(.05)},flat(passive(.2),3,2),CapTenorStructure.EUR,model(passive(.02),passive(.03)),"OIS","OLD","NEW",oldShift,newShift).convertTenorAsRandomVariable()[0][0];
+				new RandomVariable[] {passive(.01),passive(.05)},flat(passive(.2),3,2),CapTenorStructure.EUR,model(passive(.02),passive(.03)),"OIS","OLD","NEW",oldShift,newShift).convertTenor()[0][0];
 		final double expected = .2*.5*(1+.5*.03)/(1+.25*.02)*(.02+.01)/(.03+.02)*Math.sqrt(3.2);
 		assertEquals(expected,value.doubleValue(),1E-14);
 		assertEquals(expected/.03,value.getGradient().get(oldShift.getID()).doubleValue(),1E-12);
@@ -207,7 +207,7 @@ public class CapletTenorAADTest {
 		final double compound = (Math.pow(1+shortTenor*forward,2)-1)/longTenor;
 		final CorrelationProvider perfect = CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> passive(1));
 		final double converted = new TenorConverter(perfect,3,6,new double[] {.25,.5,.75},new double[] {.01,.05},flat(passive(.2),3,2),
-				CapTenorStructure.EUR,model(passive(forward),passive(compound)),"OIS","OLD","NEW").convertTenorAsRandomVariable()[0][0].doubleValue();
+				CapTenorStructure.EUR,model(passive(forward),passive(compound)),"OIS","OLD","NEW").convertTenor()[0][0].doubleValue();
 		final double derivativeOfCompoundedForward = 2*shortTenor*(1+shortTenor*forward)/longTenor;
 		assertEquals(.2*forward/compound*derivativeOfCompoundedForward,converted,1E-13);
 	}

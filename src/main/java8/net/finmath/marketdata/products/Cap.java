@@ -86,8 +86,8 @@ public class Cap extends AbstractAnalyticProduct {
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
-		return quotingConvention == QuotingConvention.PRICE ? getValueAsPriceAsRandomVariable(evaluationTime, model) : getImpliedVolatilityAsRandomVariable(evaluationTime, model, quotingConvention);
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
+		return quotingConvention == QuotingConvention.PRICE ? getValueAsPrice(evaluationTime, model) : getImpliedVolatility(evaluationTime, model, quotingConvention);
 	}
 
 	/**
@@ -96,7 +96,7 @@ public class Cap extends AbstractAnalyticProduct {
 	 * @param model Model context.
 	 * @return Discount-normalized price.
 	 */
-	public RandomVariable getValueAsPriceAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValueAsPrice(final double evaluationTime, final AnalyticModel model) {
 		final VolatilitySurface surface = model.getVolatilitySurface(volatilitySurfaceName);
 		if(surface == null) { throw new IllegalArgumentException("Missing volatility surface " + volatilitySurfaceName); }
 		final boolean lognormal = surface.getQuotingConvention() == QuotingConvention.VOLATILITYLOGNORMAL;
@@ -104,10 +104,10 @@ public class Cap extends AbstractAnalyticProduct {
 		final RandomVariable effectiveStrike = effectiveStrike(model);
 		RandomVariable value = model.getRandomVariableForConstant(0);
 		for(final Observation observation : observations(evaluationTime, model)) {
-			final RandomVariable volatility = surface.getValueAsRandomVariable(model, observation.maturity, effectiveStrike, convention);
+			final RandomVariable volatility = surface.getValue(model, observation.maturity, effectiveStrike, convention);
 			value = value.add(OptionQuoteConversion.price(observation.forward, volatility, observation.maturity, effectiveStrike, observation.payoffUnit, lognormal));
 		}
-		return value.div(discount(model).getDiscountFactorAsRandomVariable(model, evaluationTime));
+		return value.div(discount(model).getDiscountFactor(model, evaluationTime));
 	}
 
 	/**
@@ -116,13 +116,13 @@ public class Cap extends AbstractAnalyticProduct {
 	 * @param isFirstPeriodIncluded Include first period; a single-period cap always includes it.
 	 * @return ATM rate retaining curve dependencies.
 	 */
-	public RandomVariable getATMForwardAsRandomVariable(final AnalyticModel model, final boolean isFirstPeriodIncluded) {
+	public RandomVariable getATMForward(final AnalyticModel model, final boolean isFirstPeriodIncluded) {
 		RandomVariable numerator = model.getRandomVariableForConstant(0);
 		RandomVariable annuity = model.getRandomVariableForConstant(0);
 		final int start = !isFirstPeriodIncluded && schedule.getNumberOfPeriods() > 1 ? 1 : 0;
 		for(int period = start; period < schedule.getNumberOfPeriods(); period++) {
 			if(schedule.getPayment(period) <= 0 || schedule.getPeriodLength(period) == 0) { continue; }
-			final RandomVariable unit = discount(model).getDiscountFactorAsRandomVariable(model, schedule.getPayment(period)).mult(schedule.getPeriodLength(period));
+			final RandomVariable unit = discount(model).getDiscountFactor(model, schedule.getPayment(period)).mult(schedule.getPeriodLength(period));
 			numerator = numerator.add(forward(model, period).mult(unit));
 			annuity = annuity.add(unit);
 		}
@@ -143,12 +143,12 @@ public class Cap extends AbstractAnalyticProduct {
 	 * @param convention Normal or lognormal implied volatility.
 	 * @return Implied cap volatility with connected first-order dependencies.
 	 */
-	public RandomVariable getImpliedVolatilityAsRandomVariable(final double evaluationTime, final AnalyticModel model, final QuotingConvention convention) {
+	public RandomVariable getImpliedVolatility(final double evaluationTime, final AnalyticModel model, final QuotingConvention convention) {
 		if(convention == QuotingConvention.PRICE) { throw new IllegalArgumentException("Implied volatility requires a volatility convention."); }
 		final boolean lognormal = convention == QuotingConvention.VOLATILITYLOGNORMAL;
-		final RandomVariable target = getValueAsPriceAsRandomVariable(evaluationTime, model);
+		final RandomVariable target = getValueAsPrice(evaluationTime, model);
 		final RandomVariable effectiveStrike = effectiveStrike(model);
-		final RandomVariable normalization = discount(model).getDiscountFactorAsRandomVariable(model, evaluationTime);
+		final RandomVariable normalization = discount(model).getDiscountFactor(model, evaluationTime);
 		final List<Observation> observations = observations(evaluationTime, model);
 		if(observations.isEmpty()) { throw new IllegalArgumentException("An expired cap has no implied volatility."); }
 		boolean active = target instanceof RandomVariableDifferentiable;
@@ -205,12 +205,12 @@ public class Cap extends AbstractAnalyticProduct {
 	/** @return Projection curve name. */
 	public String getForwardCurveName() { return forwardCurveName; }
 	/** @return Strike input with its dependency identity. */
-	public RandomVariable getStrikeAsRandomVariable() { return strike; }
+	public RandomVariable getStrike() { return strike; }
 	/** @return Discount curve name. */
 	public String getDiscountCurveName() { return discountCurveName; }
 
 	private RandomVariable effectiveStrike(final AnalyticModel model) {
-		return isStrikeMoneyness ? strike.add(getATMForwardAsRandomVariable(model, true)) : strike;
+		return isStrikeMoneyness ? strike.add(getATMForward(model, true)) : strike;
 	}
 
 	private DiscountCurve discount(final AnalyticModel model) {
@@ -222,10 +222,10 @@ public class Cap extends AbstractAnalyticProduct {
 	private RandomVariable forward(final AnalyticModel model, final int period) {
 		final double fixing = schedule.getFixing(period), payment = schedule.getPayment(period);
 		final ForwardCurve projection = model.getForwardCurve(forwardCurveName);
-		if(projection != null) { return projection.getForwardAsRandomVariable(model, fixing, payment - fixing); }
+		if(projection != null) { return projection.getForward(model, fixing, payment - fixing); }
 		final DiscountCurve projectionDiscount = model.getDiscountCurve(forwardCurveName);
 		if(projectionDiscount != null && fixing != payment) {
-			return projectionDiscount.getDiscountFactorAsRandomVariable(model, fixing).div(projectionDiscount.getDiscountFactorAsRandomVariable(model, payment)).sub(1).div(payment - fixing);
+			return projectionDiscount.getDiscountFactor(model, fixing).div(projectionDiscount.getDiscountFactor(model, payment)).sub(1).div(payment - fixing);
 		}
 		if(forwardCurveName != null && !forwardCurveName.isEmpty()) { throw new IllegalArgumentException("Missing projection curve " + forwardCurveName); }
 		return model.getRandomVariableForConstant(0);
@@ -235,7 +235,7 @@ public class Cap extends AbstractAnalyticProduct {
 		final List<Observation> observations = new ArrayList<>();
 		for(int period = 0; period < schedule.getNumberOfPeriods(); period++) {
 			if(schedule.getPeriodLength(period) == 0 || schedule.getPayment(period) <= evaluationTime) { continue; }
-			observations.add(new Observation(forward(model, period), discount(model).getDiscountFactorAsRandomVariable(model, schedule.getPayment(period)).mult(schedule.getPeriodLength(period)), Math.max(0, schedule.getFixing(period))));
+			observations.add(new Observation(forward(model, period), discount(model).getDiscountFactor(model, schedule.getPayment(period)).mult(schedule.getPeriodLength(period)), Math.max(0, schedule.getFixing(period))));
 		}
 		return observations;
 	}
@@ -276,19 +276,19 @@ public class Cap extends AbstractAnalyticProduct {
 		}
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValueAsPrice(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsPriceAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsPriceAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsPrice(evaluationTime, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getATMForward(final AnalyticModel model, final boolean isFirstPeriodIncluded) { return ScalarAdapter.toDouble(getATMForwardAsRandomVariable(model, isFirstPeriodIncluded)); }
+	public double getATMForwardAsDouble(final AnalyticModel model, final boolean isFirstPeriodIncluded) { return ScalarAdapter.toDouble(getATMForward(model, isFirstPeriodIncluded)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getImpliedVolatility(final double evaluationTime, final AnalyticModel model, final VolatilitySurface.QuotingConvention quotingConvention) { return ScalarAdapter.toDouble(getImpliedVolatilityAsRandomVariable(evaluationTime, model, quotingConvention)); }
+	public double getImpliedVolatilityAsDouble(final double evaluationTime, final AnalyticModel model, final VolatilitySurface.QuotingConvention quotingConvention) { return ScalarAdapter.toDouble(getImpliedVolatility(evaluationTime, model, quotingConvention)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getStrike() { return ScalarAdapter.toDouble(getStrikeAsRandomVariable()); }
+	public double getStrikeAsDouble() { return ScalarAdapter.toDouble(getStrike()); }
 
 
 	@Override

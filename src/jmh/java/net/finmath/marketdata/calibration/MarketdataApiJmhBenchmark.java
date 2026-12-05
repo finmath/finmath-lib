@@ -28,10 +28,9 @@ import net.finmath.stochastic.Scalar;
 
 /**
  * Three-way API comparison on identical OIS/3M curves and schedules.
- * Run doubleApi methods with either the frozen baseline or current main classes;
- * run randomVariableApi methods only with current classes. Trial setup uses only
- * the unchanged double API, so the same compiled harness serves both revisions.
- * The old revision is a separate JVM classpath, never an adapter labelled primitive.
+ * The current harness exercises scalar adapters and ordinary RV results.
+ * The comparison script runs the original double API in a separate JVM
+ * with the corresponding pre-migration harness.
  */
 @State(Scope.Thread)
 @BenchmarkMode(Mode.AverageTime)
@@ -65,7 +64,7 @@ public class MarketdataApiJmhBenchmark {
 		for(int i=0; i<trades.length; i++) {
 			final double independent = OIS3MCurveAADExampleTest.primitiveSwapValue(fitted,
 					OIS3MCurveAADExampleTest.TRADE_YEARS[i],OIS3MCurveAADExampleTest.COUPONS[i]);
-			if(Math.abs(trades[i].getValue(0,model)-independent)>2E-12) {
+			if(Math.abs(trades[i].getValueAsDouble(0,model)-independent)>2E-12) {
 				throw new IllegalStateException("Double API differs from independent scalar cashflow reference.");
 			}
 		}
@@ -73,26 +72,26 @@ public class MarketdataApiJmhBenchmark {
 
 	/** @return Parametric caplet surface price via the double API. */
 	@Benchmark
-	public double doubleApiCapletPrice() { return surface.getValue(model,5,.025,QuotingConvention.PRICE); }
+	public double doubleApiCapletPrice() { return surface.getValueAsDouble(model,5,.025,QuotingConvention.PRICE); }
 
 	/** @return Parametric caplet surface price with ordinary RV arithmetic. */
 	@Benchmark
-	public RandomVariable randomVariableApiCapletPrice() { return surface.getValueAsRandomVariable(model,5,.025,QuotingConvention.PRICE); }
+	public RandomVariable randomVariableApiCapletPrice() { return surface.getValue(model,5,.025,QuotingConvention.PRICE); }
 
-	/** @return One swap PV, using the unchanged double API. */
+	/** @return One swap PV using the scalar adapter. */
 	@Benchmark
-	public double doubleApiSingleSwapPV() { return trades[0].getValue(0,model); }
+	public double doubleApiSingleSwapPV() { return trades[0].getValueAsDouble(0,model); }
 
 	/** @return One swap RV, with no AAD factory or leaves. */
 	@Benchmark
-	public RandomVariable randomVariableApiSingleSwapPV() { return trades[0].getValueAsRandomVariable(0,model); }
+	public RandomVariable randomVariableApiSingleSwapPV() { return trades[0].getValue(0,model); }
 
 	/** @return Aggregate scalar PV. */
 	@Benchmark
 	public double doubleApiBookPV() {
 		double value = 0;
 		for(int copy=0; copy<bookCopies; copy++) {
-			for(int i=0; i<trades.length; i++) { value += OIS3MCurveAADExampleTest.WEIGHTS[i]*trades[i].getValue(0,model); }
+			for(int i=0; i<trades.length; i++) { value += OIS3MCurveAADExampleTest.WEIGHTS[i]*trades[i].getValueAsDouble(0,model); }
 		}
 		return value;
 	}
@@ -102,7 +101,7 @@ public class MarketdataApiJmhBenchmark {
 	public RandomVariable randomVariableApiBookPV() {
 		RandomVariable value = new Scalar(0);
 		for(int copy=0; copy<bookCopies; copy++) {
-			for(int i=0; i<trades.length; i++) { value = value.add(trades[i].getValueAsRandomVariable(0,model).mult(OIS3MCurveAADExampleTest.WEIGHTS[i])); }
+			for(int i=0; i<trades.length; i++) { value = value.add(trades[i].getValue(0,model).mult(OIS3MCurveAADExampleTest.WEIGHTS[i])); }
 		}
 		return value;
 	}

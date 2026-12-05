@@ -191,7 +191,7 @@ public class Solver {
 			throw new IllegalArgumentException("Calibration requires at least one product.");
 		}
 		final ParameterAggregation<ParameterObject> parameterAggregate = new ParameterAggregation<>(objectsToCalibrate);
-		final RandomVariable[] initialModelParameters = parameterAggregate.getParameterAsRandomVariable();
+		final RandomVariable[] initialModelParameters = parameterAggregate.getParameter();
 		if(initialModelParameters == null || initialModelParameters.length == 0) {
 			throw new IllegalArgumentException("Calibration requires at least one fitted model parameter.");
 		}
@@ -237,7 +237,7 @@ public class Solver {
 					final Map<ParameterObject, RandomVariable[]> curvesParameterPairs = parameterAggregate.getObjectsToModifyForParameter(modelParameters);
 					final AnalyticModel modelClone = model.getCloneForParameterAsRandomVariable(curvesParameterPairs);
 					for(int i=0; i<calibrationProducts.size(); i++) {
-						values[i] = calibrationProducts.get(i).getValueAsRandomVariable(evaluationTime, modelClone);
+						values[i] = calibrationProducts.get(i).getValue(evaluationTime, modelClone);
 					}
 					if(calibrationTargetValues != null) {
 						for(int i=0; i<calibrationTargetValues.size(); i++) {
@@ -281,7 +281,7 @@ public class Solver {
 
 		accuracy = 0.0;
 		for(int i=0; i<calibrationProducts.size(); i++) {
-			RandomVariable residual = calibrationProducts.get(i).getValueAsRandomVariable(evaluationTime, calibratedModel);
+			RandomVariable residual = calibrationProducts.get(i).getValue(evaluationTime, calibratedModel);
 			if(calibrationTargetValues != null) {
 				residual = residual.sub(calibrationTargetValues.get(i));
 			}

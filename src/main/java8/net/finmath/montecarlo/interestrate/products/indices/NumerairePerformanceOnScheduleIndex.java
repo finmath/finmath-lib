@@ -70,8 +70,8 @@ public class NumerairePerformanceOnScheduleIndex extends AbstractIndex {
 			final AnalyticModel analyticModel = model.getModel().getAnalyticModel();
 			final DiscountCurve indexDiscountCurve = analyticModel.getDiscountCurve(getName());
 			final DiscountCurve modelDisountCurve = model.getModel().getDiscountCurve();
-			final double forwardBondOnIndexCurve = indexDiscountCurve.getDiscountFactor(analyticModel, fixingTime)/indexDiscountCurve.getDiscountFactor(analyticModel, paymentTime);
-			final double forwardBondOnModelCurve = modelDisountCurve.getDiscountFactor(analyticModel, fixingTime)/modelDisountCurve.getDiscountFactor(analyticModel, paymentTime);
+			final double forwardBondOnIndexCurve = indexDiscountCurve.getDiscountFactorAsDouble(analyticModel, fixingTime)/indexDiscountCurve.getDiscountFactorAsDouble(analyticModel, paymentTime);
+			final double forwardBondOnModelCurve = modelDisountCurve.getDiscountFactorAsDouble(analyticModel, fixingTime)/modelDisountCurve.getDiscountFactorAsDouble(analyticModel, paymentTime);
 			final double adjustment = forwardBondOnModelCurve/forwardBondOnIndexCurve;
 			numeraireRatio = numeraireRatio.mult(adjustment);
 		}

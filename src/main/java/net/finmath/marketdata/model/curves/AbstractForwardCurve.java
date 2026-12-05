@@ -150,12 +150,12 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 	 * @param fixingTimes The given fixing times.
 	 * @return The forward rates.
 	 */
-	public RandomVariable[] getForwardsAsRandomVariable(final AnalyticModel model, final double[] fixingTimes)
+	public RandomVariable[] getForwards(final AnalyticModel model, final double[] fixingTimes)
 	{
 		final RandomVariable[] values = new RandomVariable[fixingTimes.length];
 
 		for(int i=0; i<fixingTimes.length; i++) {
-			values[i] = getForwardAsRandomVariable(model, fixingTimes[i]);
+			values[i] = getForward(model, fixingTimes[i]);
 		}
 
 		return values;
@@ -179,5 +179,5 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 	}
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getForwards(final AnalyticModel model, final double[] fixingTimes) { return ScalarAdapter.toDoubleArray(getForwardsAsRandomVariable(model, fixingTimes)); }
+	public double[] getForwardsAsDouble(final AnalyticModel model, final double[] fixingTimes) { return ScalarAdapter.toDoubleArray(getForwards(model, fixingTimes)); }
 }

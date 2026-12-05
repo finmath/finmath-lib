@@ -6,18 +6,17 @@ import net.finmath.stochastic.RandomVariable;
 /**
  * Interface for a Smile inter and extrapolation.
  */
+@FunctionalInterface
 public interface SmileInterpolationExtrapolationMethod {
 
-	double calculateInterpolatedExtrapolatedSmileVolatility(double strike, int rowIndex);
+	/** Evaluate the smile at a strike which may carry scenarios or derivatives. */
+	RandomVariable calculateInterpolatedExtrapolatedSmileVolatility(RandomVariable strike, int rowIndex);
 
-
-	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
-	default RandomVariable calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(double strike, int rowIndex) {
-		return ScalarAdapter.toRandomVariable(calculateInterpolatedExtrapolatedSmileVolatility(strike, rowIndex));
+	default RandomVariable calculateInterpolatedExtrapolatedSmileVolatility(double strike, int rowIndex) {
+		return calculateInterpolatedExtrapolatedSmileVolatility(ScalarAdapter.toRandomVariable(strike), rowIndex);
 	}
 
-	/** Evaluate a selected strike. */
-	default RandomVariable calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(final RandomVariable strike, final int rowIndex) {
-		return calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(ScalarAdapter.toDouble(strike), rowIndex);
+	default double calculateInterpolatedExtrapolatedSmileVolatilityAsDouble(double strike, int rowIndex) {
+		return ScalarAdapter.toDouble(calculateInterpolatedExtrapolatedSmileVolatility(strike, rowIndex));
 	}
 }

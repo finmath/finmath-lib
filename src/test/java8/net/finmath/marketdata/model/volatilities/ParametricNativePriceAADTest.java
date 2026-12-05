@@ -31,7 +31,7 @@ public class ParametricNativePriceAADTest {
 		final double payoff = .5*Math.exp(-.02*2.5);
 		final double expectedPrice = quadraturePrice(parameters);
 		for(final QuotingConvention convention : QuotingConvention.values()) {
-			final RandomVariableDifferentiable value = (RandomVariableDifferentiable)surface.getValueAsRandomVariable(2,.04,convention);
+			final RandomVariableDifferentiable value = (RandomVariableDifferentiable)surface.getValue(2,.04,convention);
 			final double expected = convert(expectedPrice,payoff,convention);
 			assertEquals(expected,value.doubleValue(),2E-12);
 			for(int i=0; i<4; i++) {
@@ -47,8 +47,8 @@ public class ParametricNativePriceAADTest {
 			}
 		}
 		final CapletVolatilitiesParametric invalid = new CapletVolatilitiesParametric("invalid",null,forward,discount,constant(1),constant(0),constant(.3),constant(0),1,QuotingConvention.PRICE);
-		assertThrows(IllegalArgumentException.class, () -> invalid.getValueAsRandomVariable(2,.04,QuotingConvention.VOLATILITYLOGNORMAL));
-		assertThrows(IllegalArgumentException.class, () -> surface.getValueAsRandomVariable(2,.001,QuotingConvention.VOLATILITYNORMAL));
+		assertThrows(IllegalArgumentException.class, () -> invalid.getValue(2,.04,QuotingConvention.VOLATILITYLOGNORMAL));
+		assertThrows(IllegalArgumentException.class, () -> surface.getValue(2,.001,QuotingConvention.VOLATILITYNORMAL));
 	}
 
 	private static double convert(final double price, final double payoff, final QuotingConvention convention) {

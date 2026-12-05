@@ -171,7 +171,7 @@ public class CurveFactory {
 		RandomVariable currentProjectedIndexValue = baseValue;
 		if(seasonCurve != null) {
 			// Rescale initial value of with seasonality
-			currentProjectedIndexValue = currentProjectedIndexValue.div(seasonCurve.getValueAsRandomVariable(baseTime));
+			currentProjectedIndexValue = currentProjectedIndexValue.div(seasonCurve.getValue(baseTime));
 
 			final Curve indexCurve = new IndexCurveFromDiscountCurve(name, currentProjectedIndexValue, discountCurve);
 			final Curve indexCurveWithSeason = new CurveFromProductOfCurves(name, referenceDate, indexCurve, seasonCurve);

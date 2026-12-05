@@ -75,8 +75,8 @@ public class MultiCurveSwapAADExampleTest {
 
 	private static void runExample(final boolean print) throws SolverException {
 		final AnalyticModel calibrated = calibrate(QUOTES);
-		final RandomVariable[] calibratedDiscounts = calibrated.getCurve("discount").getParameterAsRandomVariable();
-		final RandomVariable[] calibratedForwards = calibrated.getCurve("projection").getParameterAsRandomVariable();
+		final RandomVariable[] calibratedDiscounts = calibrated.getCurve("discount").getParameter();
+		final RandomVariable[] calibratedForwards = calibrated.getCurve("projection").getParameter();
 		final double[] fitted = { calibratedDiscounts[0].doubleValue(), calibratedDiscounts[1].doubleValue(), calibratedDiscounts[2].doubleValue(), calibratedForwards[0].doubleValue(), calibratedForwards[1].doubleValue() };
 		final RandomVariableDifferentiableAADFactory aadFactory = new RandomVariableDifferentiableAADFactory();
 		final RandomVariableFactory passiveFactory = MarketDataInputs.passiveFactory(aadFactory);
@@ -93,12 +93,12 @@ public class MultiCurveSwapAADExampleTest {
 		final RandomVariable[] equations = new RandomVariable[5];
 		final boolean[][] dependencies = new boolean[5][10];
 		for(int i=0; i<3; i++) {
-			equations[i] = activeModel.getDiscountCurve("discount").getDiscountFactorAsRandomVariable(0.5*(i+1)).sub(quotes[i]);
+			equations[i] = activeModel.getDiscountCurve("discount").getDiscountFactor(0.5*(i+1)).sub(quotes[i]);
 			dependencies[i][i] = true;
 			dependencies[i][5+i] = true;
 		}
 		for(int i=3; i<5; i++) {
-			equations[i] = calibrationSwap(0.5*(i-2), quotes[i]).getValueAsRandomVariable(0.0, activeModel);
+			equations[i] = calibrationSwap(0.5*(i-2), quotes[i]).getValue(0.0, activeModel);
 			dependencies[i][i] = true;
 			dependencies[i][i-2] = true;
 			dependencies[i][5+i] = true;
@@ -113,11 +113,11 @@ public class MultiCurveSwapAADExampleTest {
 		final boolean[][] tradeDependencies = { { false, true, true, true, true }, { false, true, false, true, false } };
 		final double[][] quoteMatrix = new double[2][];
 		for(int i=0; i<trades.size(); i++) {
-			final RandomVariable value = trades.get(i).getValueAsRandomVariable(0.0, activeModel);
+			final RandomVariable value = trades.get(i).getValue(0.0, activeModel);
 			quoteMatrix[i] = operator.applyAdjoint(parameterGradient(value, parameters, tradeDependencies[i]));
-			assertEquals(trades.get(i).getValueAsRandomVariable(0.0, calibrated).doubleValue(), value.doubleValue(), 1E-13);
+			assertEquals(trades.get(i).getValue(0.0, calibrated).doubleValue(), value.doubleValue(), 1E-13);
 		}
-		final RandomVariable bookValue = book.getValueAsRandomVariable(0.0, activeModel);
+		final RandomVariable bookValue = book.getValue(0.0, activeModel);
 		final double[] parameterRisk = parameterGradient(bookValue, parameters, tradeDependencies[0]);
 		final double[] quoteRisk = operator.applyAdjoint(parameterRisk);
 		for(int i=0; i<5; i++) {
@@ -126,7 +126,7 @@ public class MultiCurveSwapAADExampleTest {
 				final double[] up = QUOTES.clone(), down = QUOTES.clone();
 				up[i] += bump;
 				down[i] -= bump;
-				final double finiteDifference = (book.getValueAsRandomVariable(0.0, calibrate(up)).doubleValue()-book.getValueAsRandomVariable(0.0, calibrate(down)).doubleValue())/(2*bump);
+				final double finiteDifference = (book.getValue(0.0, calibrate(up)).doubleValue()-book.getValue(0.0, calibrate(down)).doubleValue())/(2*bump);
 				assertEquals(quoteRisk[i], finiteDifference, 3E-8);
 			}
 		}
@@ -136,10 +136,10 @@ public class MultiCurveSwapAADExampleTest {
 		for(final double bump : new double[] { 1E-4, 1E-5, 1E-6 }) {
 			final double[] up = QUOTES.clone(), down = QUOTES.clone();
 			for(int i=0; i<5; i++) { up[i] += bump*direction[i]; down[i] -= bump*direction[i]; }
-			assertEquals(adjointProduct, (book.getValueAsRandomVariable(0.0, calibrate(up)).doubleValue()-book.getValueAsRandomVariable(0.0, calibrate(down)).doubleValue())/(2*bump), 3E-8);
+			assertEquals(adjointProduct, (book.getValue(0.0, calibrate(up)).doubleValue()-book.getValue(0.0, calibrate(down)).doubleValue())/(2*bump), 3E-8);
 		}
 		if(print) {
-			System.out.println("Scalar book PV: " + book.getValueAsRandomVariable(0.0, calibrated).doubleValue());
+			System.out.println("Scalar book PV: " + book.getValue(0.0, calibrated).doubleValue());
 			System.out.println("AAD book PV: " + bookValue.doubleValue());
 			System.out.println("Calibration residual norm: " + operator.getResidualNorm() + "; condition: " + operator.getConditionNumber());
 			System.out.println("Parameter coordinates: " + PARAMETER_COORDINATES);
@@ -163,8 +163,8 @@ public class MultiCurveSwapAADExampleTest {
 			final double maturity = 0.5*(i+1);
 			instruments.add(new AbstractAnalyticProduct() {
 				@Override
-				public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
-					return model.getDiscountCurve("discount").getDiscountFactorAsRandomVariable(maturity);
+				public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
+					return model.getDiscountCurve("discount").getDiscountFactor(maturity);
 				}
 			});
 			targets.add(quotes[i]);

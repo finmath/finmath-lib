@@ -182,7 +182,7 @@ public class LIBORMarketModelValuationTest {
 			System.out.print(formatterValue.format(priceOfBond) + "          ");
 
 			// Bond price analytic
-			final double priceOfBondAnalytic = discountCurve.getDiscountFactor(maturity);
+			final double priceOfBondAnalytic = discountCurve.getDiscountFactorAsDouble(maturity);
 			System.out.print(formatterValue.format(priceOfBondAnalytic) + "          ");
 
 			// Relative deviation
@@ -808,10 +808,10 @@ public class LIBORMarketModelValuationTest {
 	}
 
 	private static double getParSwaprate(final LIBORModelMonteCarloSimulationModel liborMarketModel, final double[] swapTenor) {
-		return net.finmath.marketdata.products.Swap.getForwardSwapRate(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), liborMarketModel.getModel().getForwardRateCurve(), liborMarketModel.getModel().getDiscountCurve());
+		return net.finmath.marketdata.products.Swap.getForwardSwapRateAsDouble(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), liborMarketModel.getModel().getForwardRateCurve(), liborMarketModel.getModel().getDiscountCurve());
 	}
 
 	private static double getSwapAnnuity(final LIBORModelMonteCarloSimulationModel liborMarketModel, final double[] swapTenor) {
-		return net.finmath.marketdata.products.SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor), liborMarketModel.getModel().getDiscountCurve());
+		return net.finmath.marketdata.products.SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor), liborMarketModel.getModel().getDiscountCurve());
 	}
 }

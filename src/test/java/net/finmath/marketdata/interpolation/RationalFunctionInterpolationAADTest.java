@@ -89,7 +89,7 @@ public class RationalFunctionInterpolationAADTest {
 				}
 				final Curve curve = builder.build();
 				for(final double time : new double[] {0.2, 0.75, 1.5, 2.5, 4, 6, 8}) {
-					final RandomVariableDifferentiable value = (RandomVariableDifferentiable)curve.getValueAsRandomVariable(time);
+					final RandomVariableDifferentiable value = (RandomVariableDifferentiable)curve.getValue(time);
 					final Map<Long, RandomVariable> gradient = value.getGradient();
 					// AAD derivatives are independently checked via recalculated passive clones.
 					for(int i=0; i<times.length; i++) {
@@ -97,8 +97,8 @@ public class RationalFunctionInterpolationAADTest {
 						final double[] down = discounts.clone();
 						up[i] += 1E-6;
 						down[i] -= 1E-6;
-						final double expected = (curve.getCloneForParameter(passive(up)).getValueAsRandomVariable(time).doubleValue()
-								-curve.getCloneForParameter(passive(down)).getValueAsRandomVariable(time).doubleValue())/2E-6;
+						final double expected = (curve.getCloneForParameter(passive(up)).getValue(time).doubleValue()
+								-curve.getCloneForParameter(passive(down)).getValue(time).doubleValue())/2E-6;
 						final RandomVariable derivative = gradient.get(inputs[i].getID());
 						if(expected != 0.0) {
 							assertNotNull(derivative, "Missing curve parameter derivative for " + entity + " " + method);
@@ -193,7 +193,7 @@ public class RationalFunctionInterpolationAADTest {
 		builder.addPoint(1, oldLeaf, true);
 		builder.addPoint(2, new RandomVariableFromDoubleArray(2), false);
 		final Curve curve = builder.build();
-		assertSame(oldLeaf, ((CurveInterpolation)curve).getPoints().get(0).getValueAsRandomVariable());
+		assertSame(oldLeaf, ((CurveInterpolation)curve).getPoints().get(0).getValue());
 		assertEquals(true, ((CurveInterpolation)curve).getPoints().get(0).isParameter());
 		assertThrows(UnsupportedOperationException.class, () -> ((CurveInterpolation)curve).getPoints().clear());
 		final double[] knotTimes = ((CurveInterpolation)curve).getTimes();
@@ -201,14 +201,14 @@ public class RationalFunctionInterpolationAADTest {
 		assertEquals(2, knotTimes[1], 0);
 		knotTimes[0] = -10;
 		assertEquals(1, ((CurveInterpolation)curve).getTimes()[0], 0);
-		curve.getValueAsRandomVariable(1.5); // Populate original cache before replacing equal-valued leaves.
+		curve.getValue(1.5); // Populate original cache before replacing equal-valued leaves.
 		assertThrows(IllegalArgumentException.class, () -> curve.getCloneForParameter((RandomVariable[])null));
 		final Curve clone = curve.getCloneForParameter(new RandomVariable[] { newLeaf });
 		assertNotSame(curve, clone);
 		final ExecutorService executor = Executors.newFixedThreadPool(2);
 		try {
-			final Callable<Map<Long, RandomVariable>> originalTask = () -> ((RandomVariableDifferentiable)curve.getValueAsRandomVariable(1.5)).getGradient();
-			final Callable<Map<Long, RandomVariable>> cloneTask = () -> ((RandomVariableDifferentiable)clone.getValueAsRandomVariable(1.5)).getGradient();
+			final Callable<Map<Long, RandomVariable>> originalTask = () -> ((RandomVariableDifferentiable)curve.getValue(1.5)).getGradient();
+			final Callable<Map<Long, RandomVariable>> cloneTask = () -> ((RandomVariableDifferentiable)clone.getValue(1.5)).getGradient();
 			for(int i=0; i<20; i++) {
 				final Future<Map<Long, RandomVariable>> originalFuture = executor.submit(originalTask);
 				final Future<Map<Long, RandomVariable>> cloneFuture = executor.submit(cloneTask);
@@ -283,16 +283,16 @@ public class RationalFunctionInterpolationAADTest {
 		builder.addPoint(1,new RandomVariableFromDoubleArray(1),true);
 		builder.addPoint(2,new RandomVariableFromDoubleArray(2),true);
 		final Curve curve = builder.build();
-		assertEquals(1.5,curve.getValueAsRandomVariable(1.5).doubleValue(),0);
+		assertEquals(1.5,curve.getValue(1.5).doubleValue(),0);
 		final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
 		try(ObjectOutputStream output = new ObjectOutputStream(bytes)) { output.writeObject(curve); }
 		final Curve restored;
 		try(ObjectInputStream input = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) { restored = (Curve)input.readObject(); }
 		assertEquals("serialized",restored.getName());
 		assertEquals(date,restored.getReferenceDate());
-		assertEquals(2,restored.getParameterAsRandomVariable().length);
-		assertEquals(1.5,restored.getValueAsRandomVariable(1.5).doubleValue(),0);
-		assertEquals(1.25,restored.getValueAsRandomVariable(1.25).doubleValue(),0);
+		assertEquals(2,restored.getParameter().length);
+		assertEquals(1.5,restored.getValue(1.5).doubleValue(),0);
+		assertEquals(1.25,restored.getValue(1.25).doubleValue(),0);
 	}
 
 	private static RandomVariable[] passive(final double[] y) {

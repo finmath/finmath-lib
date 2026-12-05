@@ -318,7 +318,7 @@ public class BasicPiterbargAnnuityMapping implements AnnuityMapping {
 				periods[periodIndex] = schedule.getPeriod(periodIndex);
 			}
 			final ScheduleFromPeriods partSchedule = new ScheduleFromPeriods(schedule.getReferenceDate(), schedule.getDaycountconvention(), periods);
-			annuities[annuityIndex] = SwapAnnuity.getSwapAnnuity(schedule.getFixing(0), partSchedule, model.getDiscountCurve(discountCurveName), model);
+			annuities[annuityIndex] = SwapAnnuity.getSwapAnnuityAsDouble(schedule.getFixing(0), partSchedule, model.getDiscountCurve(discountCurveName), model);
 		}
 		return annuities;
 	}
@@ -333,9 +333,9 @@ public class BasicPiterbargAnnuityMapping implements AnnuityMapping {
 	 */
 	private double[] getForwardSwapRates(final Schedule schedule, final String discountCurveName, final AnalyticModel model){
 		final double[] swapRates = new double[schedule.getNumberOfPeriods()];
-		final double discount = model.getDiscountCurve(discountCurveName).getDiscountFactor(model, schedule.getFixing(0));
+		final double discount = model.getDiscountCurve(discountCurveName).getDiscountFactorAsDouble(model, schedule.getFixing(0));
 		for(int swapRateIndex=0; swapRateIndex < schedule.getNumberOfPeriods();swapRateIndex++){
-			swapRates[swapRateIndex] = 1 - model.getDiscountCurve(discountCurveName).getDiscountFactor(model, schedule.getPayment(swapRateIndex)) / discount;
+			swapRates[swapRateIndex] = 1 - model.getDiscountCurve(discountCurveName).getDiscountFactorAsDouble(model, schedule.getPayment(swapRateIndex)) / discount;
 			swapRates[swapRateIndex] /= initialAnnuities[swapRateIndex];
 		}
 		return swapRates;

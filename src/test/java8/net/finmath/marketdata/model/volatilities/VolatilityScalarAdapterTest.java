@@ -20,37 +20,38 @@ public class VolatilityScalarAdapterTest {
 	public void optionQuotesPreserveSelectedIdentityAndRejectScalarExtraction() {
 		final RandomVariableDifferentiable active = new RandomVariableDifferentiableAADFactory().createRandomVariable(0.2);
 		final OptionData selected = new OptionData("equity", null, 100, 1, active, QuotingConvention.VOLATILITYLOGNORMAL);
-		assertSame(active, selected.getValueAsRandomVariable());
-		assertThrows(IllegalArgumentException.class, selected::getValue);
-		assertEquals(0.2, new OptionData("equity", null, 100, 1, 0.2, QuotingConvention.VOLATILITYLOGNORMAL).getValue(), 0);
+		assertSame(active, selected.getValue());
+		assertThrows(IllegalArgumentException.class, selected::getValueAsDouble);
+		assertEquals(0.2, new OptionData("equity", null, 100, 1, 0.2, QuotingConvention.VOLATILITYLOGNORMAL).getValueAsDouble(), 0);
 		final RandomVariable scenarios = new RandomVariableFromDoubleArray(0, new double[] {0.1,0.3});
 		final OptionData scenarioQuote = new OptionData("equity", null, 100, 1, scenarios, QuotingConvention.VOLATILITYLOGNORMAL);
-		assertSame(scenarios, scenarioQuote.getValueAsRandomVariable());
-		assertThrows(IllegalArgumentException.class, scenarioQuote::getValue);
+		assertSame(scenarios, scenarioQuote.getValue());
+		assertThrows(IllegalArgumentException.class, scenarioQuote::getValueAsDouble);
 	}
 
 	@Test
-	public void localVolatilityKeepsLegacyPassiveScenariosAndExplicitActiveRule() {
-		final LocalVolatility legacy = (time, asset) -> 0.1 + 0.001 * asset;
+	public void localVolatilityFunctionRetainsScenariosAndSelectedAsset() {
+		final LocalVolatility local = (time, asset) -> asset.mult(.001).add(.1);
 		final RandomVariable scenarios = new RandomVariableFromDoubleArray(0, new double[] {50,100});
-		assertEquals(0.15, legacy.getValue(1, scenarios).get(0), 1E-15);
-		assertEquals(0.2, legacy.getValue(1, scenarios).get(1), 1E-15);
+		assertEquals(0.15, local.getValue(1, scenarios).get(0), 1E-15);
+		assertEquals(0.2, local.getValue(1, scenarios).get(1), 1E-15);
 		final RandomVariableDifferentiable active = new RandomVariableDifferentiableAADFactory().createRandomVariable(0.2);
-		assertThrows(UnsupportedOperationException.class, () -> legacy.getValue(1, active));
+		final RandomVariableDifferentiable result = (RandomVariableDifferentiable)local.getValue(1, active);
+		assertEquals(.001, result.getGradient().get(active.getID()).doubleValue(), 1E-15);
 		final ConstantLocalVolatility selected = new ConstantLocalVolatility(active);
-		assertSame(active, selected.getValueAsRandomVariable(1, scenarios));
 		assertSame(active, selected.getValue(1, scenarios));
-		assertThrows(IllegalArgumentException.class, () -> selected.getValue(1, 100));
+		assertSame(active, selected.getLocalVolatility(1, scenarios));
+		assertThrows(IllegalArgumentException.class, () -> selected.getValueAsDouble(1, 100));
 	}
 
 	@Test
-	public void correlationRulesPreserveLegacyLambdaAndSelectedRvInputs() throws Exception {
-		final CorrelationProvider legacy = (tenor, first, second, model, index) -> 0.4;
-		assertEquals(0.4, legacy.getCorrelationAsRandomVariable(3, 1, 2, null, "d").doubleValue(), 0);
+	public void correlationRulesRetainPassiveAndSelectedInputs() throws Exception {
+		final CorrelationProvider passive = (tenor, first, second, model, index) -> new net.finmath.stochastic.Scalar(.4);
+		assertEquals(0.4, passive.getCorrelationAsDouble(3, 1, 2, null, "d"), 0);
 		final RandomVariableDifferentiable active = new RandomVariableDifferentiableAADFactory().createRandomVariable(0.4);
 		final CorrelationProvider selected = CorrelationProvider.fromRandomVariable((tenor, first, second, model, index) -> active);
-		assertSame(active, selected.getCorrelationAsRandomVariable(3, 1, 2, null, "d"));
-		assertThrows(IllegalArgumentException.class, () -> selected.getCorrelation(3, 1, 2, null, "d"));
+		assertSame(active, selected.getCorrelation(3, 1, 2, null, "d"));
+		assertThrows(IllegalArgumentException.class, () -> selected.getCorrelationAsDouble(3, 1, 2, null, "d"));
 	}
 
 	@Test
@@ -77,7 +78,7 @@ public class VolatilityScalarAdapterTest {
 				for(final int moneyness : lattice.getMoneyness()) {
 					for(final int maturity : lattice.getMaturities(moneyness)) {
 						for(final int tenor : lattice.getTenors(moneyness,maturity)) {
-							sum += lattice.getValue(maturity,tenor,moneyness);
+							sum += lattice.getValueAsDouble(maturity,tenor,moneyness);
 						}
 					}
 				}
@@ -95,8 +96,8 @@ public class VolatilityScalarAdapterTest {
 		final byte[] stored = serialize(lattice);
 		try(java.io.ObjectInputStream input = new java.io.ObjectInputStream(new java.io.ByteArrayInputStream(stored))) {
 			final SwaptionDataLattice recovered = (SwaptionDataLattice)input.readObject();
-			assertEquals(0.4,recovered.getValueAsRandomVariable(12,24,0).get(1),0);
-			assertEquals(0.02,recovered.getDisplacementAsRandomVariable().get(1),0);
+			assertEquals(0.4,recovered.getValue(12,24,0).get(1),0);
+			assertEquals(0.02,recovered.getDisplacement().get(1),0);
 		}
 		final RandomVariable active = new RandomVariableDifferentiableAADFactory().createRandomVariable(0.2);
 		final SwaptionDataLattice selected = new SwaptionDataLattice(null,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,

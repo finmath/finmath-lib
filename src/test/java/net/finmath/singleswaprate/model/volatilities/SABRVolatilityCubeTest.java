@@ -151,7 +151,7 @@ public class SABRVolatilityCubeTest {
 
 				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
-				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 
 				try {
 					final double volatility = cube.getValue(model, fixSchedule.getPayment(fixSchedule.getNumberOfPeriods()-1), fixSchedule.getFixing(0), swapRate,
@@ -159,12 +159,12 @@ public class SABRVolatilityCubeTest {
 					maturities.add(maturity);
 					terminations.add(termination);
 					volatilitiesModel.add(volatility);
-					volatilitiesMarket.add(physicalVolatilities.getValue(maturity, termination, 0));
+					volatilitiesMarket.add(physicalVolatilities.getValueAsDouble(maturity, termination, 0));
 				} catch (final Exception e) {
 					maturities.add(maturity);
 					terminations.add(termination);
 					volatilitiesModel.add(0.0);
-					volatilitiesMarket.add(physicalVolatilities.getValue(maturity, termination, 0));
+					volatilitiesMarket.add(physicalVolatilities.getValueAsDouble(maturity, termination, 0));
 				}
 			}
 		}
@@ -201,7 +201,7 @@ public class SABRVolatilityCubeTest {
 
 					final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 					final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
-					final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+					final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 
 					double volatilityModel	= 0;
 					double volatilityMarket	= 0;
@@ -218,7 +218,7 @@ public class SABRVolatilityCubeTest {
 					}
 
 					try{
-						volatilityMarket = physicalVolatilities.getValue(maturity, termination, moneyness);
+						volatilityMarket = physicalVolatilities.getValueAsDouble(maturity, termination, moneyness);
 						marketMaturities.add(maturity);
 						marketTerminations.add(termination);
 						marketVolatilities.add(volatilityMarket);
@@ -268,7 +268,7 @@ public class SABRVolatilityCubeTest {
 			final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 			final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 
-			final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+			final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 			final double strike	= swapRate + moneyness * 0.0001;
 
 			queries.add(new double[] {floatSchedule.getPayment(floatSchedule.getNumberOfPeriods()-1), floatSchedule.getFixing(0), strike});
@@ -307,7 +307,7 @@ public class SABRVolatilityCubeTest {
 			final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 			final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 
-			final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+			final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 			final double strike	= swapRate + moneyness * 0.0001;
 
 			queries.add(new double[] {floatSchedule.getPayment(floatSchedule.getNumberOfPeriods()-1), floatSchedule.getFixing(0), strike});
@@ -366,7 +366,7 @@ public class SABRVolatilityCubeTest {
 
 				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
-				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 
 				swapRateList.add(swapRate);
 			}
@@ -420,14 +420,14 @@ public class SABRVolatilityCubeTest {
 
 				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
-				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 
 				final double matFraction = fixSchedule.getPeriodStart(0);
 				final double termFraction = fixSchedule.getPeriodEnd(fixSchedule.getNumberOfPeriods()-1);
 
 				maturitiesList.add(maturity);
 				terminationsList.add(termination);
-				valuesList.add(0.01 * physicalVolatilities.getValue(maturity, termination, 0)
+				valuesList.add(0.01 * physicalVolatilities.getValueAsDouble(maturity, termination, 0)
 						/ tempCube.getValue(termFraction, matFraction, swapRate, QuotingConvention.VOLATILITYNORMAL));
 			}
 		}

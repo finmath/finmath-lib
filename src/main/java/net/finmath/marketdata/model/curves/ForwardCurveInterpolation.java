@@ -353,11 +353,11 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	}
 
 	@Override
-	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime)
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime)
 	{
 		final double paymentOffset = this.getPaymentOffset(fixingTime);
 
-		final RandomVariable interpolationEntityForwardValue = this.getValueAsRandomVariable(model, fixingTime);
+		final RandomVariable interpolationEntityForwardValue = this.getValue(model, fixingTime);
 		switch(interpolationEntityForward) {
 		case FORWARD:
 		default:
@@ -366,15 +366,15 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 			if(model==null) {
 				throw new IllegalArgumentException("model==null. Not allowed for interpolationEntityForward " + interpolationEntityForward);
 			}
-			return interpolationEntityForwardValue.div(model.getDiscountCurve(getDiscountCurveName()).getValueAsRandomVariable(model, fixingTime+paymentOffset));
+			return interpolationEntityForwardValue.div(model.getDiscountCurve(getDiscountCurveName()).getValue(model, fixingTime+paymentOffset));
 		case ZERO:
 		{
-			final RandomVariable interpolationEntityForwardValue2 = this.getValueAsRandomVariable(model, fixingTime+paymentOffset);
+			final RandomVariable interpolationEntityForwardValue2 = this.getValue(model, fixingTime+paymentOffset);
 			return interpolationEntityForwardValue2.mult(fixingTime+paymentOffset).sub(interpolationEntityForwardValue.mult(fixingTime)).exp().sub(1.0).div(paymentOffset);
 		}
 		case DISCOUNTFACTOR:
 		{
-			final RandomVariable interpolationEntityForwardValue2 = this.getValueAsRandomVariable(model, fixingTime+paymentOffset);
+			final RandomVariable interpolationEntityForwardValue2 = this.getValue(model, fixingTime+paymentOffset);
 			return interpolationEntityForwardValue.div(interpolationEntityForwardValue2).sub(1.0).div(paymentOffset);
 		}
 		}
@@ -394,9 +394,9 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @return The forward.
 	 */
 	@Override
-	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime, final double paymentOffset)
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset)
 	{
-		final RandomVariable forward = getForwardAsRandomVariable(model, fixingTime);
+		final RandomVariable forward = getForward(model, fixingTime);
 		final double curvePaymentOffset = getPaymentOffset(fixingTime);
 		if(paymentOffset != curvePaymentOffset) {
 			if(!(paymentOffset > 0.0) || !(curvePaymentOffset > 0.0)) {
@@ -413,7 +413,7 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @param model An analytic model providing a context. The discount curve (if needed) is obtained from this model.
 	 * @param fixingTime The given fixing time.
 	 * @param forward The given forward.
-	 * @param isParameter If true, then this point is server via {@link #getParameterAsRandomVariable()} and changed via {@link #setParameter(RandomVariable[])} and {@link #getCloneForParameter(RandomVariable[])}, i.e., it can be calibrated.
+	 * @param isParameter If true, then this point is server via {@link #getParameter()} and changed via {@link #setParameter(RandomVariable[])} and {@link #getCloneForParameter(RandomVariable[])}, i.e., it can be calibrated.
 	 */
 	private void addForward(final AnalyticModel model, final double fixingTime, final RandomVariable forward, final boolean isParameter) {
 		double interpolationEntitiyTime;
@@ -426,7 +426,7 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 			break;
 		case FORWARD_TIMES_DISCOUNTFACTOR:
 			interpolationEntitiyTime = fixingTime;
-			interpolationEntityForwardValue = forward.mult(model.getDiscountCurve(getDiscountCurveName()).getValueAsRandomVariable(model, fixingTime+getPaymentOffset(fixingTime)));
+			interpolationEntityForwardValue = forward.mult(model.getDiscountCurve(getDiscountCurveName()).getValue(model, fixingTime+getPaymentOffset(fixingTime)));
 			break;
 		case ZERO:
 		{
@@ -439,7 +439,7 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 		{
 			final double paymentOffset = getPaymentOffset(fixingTime);
 			interpolationEntitiyTime		= fixingTime+paymentOffset;
-			interpolationEntityForwardValue = getValueAsRandomVariable(fixingTime).div(forward.mult(paymentOffset).add(1.0));
+			interpolationEntityForwardValue = getValue(fixingTime).div(forward.mult(paymentOffset).add(1.0));
 			break;
 		}
 		}
@@ -489,10 +489,10 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	public static ForwardCurveInterpolation createForwardCurveFromDiscountFactors(final String name, final double[] times, final double[] givenDiscountFactors, final double paymentOffset) { return createForwardCurveFromDiscountFactors(name, times, ScalarAdapter.toRandomVariableArray(givenDiscountFactors), paymentOffset); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getForward(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime)); }
+	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForward(model, fixingTime)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime, paymentOffset)); }
+	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForward(model, fixingTime, paymentOffset)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	protected void addPoint(double time, final double value, final boolean isParameter) { addPoint(time, ScalarAdapter.toRandomVariable(value), isParameter); }

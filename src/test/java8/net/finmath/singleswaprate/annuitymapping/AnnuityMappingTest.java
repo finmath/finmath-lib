@@ -116,10 +116,10 @@ public class AnnuityMappingTest {
 		ForwardCurve forwardFromDiscountCurve = null;
 		forwardFromDiscountCurve = new ForwardCurveFromDiscountCurve(discountCurve.getName(), referenceDate, "6M");
 
-		forwardAnnuity	= SwapAnnuity.getSwapAnnuity(fixSchedule.getFixing(0), fixSchedule, discountCurve, null);
+		forwardAnnuity	= SwapAnnuity.getSwapAnnuityAsDouble(fixSchedule.getFixing(0), fixSchedule, discountCurve, null);
 
-		discountCurveSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, forwardFromDiscountCurve, model);
-		forwardCurveSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, forwardCurve, model);
+		discountCurveSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, forwardFromDiscountCurve, model);
+		forwardCurveSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, forwardCurve, model);
 
 		//Cube
 		final String cubeName = "VOLA";

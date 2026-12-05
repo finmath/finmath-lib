@@ -91,14 +91,14 @@ public class CDS extends AbstractAnalyticProduct {
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 		final DiscountCurve discount = model.getDiscountCurve(discountCurveName);
 		if(discount == null) { throw new IllegalArgumentException("Missing discount curve " + discountCurveName); }
 		final Curve survival = requiredCurve(model, survivalProbabilityCurveName), recovery = requiredCurve(model, recoveryRateCurveName);
 		final LocalDate effectiveDate = new BusinessdayCalendarExcludingWeekends().getRolledDate(tradeDate, 1);
 		final double effectiveTime = FloatingpointDate.getFloatingPointDateFromDate(schedule.getReferenceDate(), effectiveDate);
 		final double upfrontTime = FloatingpointDate.getFloatingPointDateFromDate(schedule.getReferenceDate(), tradeDate);
-		RandomVariable value = upfrontTime >= evaluationTime ? upfrontPayment.mult(discount.getDiscountFactorAsRandomVariable(model, upfrontTime)).mult(survival.getValueAsRandomVariable(model, upfrontTime)).mult(-1) : new Scalar(0);
+		RandomVariable value = upfrontTime >= evaluationTime ? upfrontPayment.mult(discount.getDiscountFactor(model, upfrontTime)).mult(survival.getValue(model, upfrontTime)).mult(-1) : new Scalar(0);
 		for(int i=0; i<schedule.getNumberOfPeriods(); i++) {
 			final double payment = schedule.getPayment(i);
 			if(payment <= evaluationTime) { continue; }
@@ -108,13 +108,13 @@ public class CDS extends AbstractAnalyticProduct {
 			if(i == schedule.getNumberOfPeriods()-1) {
 				accrual += schedule.getDaycountconvention().getDaycountFraction(schedule.getPeriod(i).getPeriodEnd(), schedule.getPeriod(i).getPeriodEnd().plusDays(1));
 			}
-			final RandomVariable fee = feeRate(i, model), d = discount.getDiscountFactorAsRandomVariable(model, payment), s = survival.getValueAsRandomVariable(model, payment);
-			final RandomVariable recoveryRate = recovery.getValueAsRandomVariable(model, payment);
+			final RandomVariable fee = feeRate(i, model), d = discount.getDiscountFactor(model, payment), s = survival.getValue(model, payment);
+			final RandomVariable recoveryRate = recovery.getValue(model, payment);
 			final RandomVariable loss = recoveryRate.cap(1.0).mult(-1).add(1);
 			value = value.sub(fee.mult(accrual).mult(d).mult(s));
 			if(valuationModel == ValuationModel.DISCRETE) {
 				final double previous = i == 0 ? effectiveTime : schedule.getPayment(i-1);
-				final RandomVariable previousSurvival = previous > evaluationTime ? survival.getValueAsRandomVariable(model, previous) : new Scalar(1);
+				final RandomVariable previousSurvival = previous > evaluationTime ? survival.getValue(model, previous) : new Scalar(1);
 				value = value.add(loss.mult(d).mult(previousSurvival.sub(s)));
 			} else {
 				final double start = Math.max(Math.max(periodStart, effectiveTime), evaluationTime);
@@ -122,9 +122,9 @@ public class CDS extends AbstractAnalyticProduct {
 				final List<Double> grid = integrationGrid(start, periodEnd, discount, survival);
 				for(int j=0; j<grid.size()-1; j++) {
 					final double left = grid.get(j), right = grid.get(j+1), length = right-left;
-					final RandomVariable d0 = discount.getDiscountFactorAsRandomVariable(model, left), s0 = survival.getValueAsRandomVariable(model, left);
-					final RandomVariable hazard = s0.log().sub(survival.getValueAsRandomVariable(model, right).log()).div(length);
-					final RandomVariable interest = d0.log().sub(discount.getDiscountFactorAsRandomVariable(model, right).log()).div(length);
+					final RandomVariable d0 = discount.getDiscountFactor(model, left), s0 = survival.getValue(model, left);
+					final RandomVariable hazard = s0.log().sub(survival.getValue(model, right).log()).div(length);
+					final RandomVariable interest = d0.log().sub(discount.getDiscountFactor(model, right).log()).div(length);
 					final RandomVariable x = interest.add(hazard).mult(length);
 					final RandomVariable integral0 = phi(x, false).mult(length);
 					final RandomVariable defaultDensity = d0.mult(s0).mult(hazard);
@@ -137,7 +137,7 @@ public class CDS extends AbstractAnalyticProduct {
 				}
 			}
 		}
-		return value.div(discount.getDiscountFactorAsRandomVariable(model, evaluationTime));
+		return value.div(discount.getDiscountFactor(model, evaluationTime));
 	}
 
 	/**
@@ -145,32 +145,32 @@ public class CDS extends AbstractAnalyticProduct {
 	 * primitive baseline's discrete approximation, uses the selected JPM/clean/dirty
 	 * convention consistently. Direct RV division preserves its implicit derivative.
 	 */
-	public RandomVariable getConventionalSpreadAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getConventionalSpread(final double evaluationTime, final AnalyticModel model) {
 		final RandomVariable zero = new Scalar(0), one = new Scalar(1);
-		final RandomVariable protection = new CDS(schedule, discountCurveName, null, survivalProbabilityCurveName, recoveryRateCurveName, zero, zero, zero, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization).getValueAsRandomVariable(evaluationTime, model);
-		final RandomVariable unitFeeValue = new CDS(schedule, discountCurveName, null, survivalProbabilityCurveName, recoveryRateCurveName, one, zero, zero, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization).getValueAsRandomVariable(evaluationTime, model);
+		final RandomVariable protection = new CDS(schedule, discountCurveName, null, survivalProbabilityCurveName, recoveryRateCurveName, zero, zero, zero, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization).getValue(evaluationTime, model);
+		final RandomVariable unitFeeValue = new CDS(schedule, discountCurveName, null, survivalProbabilityCurveName, recoveryRateCurveName, one, zero, zero, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization).getValue(evaluationTime, model);
 		final RandomVariable annuity = protection.sub(unitFeeValue);
 		if(annuity.getMin() <= 0 || !Double.isFinite(annuity.getMin())) { throw new IllegalArgumentException("Degenerate CDS premium annuity."); }
 		return protection.div(annuity);
 	}
 	/** @return Scheduled period fee, without clean-price or final-day adjustment. */
-	public RandomVariable getFeePaymentAsRandomVariable(final int periodIndex, final AnalyticModel model) { return feeRate(periodIndex, model).mult(schedule.getPeriodLength(periodIndex)); }
+	public RandomVariable getFeePayment(final int periodIndex, final AnalyticModel model) { return feeRate(periodIndex, model).mult(schedule.getPeriodLength(periodIndex)); }
 	/** @return Accrued fee using the schedule's day-count convention. */
-	public RandomVariable getAccruedFeeAsRandomVariable(final LocalDate date, final AnalyticModel model) {
+	public RandomVariable getAccruedFee(final LocalDate date, final AnalyticModel model) {
 		final int i = schedule.getPeriodIndex(date);
 		final Period period = schedule.getPeriod(i);
 		return feeRate(i, model).mult(schedule.getDaycountconvention().getDaycountFraction(period.getPeriodStart(), date));
 	}
 	/** @return Accrued fee at a schedule-coordinate time. */
-	public RandomVariable getAccruedFeeAsRandomVariable(final double time, final AnalyticModelFromCurvesAndVols model) { return getAccruedFeeAsRandomVariable(FloatingpointDate.getDateFromFloatingPointDate(schedule.getReferenceDate(), time), model); }
+	public RandomVariable getAccruedFee(final double time, final AnalyticModelFromCurvesAndVols model) { return getAccruedFee(FloatingpointDate.getDateFromFloatingPointDate(schedule.getReferenceDate(), time), model); }
 	public Schedule getSchedule() { return schedule; }
 	public String getDiscountCurveName() { return discountCurveName; }
 	public String getForwardCurveName() { return forwardCurveName; }
 	public String getSurvivalProbabilityCurveName() { return survivalProbabilityCurveName; }
 	public String getRecoveryRateCurveName() { return recoveryRateCurveName; }
-	public RandomVariable getFixedFeeAsRandomVariable() { return fixedFee; }
-	public RandomVariable getFloatingFeeSpreadAsRandomVariable() { return floatingFeeSpread; }
-	public RandomVariable getUpfrontPaymentAsRandomVariable() { return upfrontPayment; }
+	public RandomVariable getFixedFee() { return fixedFee; }
+	public RandomVariable getFloatingFeeSpread() { return floatingFeeSpread; }
+	public RandomVariable getUpfrontPayment() { return upfrontPayment; }
 	public LocalDate getTradeDate() { return tradeDate; }
 	public ValuationModel getValuationModel() { return valuationModel; }
 	public DirtyCleanPrice getDirtyCleanPrice() { return dirtyCleanPrice; }
@@ -180,7 +180,7 @@ public class CDS extends AbstractAnalyticProduct {
 		if(forwardCurveName == null || forwardCurveName.isEmpty()) { return fixedFee; }
 		final ForwardCurve forward = model.getForwardCurve(forwardCurveName);
 		if(forward == null) { throw new IllegalArgumentException("Missing forward curve " + forwardCurveName); }
-		return forward.getForwardAsRandomVariable(model, schedule.getFixing(i)).add(floatingFeeSpread);
+		return forward.getForward(model, schedule.getFixing(i)).add(floatingFeeSpread);
 	}
 	private static Curve requiredCurve(final AnalyticModel model, final String name) {
 		final Curve curve = model.getCurve(name);
@@ -216,28 +216,28 @@ public class CDS extends AbstractAnalyticProduct {
 		return trigger.choose(quotient, series);
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(double evaluationTime, AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(double evaluationTime, AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getConventionalSpread( double evaluationTime, AnalyticModel calibratedModelJPM ) { return ScalarAdapter.toDouble(getConventionalSpreadAsRandomVariable(evaluationTime, calibratedModelJPM)); }
+	public double getConventionalSpreadAsDouble( double evaluationTime, AnalyticModel calibratedModelJPM ) { return ScalarAdapter.toDouble(getConventionalSpread(evaluationTime, calibratedModelJPM)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getFeePayment(int periodIndex, AnalyticModel model) { return ScalarAdapter.toDouble(getFeePaymentAsRandomVariable(periodIndex, model)); }
+	public double getFeePaymentAsDouble(int periodIndex, AnalyticModel model) { return ScalarAdapter.toDouble(getFeePayment(periodIndex, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getAccruedFee(LocalDate date, AnalyticModel model) { return ScalarAdapter.toDouble(getAccruedFeeAsRandomVariable(date, model)); }
+	public double getAccruedFeeAsDouble(LocalDate date, AnalyticModel model) { return ScalarAdapter.toDouble(getAccruedFee(date, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getAccruedFee(double time, AnalyticModelFromCurvesAndVols model) { return ScalarAdapter.toDouble(getAccruedFeeAsRandomVariable(time, model)); }
+	public double getAccruedFeeAsDouble(double time, AnalyticModelFromCurvesAndVols model) { return ScalarAdapter.toDouble(getAccruedFee(time, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getFixedFee() { return ScalarAdapter.toDouble(getFixedFeeAsRandomVariable()); }
+	public double getFixedFeeAsDouble() { return ScalarAdapter.toDouble(getFixedFee()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getFloatingFeeSpread() { return ScalarAdapter.toDouble(getFloatingFeeSpreadAsRandomVariable()); }
+	public double getFloatingFeeSpreadAsDouble() { return ScalarAdapter.toDouble(getFloatingFeeSpread()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getUpfrontPayment() { return ScalarAdapter.toDouble(getUpfrontPaymentAsRandomVariable()); }
+	public double getUpfrontPaymentAsDouble() { return ScalarAdapter.toDouble(getUpfrontPayment()); }
 
 
 

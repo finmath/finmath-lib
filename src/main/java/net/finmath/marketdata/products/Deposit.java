@@ -57,7 +57,7 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 		if(model==null) {
 			throw new IllegalArgumentException("model==null");
 		}
@@ -76,8 +76,8 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 
 		final double payoutDate	= schedule.getPeriodStart(0);
 		final double periodLength = schedule.getPeriodLength(0);
-		final RandomVariable discountFactor = discountCurve.getDiscountFactorAsRandomVariable(model, maturity);
-		final RandomVariable discountFactorPayout = discountCurve.getDiscountFactorAsRandomVariable(model, payoutDate);
+		final RandomVariable discountFactor = discountCurve.getDiscountFactor(model, maturity);
+		final RandomVariable discountFactorPayout = discountCurve.getDiscountFactor(model, payoutDate);
 
 		RandomVariable value;
 		if (evaluationTime > payoutDate) {
@@ -87,7 +87,7 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 			value = discountFactor.mult(rate.mult(periodLength).add(1.0)).sub(discountFactorPayout);
 		}
 
-		return value.div(discountCurve.getDiscountFactorAsRandomVariable(model, evaluationTime));
+		return value.div(discountCurve.getDiscountFactor(model, evaluationTime));
 	}
 
 	/**
@@ -96,7 +96,7 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 	 * @param model The given model containing the curve of name <code>discountCurveName</code>.
 	 * @return The value of the deposit rate implied by the given model's curve.
 	 */
-	public RandomVariable getRateAsRandomVariable(final AnalyticModel model) {
+	public RandomVariable getRate(final AnalyticModel model) {
 		if(model==null) {
 			throw new IllegalArgumentException("model==null");
 		}
@@ -110,8 +110,8 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 		final double maturity = schedule.getPayment(0);
 		final double periodLength = schedule.getPeriodLength(0);
 
-		final RandomVariable discountFactor = discountCurve.getDiscountFactorAsRandomVariable(model, maturity);
-		final RandomVariable discountFactorPayout = discountCurve.getDiscountFactorAsRandomVariable(model, payoutDate);
+		final RandomVariable discountFactor = discountCurve.getDiscountFactor(model, maturity);
+		final RandomVariable discountFactorPayout = discountCurve.getDiscountFactor(model, payoutDate);
 
 		return discountFactorPayout.div(discountFactor).sub(1).div(periodLength);
 	}
@@ -125,7 +125,7 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 	}
 
 	/** @return The contractual rate retaining selected dependencies. */
-	public RandomVariable getRateAsRandomVariable() { return rate; }
+	public RandomVariable getRate() { return rate; }
 
 	/** @return Contractual rate at an explicit deterministic reporting boundary. */
 
@@ -145,12 +145,12 @@ public class Deposit extends AbstractAnalyticProduct implements AnalyticProduct{
 		return "Deposit [schedule=" + schedule + ", rate=" + rate + ", forwardCurveName=" + discountCurveName + "]";
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getRate(final AnalyticModel model) { return ScalarAdapter.toDouble(getRateAsRandomVariable(model)); }
+	public double getRateAsDouble(final AnalyticModel model) { return ScalarAdapter.toDouble(getRate(model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getRate() { return ScalarAdapter.toDouble(getRateAsRandomVariable()); }
+	public double getRateAsDouble() { return ScalarAdapter.toDouble(getRate()); }
 
 }

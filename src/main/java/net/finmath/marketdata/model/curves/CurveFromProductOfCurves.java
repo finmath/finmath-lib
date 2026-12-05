@@ -45,11 +45,11 @@ public class CurveFromProductOfCurves extends AbstractCurve implements Serializa
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
 		RandomVariable value = new Scalar(1.0);
 
 		for(final Curve curve : curves) {
-			value = value.mult(curve.getValueAsRandomVariable(model, time));
+			value = value.mult(curve.getValue(model, time));
 		}
 
 		return value;
@@ -57,7 +57,7 @@ public class CurveFromProductOfCurves extends AbstractCurve implements Serializa
 
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
+	public RandomVariable[] getParameter() {
 		return null;
 	}
 
@@ -71,10 +71,10 @@ public class CurveFromProductOfCurves extends AbstractCurve implements Serializa
 	}
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }

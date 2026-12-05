@@ -77,7 +77,7 @@ public class Bond extends AbstractAnalyticProduct {
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 		final DiscountCurve discount = model.getDiscountCurve(discountCurveName);
 		if(discount == null) { throw new IllegalArgumentException("Missing discount curve " + discountCurveName); }
 		final Curve survival = optionalCurve(model, survivalProbabilityCurveName), basis = optionalCurve(model, basisFactorCurveName);
@@ -85,48 +85,48 @@ public class Bond extends AbstractAnalyticProduct {
 		for(int i=0; i<schedule.getNumberOfPeriods(); i++) {
 			final double payment = schedule.getPayment(i);
 			if(payment <= evaluationTime) { continue; }
-			final RandomVariable d = discount.getDiscountFactorAsRandomVariable(model, payment);
-			final RandomVariable s = survival == null ? new Scalar(1) : survival.getValueAsRandomVariable(model, payment);
-			final RandomVariable b = basis == null ? new Scalar(1) : basis.getValueAsRandomVariable(model, payment);
-			value = value.add(getCouponPaymentAsRandomVariable(i, model).mult(d).mult(s).mult(b));
+			final RandomVariable d = discount.getDiscountFactor(model, payment);
+			final RandomVariable s = survival == null ? new Scalar(1) : survival.getValue(model, payment);
+			final RandomVariable b = basis == null ? new Scalar(1) : basis.getValue(model, payment);
+			value = value.add(getCouponPayment(i, model).mult(d).mult(s).mult(b));
 			final double previousPayment = i == 0 ? 0.0 : schedule.getPayment(i-1);
-			final RandomVariable previousSurvival = survival != null && previousPayment > evaluationTime ? survival.getValueAsRandomVariable(model, previousPayment) : new Scalar(1);
+			final RandomVariable previousSurvival = survival != null && previousPayment > evaluationTime ? survival.getValue(model, previousPayment) : new Scalar(1);
 			value = value.add(recoveryRate.mult(d).mult(previousSurvival.sub(s)).mult(b));
 			if(i == schedule.getNumberOfPeriods()-1) { value = value.add(d.mult(s).mult(b)); }
 		}
-		return value.div(discount.getDiscountFactorAsRandomVariable(model, evaluationTime));
+		return value.div(discount.getDiscountFactor(model, evaluationTime));
 	}
 
 	/** @return Accrued-period coupon amount, preserving fixed or projected rate dependencies. */
-	public RandomVariable getCouponPaymentAsRandomVariable(final int periodIndex, final AnalyticModel model) {
+	public RandomVariable getCouponPayment(final int periodIndex, final AnalyticModel model) {
 		final ForwardCurve forward = model.getForwardCurve(forwardCurveName);
 		if(forward == null && forwardCurveName != null && !forwardCurveName.isEmpty()) { throw new IllegalArgumentException("Missing forward curve " + forwardCurveName); }
-		final RandomVariable rate = forward == null ? fixedCoupon : forward.getForwardAsRandomVariable(model, schedule.getFixing(periodIndex)).add(floatingSpread);
+		final RandomVariable rate = forward == null ? fixedCoupon : forward.getForward(model, schedule.getFixing(periodIndex)).add(floatingSpread);
 		return rate.mult(schedule.getPeriodLength(periodIndex));
 	}
 
 	/** Values promised cashflows under a reference curve plus a continuously compounded spread. */
-	public RandomVariable getValueWithGivenSpreadOverCurveAsRandomVariable(final double evaluationTime, final Curve referenceCurve, final RandomVariable spread, final AnalyticModel model) {
+	public RandomVariable getValueWithGivenSpreadOverCurve(final double evaluationTime, final Curve referenceCurve, final RandomVariable spread, final AnalyticModel model) {
 		RandomVariable value = new Scalar(0);
 		for(int i=0; i<schedule.getNumberOfPeriods(); i++) {
 			final double payment = schedule.getPayment(i);
 			if(payment <= evaluationTime) { continue; }
-			final RandomVariable cashflow = i == schedule.getNumberOfPeriods()-1 ? getCouponPaymentAsRandomVariable(i, model).add(1) : getCouponPaymentAsRandomVariable(i, model);
-			value = value.add(cashflow.mult(spread.mult(-payment).exp()).mult(referenceCurve.getValueAsRandomVariable(model, payment)));
+			final RandomVariable cashflow = i == schedule.getNumberOfPeriods()-1 ? getCouponPayment(i, model).add(1) : getCouponPayment(i, model);
+			value = value.add(cashflow.mult(spread.mult(-payment).exp()).mult(referenceCurve.getValue(model, payment)));
 		}
 		return value;
 	}
 	/** Values promised cashflows with a passive spread. */
-	public RandomVariable getValueWithGivenSpreadOverCurveAsRandomVariable(final double evaluationTime, final Curve referenceCurve, final double spread, final AnalyticModel model) {
-		return getValueWithGivenSpreadOverCurveAsRandomVariable(evaluationTime, referenceCurve, new Scalar(spread), model);
+	public RandomVariable getValueWithGivenSpreadOverCurve(final double evaluationTime, final Curve referenceCurve, final double spread, final AnalyticModel model) {
+		return getValueWithGivenSpreadOverCurve(evaluationTime, referenceCurve, new Scalar(spread), model);
 	}
 	/** Values promised cashflows at a continuously compounded yield. */
-	public RandomVariable getValueWithGivenYieldAsRandomVariable(final double evaluationTime, final RandomVariable rate, final AnalyticModel model) {
-		return getValueWithGivenSpreadOverCurveAsRandomVariable(evaluationTime, unitCurve(), rate, model);
+	public RandomVariable getValueWithGivenYield(final double evaluationTime, final RandomVariable rate, final AnalyticModel model) {
+		return getValueWithGivenSpreadOverCurve(evaluationTime, unitCurve(), rate, model);
 	}
 	/** Values promised cashflows at a passive yield. */
-	public RandomVariable getValueWithGivenYieldAsRandomVariable(final double evaluationTime, final double rate, final AnalyticModel model) {
-		return getValueWithGivenYieldAsRandomVariable(evaluationTime, new Scalar(rate), model);
+	public RandomVariable getValueWithGivenYield(final double evaluationTime, final double rate, final AnalyticModel model) {
+		return getValueWithGivenYield(evaluationTime, new Scalar(rate), model);
 	}
 
 	/**
@@ -134,15 +134,15 @@ public class Bond extends AbstractAnalyticProduct {
 	 * root must be bracketed in [-2,2]; missing roots and slopes below 1e-12 in
 	 * price per decimal-rate units fail explicitly. Scenario inversion is unsupported.
 	 */
-	public RandomVariable getSpreadAsRandomVariable(final RandomVariable bondPrice, final Curve referenceCurve, final AnalyticModel model) {
+	public RandomVariable getSpread(final RandomVariable bondPrice, final Curve referenceCurve, final AnalyticModel model) {
 		final double target = scalar(bondPrice);
 		final int count = schedule.getNumberOfPeriods();
 		final RandomVariable[] discountedCashflows = new RandomVariable[count];
 		final double[] values = new double[count];
 		for(int i=0; i<count; i++) {
 			final double payment = schedule.getPayment(i);
-			final RandomVariable cashflow = i == count-1 ? getCouponPaymentAsRandomVariable(i, model).add(1) : getCouponPaymentAsRandomVariable(i, model);
-			discountedCashflows[i] = payment > 0 ? cashflow.mult(referenceCurve.getValueAsRandomVariable(model, payment)) : new Scalar(0);
+			final RandomVariable cashflow = i == count-1 ? getCouponPayment(i, model).add(1) : getCouponPayment(i, model);
+			discountedCashflows[i] = payment > 0 ? cashflow.mult(referenceCurve.getValue(model, payment)) : new Scalar(0);
 			// Explicit inverse boundary: passive root search, with the input graph retained separately.
 			values[i] = scalar(discountedCashflows[i]);
 		}
@@ -183,27 +183,27 @@ public class Bond extends AbstractAnalyticProduct {
 	}
 
 	/** Returns a spread for a passive target price. */
-	public RandomVariable getSpreadAsRandomVariable(final double bondPrice, final Curve referenceCurve, final AnalyticModel model) { return getSpreadAsRandomVariable(new Scalar(bondPrice), referenceCurve, model); }
+	public RandomVariable getSpread(final double bondPrice, final Curve referenceCurve, final AnalyticModel model) { return getSpread(new Scalar(bondPrice), referenceCurve, model); }
 	/** Returns a continuously compounded yield with implicit first derivatives. */
-	public RandomVariable getYieldAsRandomVariable(final RandomVariable bondPrice, final AnalyticModel model) { return getSpreadAsRandomVariable(bondPrice, unitCurve(), model); }
+	public RandomVariable getYield(final RandomVariable bondPrice, final AnalyticModel model) { return getSpread(bondPrice, unitCurve(), model); }
 	/** Returns a yield for a passive target price. */
-	public RandomVariable getYieldAsRandomVariable(final double bondPrice, final AnalyticModel model) { return getYieldAsRandomVariable(new Scalar(bondPrice), model); }
+	public RandomVariable getYield(final double bondPrice, final AnalyticModel model) { return getYield(new Scalar(bondPrice), model); }
 	/** Returns accrued interest under the schedule's day-count convention. */
-	public RandomVariable getAccruedInterestAsRandomVariable(final LocalDate date, final AnalyticModel model) {
+	public RandomVariable getAccruedInterest(final LocalDate date, final AnalyticModel model) {
 		final int i = schedule.getPeriodIndex(date);
 		final Period period = schedule.getPeriod(i);
-		return getCouponPaymentAsRandomVariable(i, model).mult(schedule.getDaycountconvention().getDaycountFraction(period.getPeriodStart(), date)/schedule.getPeriodLength(i));
+		return getCouponPayment(i, model).mult(schedule.getDaycountconvention().getDaycountFraction(period.getPeriodStart(), date)/schedule.getPeriodLength(i));
 	}
 	/** Returns accrued interest at a time in the schedule's reference-date coordinates. */
-	public RandomVariable getAccruedInterestAsRandomVariable(final double time, final AnalyticModel model) { return getAccruedInterestAsRandomVariable(FloatingpointDate.getDateFromFloatingPointDate(schedule.getReferenceDate(), time), model); }
+	public RandomVariable getAccruedInterest(final double time, final AnalyticModel model) { return getAccruedInterest(FloatingpointDate.getDateFromFloatingPointDate(schedule.getReferenceDate(), time), model); }
 	public Schedule getSchedule() { return schedule; }
 	public String getDiscountCurveName() { return discountCurveName; }
 	public String getForwardCurveName() { return forwardCurveName; }
 	public String getSurvivalProbabilityCurveName() { return survivalProbabilityCurveName; }
 	public String getBasisFactorCurveName() { return basisFactorCurveName; }
-	public RandomVariable getFixedCouponAsRandomVariable() { return fixedCoupon; }
-	public RandomVariable getFloatingSpreadAsRandomVariable() { return floatingSpread; }
-	public RandomVariable getRecoveryRateAsRandomVariable() { return recoveryRate; }
+	public RandomVariable getFixedCoupon() { return fixedCoupon; }
+	public RandomVariable getFloatingSpread() { return floatingSpread; }
+	public RandomVariable getRecoveryRate() { return recoveryRate; }
 
 	private static Curve optionalCurve(final AnalyticModel model, final String name) {
 		if(name == null || name.isEmpty()) { return null; }
@@ -217,37 +217,37 @@ public class Bond extends AbstractAnalyticProduct {
 		return value.doubleValue();
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getCouponPayment(final int periodIndex, final AnalyticModel model) { return ScalarAdapter.toDouble(getCouponPaymentAsRandomVariable(periodIndex, model)); }
+	public double getCouponPaymentAsDouble(final int periodIndex, final AnalyticModel model) { return ScalarAdapter.toDouble(getCouponPayment(periodIndex, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValueWithGivenSpreadOverCurve(final double evaluationTime,final Curve referenceCurve, final double spread, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueWithGivenSpreadOverCurveAsRandomVariable(evaluationTime, referenceCurve, spread, model)); }
+	public double getValueWithGivenSpreadOverCurveAsDouble(final double evaluationTime,final Curve referenceCurve, final double spread, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueWithGivenSpreadOverCurve(evaluationTime, referenceCurve, spread, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValueWithGivenYield(final double evaluationTime, final double rate, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueWithGivenYieldAsRandomVariable(evaluationTime, rate, model)); }
+	public double getValueWithGivenYieldAsDouble(final double evaluationTime, final double rate, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueWithGivenYield(evaluationTime, rate, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getSpread(final double bondPrice, final Curve referenceCurve, final AnalyticModel model) { return ScalarAdapter.toDouble(getSpreadAsRandomVariable(bondPrice, referenceCurve, model)); }
+	public double getSpreadAsDouble(final double bondPrice, final Curve referenceCurve, final AnalyticModel model) { return ScalarAdapter.toDouble(getSpread(bondPrice, referenceCurve, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getYield(final double bondPrice, final AnalyticModel model) { return ScalarAdapter.toDouble(getYieldAsRandomVariable(bondPrice, model)); }
+	public double getYieldAsDouble(final double bondPrice, final AnalyticModel model) { return ScalarAdapter.toDouble(getYield(bondPrice, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getAccruedInterest(final LocalDate date, final AnalyticModel model) { return ScalarAdapter.toDouble(getAccruedInterestAsRandomVariable(date, model)); }
+	public double getAccruedInterestAsDouble(final LocalDate date, final AnalyticModel model) { return ScalarAdapter.toDouble(getAccruedInterest(date, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getAccruedInterest(final double time, final AnalyticModel model) { return ScalarAdapter.toDouble(getAccruedInterestAsRandomVariable(time, model)); }
+	public double getAccruedInterestAsDouble(final double time, final AnalyticModel model) { return ScalarAdapter.toDouble(getAccruedInterest(time, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getFixedCoupon() { return ScalarAdapter.toDouble(getFixedCouponAsRandomVariable()); }
+	public double getFixedCouponAsDouble() { return ScalarAdapter.toDouble(getFixedCoupon()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getFloatingSpread() { return ScalarAdapter.toDouble(getFloatingSpreadAsRandomVariable()); }
+	public double getFloatingSpreadAsDouble() { return ScalarAdapter.toDouble(getFloatingSpread()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getRecoveryRate() { return ScalarAdapter.toDouble(getRecoveryRateAsRandomVariable()); }
+	public double getRecoveryRateAsDouble() { return ScalarAdapter.toDouble(getRecoveryRate()); }
 
 
 	@Override

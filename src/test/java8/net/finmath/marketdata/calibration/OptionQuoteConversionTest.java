@@ -90,9 +90,9 @@ public class OptionQuoteConversionTest {
 		final RandomVariableDifferentiableAADFactory factory=new RandomVariableDifferentiableAADFactory();
 		final RandomVariableDifferentiable a=factory.createRandomVariable(.2), b=factory.createRandomVariable(.3);
 		final PiecewiseConstantVolatility volatility=new PiecewiseConstantVolatility(new TimeDiscretizationFromArray(0,1.0),new RandomVariable[] {a,b});
-		assertSame(a,volatility.getValueAsRandomVariable(.999,0));
-		assertSame(b,volatility.getValueAsRandomVariable(1,new RandomVariableFromDoubleArray(1)));
-		assertSame(b,volatility.getCloneForModifiedTimeDiscretization(new TimeDiscretizationFromArray(0,2.0)).getValueAsRandomVariable(2,0));
+		assertSame(a,volatility.getValue(.999,0));
+		assertSame(b,volatility.getValue(1,new RandomVariableFromDoubleArray(1)));
+		assertSame(b,volatility.getCloneForModifiedTimeDiscretization(new TimeDiscretizationFromArray(0,2.0)).getValue(2,0));
 	}
 
 	@Test

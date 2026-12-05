@@ -176,7 +176,7 @@ public class SwapLeg extends AbstractAnalyticProduct implements AnalyticProduct,
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 		return valueAndObservations(evaluationTime, model, null);
 	}
 
@@ -220,7 +220,7 @@ public class SwapLeg extends AbstractAnalyticProduct implements AnalyticProduct,
 			throw new IllegalArgumentException("A cashflow effective date requires a discount-curve reference date.");
 		}
 		final double effectiveTime = cashFlowEffectiveDate == null ? evaluationTime : FloatingpointDate.getFloatingPointDateFromDate(LocalDateTime.of(modelReferenceDate, LocalTime.MIDNIGHT), cashFlowEffectiveDate);
-		final RandomVariable evaluationDiscountFactor = discountCurve.getDiscountFactorAsRandomVariable(model, evaluationTime);
+		final RandomVariable evaluationDiscountFactor = discountCurve.getDiscountFactor(model, evaluationTime);
 		RandomVariable value = new Scalar(0.0);
 		for(int i=0; i<legSchedule.getNumberOfPeriods(); i++) {
 			final double fixing = timeOffset + legSchedule.getFixing(i);
@@ -232,14 +232,14 @@ public class SwapLeg extends AbstractAnalyticProduct implements AnalyticProduct,
 			}
 			RandomVariable notional = notionals[i];
 			if(resetCurve != discountCurve) {
-				notional = notional.mult(resetCurve.getDiscountFactorAsRandomVariable(model, start)).div(discountCurve.getDiscountFactorAsRandomVariable(model, start));
+				notional = notional.mult(resetCurve.getDiscountFactor(model, start)).div(discountCurve.getDiscountFactor(model, start));
 			}
 			if(payment > effectiveTime) {
 				RandomVariable rate = spreads[i];
 				if(forwardCurve != null) {
-					rate = rate.add(forwardCurve.getForwardAsRandomVariable(model, fixing, payment-fixing));
+					rate = rate.add(forwardCurve.getForward(model, fixing, payment-fixing));
 				}
-				final RandomVariable paymentDiscountFactor = discountCurve.getDiscountFactorAsRandomVariable(model, payment);
+				final RandomVariable paymentDiscountFactor = discountCurve.getDiscountFactor(model, payment);
 				final double accrual = legSchedule.getPeriodLength(i);
 				value = value.addProduct(notional.mult(rate).mult(accrual),paymentDiscountFactor);
 				if(observations != null) {
@@ -250,10 +250,10 @@ public class SwapLeg extends AbstractAnalyticProduct implements AnalyticProduct,
 			}
 			if(isNotionalExchanged) {
 				if(end > effectiveTime) {
-					value = value.addProduct(notional,discountCurve.getDiscountFactorAsRandomVariable(model, end));
+					value = value.addProduct(notional,discountCurve.getDiscountFactor(model, end));
 				}
 				if(start > effectiveTime) {
-					value = value.sub(notional.mult(discountCurve.getDiscountFactorAsRandomVariable(model, start)));
+					value = value.sub(notional.mult(discountCurve.getDiscountFactor(model, start)));
 				}
 			}
 		}
@@ -264,21 +264,21 @@ public class SwapLeg extends AbstractAnalyticProduct implements AnalyticProduct,
 	public String getForwardCurveName() { return forwardCurveName; }
 	public String getDiscountCurveName() { return discountCurveName; }
 	public boolean isNotionalExchanged() { return isNotionalExchanged; }
-	public RandomVariable[] getSpreadsAsRandomVariable() { return spreads.clone(); }
-	public RandomVariable[] getNotionalsAsRandomVariable() { return notionals.clone(); }
+	public RandomVariable[] getSpreads() { return spreads.clone(); }
+	public RandomVariable[] getNotionals() { return notionals.clone(); }
 
 	/**
 	 * Gets a single spread preserving its dependency identity. Independent equal-valued
-	 * entries do not define a single spread; use getSpreadsAsRandomVariable() in that case.
+	 * entries do not define a single spread; use getSpreads() in that case.
 	 * @return The common spread object.
 	 */
-	public RandomVariable getSpreadAsRandomVariable() {
+	public RandomVariable getSpread() {
 		if(spreads.length == 0) {
 			throw new UnsupportedOperationException("An empty leg has no common spread.");
 		}
 		for(final RandomVariable spread : spreads) {
 			if(spread != spreads[0]) {
-				throw new UnsupportedOperationException("Use getSpreadsAsRandomVariable() for distinct period spread inputs.");
+				throw new UnsupportedOperationException("Use getSpreads() for distinct period spread inputs.");
 			}
 		}
 		return spreads[0];
@@ -311,13 +311,13 @@ public class SwapLeg extends AbstractAnalyticProduct implements AnalyticProduct,
 		return result;
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getSpreads() { return ScalarAdapter.toDoubleArray(getSpreadsAsRandomVariable()); }
+	public double[] getSpreadsAsDouble() { return ScalarAdapter.toDoubleArray(getSpreads()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getSpread() {
+	public double getSpreadAsDouble() {
 		if(spreads.length == 0) { throw new UnsupportedOperationException("An empty leg has no common spread."); }
 		final double spread = ScalarAdapter.toDouble(spreads[0]);
 		for(final RandomVariable amount : spreads) {

@@ -81,12 +81,12 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
+	public RandomVariable[] getParameter() {
 		// Calculate the size of the total parameter vector
 		int parameterArraySize = 0;
 		for(final ParameterObject parameterVector : parameters) {
-			if(parameterVector.getParameterAsRandomVariable() != null) {
-				parameterArraySize += parameterVector.getParameterAsRandomVariable().length;
+			if(parameterVector.getParameter() != null) {
+				parameterArraySize += parameterVector.getParameter().length;
 			}
 		}
 
@@ -95,7 +95,7 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 		// Copy parameter object parameters to aggregated parameter vector
 		int parameterIndex = 0;
 		for(final ParameterObject parameterVector : parameters) {
-			final RandomVariable[] parameterVectorOfDouble = parameterVector.getParameterAsRandomVariable();
+			final RandomVariable[] parameterVectorOfDouble = parameterVector.getParameter();
 			if(parameterVectorOfDouble != null) {
 				System.arraycopy(parameterVectorOfDouble, 0, parameterArray, parameterIndex, parameterVectorOfDouble.length);
 				parameterIndex += parameterVectorOfDouble.length;
@@ -110,7 +110,7 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 		validateParameterLength(parameter);
 		int parameterIndex = 0;
 		for(final ParameterObject parametrizedObject : parameters) {
-			final RandomVariable[] objectParameters = parametrizedObject.getParameterAsRandomVariable();
+			final RandomVariable[] objectParameters = parametrizedObject.getParameter();
 			final RandomVariable[] parameterVectorOfDouble = objectParameters == null ? null : objectParameters.clone();
 			if(parameterVectorOfDouble != null) {
 				// Copy parameter starting from parameterIndex to parameterVectorOfDouble
@@ -126,7 +126,7 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 		final Map<E, RandomVariable[]> result = new LinkedHashMap<>();
 		int parameterIndex = 0;
 		for(final ParameterObject parametrizedObject : parameters) {
-			final RandomVariable[] objectParameters = parametrizedObject.getParameterAsRandomVariable();
+			final RandomVariable[] objectParameters = parametrizedObject.getParameter();
 			final RandomVariable[] parameterVectorOfDouble = objectParameters == null ? null : objectParameters.clone();
 			if(parameterVectorOfDouble != null) {
 				// Copy parameter starting from parameterIndex to parameterVectorOfDouble
@@ -139,7 +139,7 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 	}
 
 	private void validateParameterLength(final RandomVariable[] parameter) {
-		if(parameter == null || parameter.length != getParameterAsRandomVariable().length) { throw new IllegalArgumentException("Parameter length does not match aggregate."); }
+		if(parameter == null || parameter.length != getParameter().length) { throw new IllegalArgumentException("Parameter length does not match aggregate."); }
 	}
 
 	@Override
@@ -148,8 +148,8 @@ public class ParameterAggregation<E extends ParameterObject> implements Paramete
 	}
 
 	@Override
-	public double[] getParameter() {
-		return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable());
+	public double[] getParameterAsDouble() {
+		return ScalarAdapter.toDoubleArray(getParameter());
 	}
 
 	@Override

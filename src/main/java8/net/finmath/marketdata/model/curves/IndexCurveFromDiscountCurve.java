@@ -12,7 +12,7 @@ import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.stochastic.RandomVariable;
 
 /**
- * An index curve there the value at time t is given by indexValue / discountCurve.getValueAsRandomVariable(t).
+ * An index curve there the value at time t is given by indexValue / discountCurve.getValue(t).
  *
  * @author Christian Fries
  * @version 1.0
@@ -42,8 +42,8 @@ public class IndexCurveFromDiscountCurve extends AbstractCurve implements Curve 
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
-		return discountCurve.getParameterAsRandomVariable();
+	public RandomVariable[] getParameter() {
+		return discountCurve.getParameter();
 	}
 
 	@Override
@@ -52,8 +52,8 @@ public class IndexCurveFromDiscountCurve extends AbstractCurve implements Curve 
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
-		return indexValue.div(discountCurve.getDiscountFactorAsRandomVariable(model, time));
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+		return indexValue.div(discountCurve.getDiscountFactor(model, time));
 	}
 
 	@Override
@@ -70,13 +70,13 @@ public class IndexCurveFromDiscountCurve extends AbstractCurve implements Curve 
 	public IndexCurveFromDiscountCurve(final String name, final double indexValue, final DiscountCurve discountCurve) { this(name, ScalarAdapter.toRandomVariable(indexValue), discountCurve); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public Curve getCloneForParameter(final double[] parameter) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(parameter)); }

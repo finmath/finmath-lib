@@ -200,7 +200,7 @@ public class CapValuationTest {
 			//			Schedule schedule = ScheduleGenerator.createScheduleFromConventions(referenceDate.getTime(), startDate.getTime(), "quarterly", (maturityIndex-1)*0.25, "act/365", "first");
 
 			final Cap capAnalytic = new Cap(schedule, forwardCurve.getName() /* forwardCurveName */, strike, false /* isStrikeMoneyness */, discountCurve.getName() /* discountCurveName */, "EUR" /* volatiltiySufaceName */);
-			final double valueAnalytic = capAnalytic.getValue(model);
+			final double valueAnalytic = capAnalytic.getValueAsDouble(model);
 			System.out.print(formatterValue.format(valueAnalytic) + "          ");
 
 			// Absolute deviation

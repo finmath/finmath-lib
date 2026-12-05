@@ -308,7 +308,7 @@ public class SABRCubeCalibration {
 				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturity, termination);
 				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturity, termination);
 
-				swapRates.add(Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model));
+				swapRates.add(Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model));
 				matList.add(maturity);
 				termList.add(termination);
 			}
@@ -366,14 +366,14 @@ public class SABRCubeCalibration {
 		for(final int moneyness : cashPayerPremiums.getGridNodesPerMoneyness().keySet()) {
 			for(final int termination : cashPayerPremiums.getTenors(moneyness, maturity)) {
 				payerSwaptions.add( new SwaptionInfo(moneyness, maturity, termination));
-				targetsPayer.add( cashPayerPremiums.getValue(maturity, termination, moneyness));
+				targetsPayer.add( cashPayerPremiums.getValueAsDouble(maturity, termination, moneyness));
 			}
 		}
 
 		for(final int moneyness : cashReceiverPremiums.getGridNodesPerMoneyness().keySet()) {
 			for(final int termination : cashReceiverPremiums.getTenors(moneyness, maturity)) {
 				receiverSwaptions.add( new SwaptionInfo(-moneyness, maturity, termination));
-				targetsReceiver.add( cashReceiverPremiums.getValue(maturity, termination, moneyness));
+				targetsReceiver.add( cashReceiverPremiums.getValueAsDouble(maturity, termination, moneyness));
 			}
 		}
 
@@ -513,7 +513,7 @@ public class SABRCubeCalibration {
 				for(final SwaptionInfo swaption : payerSwaptions) {
 					fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, swaption.maturity, swaption.termination);
 					floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, swaption.maturity, swaption.termination);
-					forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, tempModel.getForwardCurve(forwardCurveName), tempModel);
+					forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, tempModel.getForwardCurve(forwardCurveName), tempModel);
 					strike = forwardSwapRate + swaption.moneyness;
 
 					final double replicationLowerBound =
@@ -543,7 +543,7 @@ public class SABRCubeCalibration {
 				for(final SwaptionInfo swaption : receiverSwaptions) {
 					fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, swaption.maturity, swaption.termination);
 					floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, swaption.maturity, swaption.termination);
-					forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, tempModel.getForwardCurve(forwardCurveName), tempModel);
+					forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, tempModel.getForwardCurve(forwardCurveName), tempModel);
 					strike = forwardSwapRate + swaption.moneyness;
 
 					final double replicationLowerBound =

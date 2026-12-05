@@ -1,21 +1,27 @@
 #!/usr/bin/env bash
-# Same compiled harness, separate old/new runtime classpaths. No git checkout or release.
+# Each API runs in its own JVM with a harness compiled for its method signatures.
 set -euo pipefail
 
 TASK_ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TASK_BASELINE=${1:-3169406f9a4e9c6c440468d74834e6979887c76e}
+# This harness calls the original double-valued getValue method on baseline classes.
+TASK_SCALAR_HARNESS=4cf4af2c45b7354a9a8fb26f57f6394500041eda
 TASK_OUTPUT=${2:-"$TASK_ROOT/docs/benchmarks/marketdata-three-api-$(date +%Y%m%d-%H%M%S)"}
 TASK_WORK=$(mktemp -d "${TMPDIR:-/tmp}/finmath-api-benchmark.XXXXXX")
 TASK_JAVA=${JAVA_HOME:+"$JAVA_HOME/bin/"}java
-mkdir -p "$TASK_WORK/baseline" "$TASK_OUTPUT"
+mkdir -p "$TASK_WORK/baseline" "$TASK_WORK/scalar-harness" "$TASK_OUTPUT"
 
 git -C "$TASK_ROOT" archive "$TASK_BASELINE" | tar -x -C "$TASK_WORK/baseline"
-mvn -f "$TASK_WORK/baseline/pom.xml" -Pjava-11,marketdata2-jmh -Dmaven.buildNumber.skip=true -DskipTests test-compile
+mvn -f "$TASK_WORK/baseline/pom.xml" -Pjava-11,marketdata2-jmh -Dmaven.buildNumber.skip=true -DskipTests test-compile dependency:build-classpath \
+	-DincludeScope=test -Dmdep.outputFile="$TASK_WORK/baseline-dependencies.txt"
+git -C "$TASK_ROOT" archive "$TASK_SCALAR_HARNESS" | tar -x -C "$TASK_WORK/scalar-harness"
+mvn -f "$TASK_WORK/scalar-harness/pom.xml" -Pjava-11,marketdata-jmh -Dmaven.buildNumber.skip=true -DskipTests test-compile
 mvn -f "$TASK_ROOT/pom.xml" -Pjava-11,marketdata-jmh -DskipTests test-compile dependency:build-classpath \
 	-DincludeScope=test -Dmdep.outputFile="$TASK_WORK/dependencies.txt"
 TASK_DEPS=$(cat "$TASK_WORK/dependencies.txt")
-TASK_OLD_CP="$TASK_WORK/baseline/target/classes:$TASK_ROOT/target/test-classes:$TASK_DEPS"
-TASK_OLD_RISK_CP="$TASK_WORK/baseline/target/classes:$TASK_WORK/baseline/target/test-classes:$TASK_DEPS"
+TASK_OLD_DEPS=$(cat "$TASK_WORK/baseline-dependencies.txt")
+TASK_OLD_CP="$TASK_WORK/baseline/target/classes:$TASK_WORK/scalar-harness/target/test-classes:$TASK_OLD_DEPS"
+TASK_OLD_RISK_CP="$TASK_WORK/baseline/target/classes:$TASK_WORK/baseline/target/test-classes:$TASK_OLD_DEPS"
 TASK_NEW_CP="$TASK_ROOT/target/classes:$TASK_ROOT/target/test-classes:$TASK_DEPS"
 
 "$TASK_JAVA" -cp "$TASK_OLD_CP" org.openjdk.jmh.Main \

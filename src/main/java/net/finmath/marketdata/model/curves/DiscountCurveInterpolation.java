@@ -425,7 +425,7 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 
 
 	// INSERTED
-	public static RandomVariable[] createZeroRatesAsRandomVariable(final double time, final double[] maturities, final LIBORModelMonteCarloSimulationModel model) throws CalculationException{
+	public static RandomVariable[] createZeroRates(final double time, final double[] maturities, final LIBORModelMonteCarloSimulationModel model) throws CalculationException{
 
 		// get time index of first libor fixing time after time
 		final int firstLiborIndex = model.getLiborPeriodDiscretization().getTimeIndexNearestGreaterOrEqual(time);
@@ -461,7 +461,7 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 			liborTimes[i]=model.getLiborPeriod(firstLiborIndex+i-indexOffset)-time;
 		}
 		final DiscountCurveInterpolation df = (DiscountCurveInterpolation) createDiscountFactorsFromForwardRates("",new TimeDiscretizationFromArray(liborTimes), forwardRates);
-		return df.getZeroRatesAsRandomVariable(maturities);
+		return df.getZeroRates(maturities);
 	}
 
 
@@ -472,13 +472,13 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 * @param maturity The given maturity.
 	 * @return The zero rate.
 	 */
-	public RandomVariable  getZeroRateAsRandomVariable(final double maturity)
+	public RandomVariable  getZeroRate(final double maturity)
 	{
 		if(maturity == 0) {
-			return this.getZeroRateAsRandomVariable(1.0E-14);
+			return this.getZeroRate(1.0E-14);
 		}
 
-		return getDiscountFactorAsRandomVariable(maturity).log().div(-maturity);
+		return getDiscountFactor(maturity).log().div(-maturity);
 	}
 
 	/**
@@ -487,12 +487,12 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 * @param maturities The given maturities.
 	 * @return The zero rates.
 	 */
-	public RandomVariable[] getZeroRatesAsRandomVariable(final double[] maturities)
+	public RandomVariable[] getZeroRates(final double[] maturities)
 	{
 		final RandomVariable[] values = new RandomVariable [maturities.length];
 
 		for(int i=0; i<maturities.length; i++) {
-			values[i] = getZeroRateAsRandomVariable(maturities[i]);
+			values[i] = getZeroRate(maturities[i]);
 		}
 
 		return values;
@@ -508,13 +508,13 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	}
 
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final double maturity) {
-		return getValueAsRandomVariable(null, maturity);
+	public RandomVariable getDiscountFactor(final double maturity) {
+		return getValue(null, maturity);
 	}
 
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final AnalyticModel model, final double maturity) {
-		return getValueAsRandomVariable(model, maturity);
+	public RandomVariable getDiscountFactor(final AnalyticModel model, final double maturity) {
+		return getValue(model, maturity);
 	}
 
 	/** Legacy passive scalar adapter to the RV implementation. */
@@ -545,22 +545,22 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	public static DiscountCurveInterpolation createDiscountCurveFromAnnualizedZeroRates(final String name, final LocalDate referenceDate, final double[] times, final double[] givenAnnualizedZeroRates, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) { return createDiscountCurveFromAnnualizedZeroRates(name, referenceDate, times, ScalarAdapter.toRandomVariableArray(givenAnnualizedZeroRates), interpolationMethod, extrapolationMethod, interpolationEntity); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public static double[] createZeroRates(final double time, final double[] maturities, final LIBORModelMonteCarloSimulationModel model) throws CalculationException { return ScalarAdapter.toDoubleArray(createZeroRatesAsRandomVariable(time, maturities, model)); }
+	public static double[] createZeroRatesAsDouble(final double time, final double[] maturities, final LIBORModelMonteCarloSimulationModel model) throws CalculationException { return ScalarAdapter.toDoubleArray(createZeroRates(time, maturities, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getZeroRate(final double maturity) { return ScalarAdapter.toDouble(getZeroRateAsRandomVariable(maturity)); }
+	public double getZeroRateAsDouble(final double maturity) { return ScalarAdapter.toDouble(getZeroRate(maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getZeroRates(final double[] maturities) { return ScalarAdapter.toDoubleArray(getZeroRatesAsRandomVariable(maturities)); }
+	public double[] getZeroRatesAsDouble(final double[] maturities) { return ScalarAdapter.toDoubleArray(getZeroRates(maturities)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	protected void addDiscountFactor(final double maturity, final double discountFactor, final boolean isParameter) { addDiscountFactor(maturity, ScalarAdapter.toRandomVariable(discountFactor), isParameter); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(maturity)); }
+	public double getDiscountFactorAsDouble(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(model, maturity)); }
+	public double getDiscountFactorAsDouble(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(model, maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public static DiscountCurve createDiscountFactorsFromForwardRates(final String name, final TimeDiscretization tenor, final double[] forwardRates) { return createDiscountFactorsFromForwardRates(name, tenor, ScalarAdapter.toRandomVariableArray(forwardRates)); }

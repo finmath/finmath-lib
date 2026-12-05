@@ -183,7 +183,7 @@ public class HullWhiteModelWithDirectSimulation extends AbstractProcessModel imp
 	public RandomVariable[] getInitialState(MonteCarloProcess process) {
 		if(initialState == null) {
 			final double dt = process.getTimeDiscretization().getTimeStep(0);
-			initialState = new RandomVariable[] { new RandomVariableFromDoubleArray(Math.log(discountCurveFromForwardCurve.getDiscountFactor(0.0)/discountCurveFromForwardCurve.getDiscountFactor(dt))/dt) };
+			initialState = new RandomVariable[] { new RandomVariableFromDoubleArray(Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(0.0)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(dt))/dt) };
 		}
 
 		return initialState;
@@ -192,7 +192,7 @@ public class HullWhiteModelWithDirectSimulation extends AbstractProcessModel imp
 	@Override
 	public RandomVariable getNumeraire(final MonteCarloProcess process, final double time) throws CalculationException {
 		if(time < 0) {
-			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactor(analyticModel, time));
+			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactorAsDouble(analyticModel, time));
 		}
 
 		if(time == process.getTime(0)) {
@@ -259,7 +259,7 @@ public class HullWhiteModelWithDirectSimulation extends AbstractProcessModel imp
 		 */
 		if(discountCurve != null) {
 			// This includes a control for zero bonds
-			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactor(analyticModel, time);
+			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactorAsDouble(analyticModel, time);
 			numeraire = numeraire.mult(deterministicNumeraireAdjustment);
 		}
 
@@ -276,9 +276,9 @@ public class HullWhiteModelWithDirectSimulation extends AbstractProcessModel imp
 		final double t1 = timeNext;
 		final double t2 = timeIndex< process.getTimeDiscretization().getNumberOfTimes()-2 ? process.getTime(timeIndex+2) : t1 + process.getTimeDiscretization().getTimeStep(timeIndex);
 
-		final double df0 = discountCurveFromForwardCurve.getDiscountFactor(t0);
-		final double df1 = discountCurveFromForwardCurve.getDiscountFactor(t1);
-		final double df2 = discountCurveFromForwardCurve.getDiscountFactor(t2);
+		final double df0 = discountCurveFromForwardCurve.getDiscountFactorAsDouble(t0);
+		final double df1 = discountCurveFromForwardCurve.getDiscountFactorAsDouble(t1);
+		final double df2 = discountCurveFromForwardCurve.getDiscountFactorAsDouble(t2);
 
 		final double forward = time > 0 ? - Math.log(df1/df0) / (t1-t0) : getInitialState(process)[0].get(0);
 		final double forwardNext = - Math.log(df2/df1) / (t2-t1);
@@ -406,11 +406,11 @@ public class HullWhiteModelWithDirectSimulation extends AbstractProcessModel imp
 		final double timeStep = process.getTimeDiscretization().getTimeStep(timeIndex);
 
 		final double dt = timeStep;
-		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactor(time+dt)/discountCurveFromForwardCurve.getDiscountFactor(time)) / dt;
+		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(time+dt)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(time)) / dt;
 
 		final double B = getB(time,maturity);
 
-		final double lnA = Math.log(discountCurveFromForwardCurve.getDiscountFactor(maturity)/discountCurveFromForwardCurve.getDiscountFactor(time))
+		final double lnA = Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(maturity)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(time))
 				+ B * zeroRate - 0.5 * getShortRateConditionalVariance(0,time) * B * B;
 
 		return Math.exp(lnA);

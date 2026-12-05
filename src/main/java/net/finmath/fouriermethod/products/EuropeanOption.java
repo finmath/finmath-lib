@@ -143,7 +143,7 @@ public class EuropeanOption extends AbstractFourierTransformProduct {
 		}else {
 			final double df = model.getDiscountCurveForDiscountRate() == null ?
 					Math.exp(- model.getDiscountRate())
-					: model.getDiscountCurveForDiscountRate().getDiscountFactor(maturity);
+					: model.getDiscountCurveForDiscountRate().getDiscountFactorAsDouble(maturity);
 			//It is a put, use the put call parity
 			return super.getValue(model) - model.getInitialValue() + this.strike * df;
 		}

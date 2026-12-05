@@ -101,7 +101,7 @@ public class NelsonSiegelSvenssonCalibrationTest {
 		Assert.assertEquals("Calibration accurarcy", 0.0, solver.getAccuracy(), 1E-3);
 
 		// Get best parameters
-		final double[] parametersBest = calibratedModel.getDiscountCurve(discountCurve.getName()).getParameter();
+		final double[] parametersBest = calibratedModel.getDiscountCurve(discountCurve.getName()).getParameterAsDouble();
 
 		// Test calibration
 		discountCurve	= new DiscountCurveNelsonSiegelSvensson(discountCurve.getName(), referenceDate, parametersBest, 1.0);
@@ -110,7 +110,7 @@ public class NelsonSiegelSvenssonCalibrationTest {
 
 		double squaredErrorSum = 0.0;
 		for(final AnalyticProduct c : calibrationProducts) {
-			final double value = c.getValue(0.0, model);
+			final double value = c.getValueAsDouble(0.0, model);
 			final double valueTaget = 0.0;
 			final double error = value - valueTaget;
 			squaredErrorSum += error*error;

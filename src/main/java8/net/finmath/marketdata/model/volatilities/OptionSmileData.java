@@ -51,8 +51,8 @@ public class OptionSmileData{
 			this.strikeInputs = strikes.clone();
 			for(int i = 0; i< numberOfQuotes; i++) {
 				final OptionData option = new OptionData(underlying, referenceDate, strikes[i],maturity,values[i], convention);
-				this.strikes[i] = option.getStrike();
-				if(smile.put(option.getStrike(),option) != null) { throw new IllegalArgumentException("Duplicate strike snapshot key."); }
+				this.strikes[i] = option.getStrikeAsDouble();
+				if(smile.put(option.getStrikeAsDouble(),option) != null) { throw new IllegalArgumentException("Duplicate strike snapshot key."); }
 			}
 			this.underlying = underlying;
 			this.referenceDate = referenceDate;
@@ -68,12 +68,12 @@ public class OptionSmileData{
 		return referenceDate;
 	}
 
-	public double[] getStrikes() {
+	public double[] getStrikesAsDouble() {
 		return strikes.clone();
 	}
 
 	/** @return Defensive array of original selected strike inputs. */
-	public RandomVariable[] getStrikesAsRandomVariables() { return strikeInputs.clone(); }
+	public RandomVariable[] getStrikes() { return strikeInputs.clone(); }
 
 	private static RandomVariable[] passiveStrikes(final double[] strikes) {
 		final RandomVariable[] result = new RandomVariable[strikes.length];

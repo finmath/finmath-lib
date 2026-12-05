@@ -30,7 +30,7 @@ public class CapletVolatilitiesParametricDisplacedFourParameterAnalytic extends 
 	 * @param forwardCurve Forward curve.
 	 * @param discountCurve Discount curve.
 	 * @param displacement Forward and strike shift.
-	 * @param isDisplacementCalibrateable Include displacement first in getParameterAsRandomVariable.
+	 * @param isDisplacementCalibrateable Include displacement first in getParameter.
 	 * @param a Constant exponential coefficient.
 	 * @param b Linear exponential coefficient.
 	 * @param c Decay rate.
@@ -49,32 +49,32 @@ public class CapletVolatilitiesParametricDisplacedFourParameterAnalytic extends 
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double maturity, final double strike, final QuotingConvention convention) {
-		return getValueAsRandomVariable(null, maturity, strike, convention);
+	public RandomVariable getValue(final double maturity, final double strike, final QuotingConvention convention) {
+		return getValue(null, maturity, strike, convention);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
-		return getValueAsRandomVariable(model, maturity, new Scalar(strike), convention);
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
+		return getValue(model, maturity, new Scalar(strike), convention);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
 		if(maturity <= 0) { return new Scalar(0); }
 		if(getForwardCurve() == null || getDiscountCurve() == null) {
 			throw new IllegalArgumentException("Displaced surface requires forward and discount curves.");
 		}
-		final RandomVariable volatility = integratedVolatility.getValueAsRandomVariable(maturity, 0, QuotingConvention.VOLATILITYLOGNORMAL);
+		final RandomVariable volatility = integratedVolatility.getValue(maturity, 0, QuotingConvention.VOLATILITYLOGNORMAL);
 		final double offset = getForwardCurve().getPaymentOffset(maturity);
-		final RandomVariable forward = getForwardCurve().getForwardAsRandomVariable(model, maturity);
-		final RandomVariable payoffUnit = getDiscountCurve().getDiscountFactorAsRandomVariable(model, maturity + offset).mult(offset);
+		final RandomVariable forward = getForwardCurve().getForward(model, maturity);
+		final RandomVariable payoffUnit = getDiscountCurve().getDiscountFactor(model, maturity + offset).mult(offset);
 		final RandomVariable price = OptionQuoteConversion.price(forward.add(displacement), volatility, maturity, strike.add(displacement), payoffUnit, true);
-		return convertFromToAsRandomVariable(model, maturity, strike, price, QuotingConvention.PRICE, convention);
+		return convertFromTo(model, maturity, strike, price, QuotingConvention.PRICE, convention);
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
-		final RandomVariable[] volatility = integratedVolatility.getParameterAsRandomVariable();
+	public RandomVariable[] getParameter() {
+		final RandomVariable[] volatility = integratedVolatility.getParameter();
 		if(!isDisplacementCalibrateable) { return volatility; }
 		return new RandomVariable[] {displacement, volatility[0], volatility[1], volatility[2], volatility[3]};
 	}
@@ -103,18 +103,18 @@ public class CapletVolatilitiesParametricDisplacedFourParameterAnalytic extends 
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, strike, quotingConvention));
+	public double getValueAsDouble(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(model, maturity, strike, quotingConvention));
+	public double getValueAsDouble(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[] getParameter() {
-		return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable());
+	public double[] getParameterAsDouble() {
+		return ScalarAdapter.toDoubleArray(getParameter());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */

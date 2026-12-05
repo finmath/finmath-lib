@@ -121,7 +121,7 @@ public class BondValuationTest {
 		final AnalyticModelFromCurvesAndVols model1 = new AnalyticModelFromCurvesAndVols(new Curve[] { discountCurveInterpolation , survivalProbabilityCurve, basisFactorCurve });
 
 		for(int i=0;i<calibrationProducts1.size();i++){
-			System.out.println("Implemented value at t=0 of bond with "+ (i+1) +" payments:"+" "+ calibrationProducts1.get(i).getValue(0, model1));
+			System.out.println("Implemented value at t=0 of bond with "+ (i+1) +" payments:"+" "+ calibrationProducts1.get(i).getValueAsDouble(0, model1));
 		}
 
 		// Create a collection of curves to calibrate
@@ -152,7 +152,7 @@ public class BondValuationTest {
 		double error = 0;
 		for(int calibrationProductIndex = 0; calibrationProductIndex < calibrationProducts1.size(); calibrationProductIndex++) {
 			final AnalyticProduct	calibrationProduct		= calibrationProducts1.get(calibrationProductIndex);
-			final double						calibrationProductValue	= calibrationProduct.getValue(evaluationTime, calibratedModel1);
+			final double						calibrationProductValue	= calibrationProduct.getValueAsDouble(evaluationTime, calibratedModel1);
 			System.out.println("Calibration product " + calibrationProductIndex + ":\t" + calibrationProductValue);
 
 			error += (calibrationProductValue-targetList.get(calibrationProductIndex))*(calibrationProductValue-targetList.get(calibrationProductIndex));
@@ -164,10 +164,10 @@ public class BondValuationTest {
 		final RegularSchedule schedule=new RegularSchedule(new TimeDiscretizationFromArray(0.0, 2, 1));
 		final Bond bond=new Bond(schedule,"discountCurve",null,"survivalProbabilityCurve","basisFactorCurve", 0.1,0);
 		final double bondPrice=0.9;
-		final double yield=bond.getYield(bondPrice, model1);
+		final double yield=bond.getYieldAsDouble(bondPrice, model1);
 		System.out.println(schedule.getPayment(0));
 		System.out.println(yield);
-		System.out.println(bond.getValueWithGivenYield(0.0,yield, model1));
+		System.out.println(bond.getValueWithGivenYieldAsDouble(0.0,yield, model1));
 
 		double value=0.0;
 		for(int i=0; i<10; i++) {

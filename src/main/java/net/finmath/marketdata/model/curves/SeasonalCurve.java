@@ -24,10 +24,10 @@ import net.finmath.marketdata.model.curves.CurveInterpolation.InterpolationMetho
 
 /**
  * The curve returns a value depending on the month of the time argument, that is,
- * a call <code>getValueAsRandomVariable(model, time)</code> will map time to a 30/360 value using
+ * a call <code>getValue(model, time)</code> will map time to a 30/360 value using
  * the day and month only and delegate the call to a given base curve.
  *
- * The value returned then is <code>baseCurve.getValueAsRandomVariable(model, season)</code>
+ * The value returned then is <code>baseCurve.getValue(model, season)</code>
  * where
  * <code>season = (month-1) / 12.0 + (day-1) / (double)numberOfDays / 12.0;</code>
  *
@@ -90,7 +90,7 @@ public class SeasonalCurve extends AbstractCurve implements Curve {
 	public SeasonalCurve(final String name, final LocalDate referenceDate, final Map<LocalDate, ?> indexFixings, final int numberOfYearsToAverage) {
 		super(name, referenceDate);
 
-		final RandomVariable[] seasonalAdjustmentCalculated = SeasonalCurve.computeSeasonalAdjustmentsAsRandomVariable(referenceDate, indexFixings, numberOfYearsToAverage);
+		final RandomVariable[] seasonalAdjustmentCalculated = SeasonalCurve.computeSeasonalAdjustments(referenceDate, indexFixings, numberOfYearsToAverage);
 
 		final double[] seasonTimes = new double[12];
 		final RandomVariable[] seasonValue = new RandomVariable[12];
@@ -114,8 +114,8 @@ public class SeasonalCurve extends AbstractCurve implements Curve {
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
-		return baseCurve.getParameterAsRandomVariable();
+	public RandomVariable[] getParameter() {
+		return baseCurve.getParameter();
 	}
 
 	@Override
@@ -124,7 +124,7 @@ public class SeasonalCurve extends AbstractCurve implements Curve {
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
 		final LocalDate calendar = getReferenceDate().plusDays((int) Math.round(time*365));
 
 		final int month = calendar.getMonthValue();				// Note: month = 1,2,3,...,12
@@ -132,7 +132,7 @@ public class SeasonalCurve extends AbstractCurve implements Curve {
 		final int numberOfDays = calendar.lengthOfMonth();
 		final double season = (month-1) / 12.0 + (day-1) / (double)numberOfDays / 12.0;
 
-		return baseCurve.getValueAsRandomVariable(model, season);
+		return baseCurve.getValue(model, season);
 	}
 
 	@Override
@@ -153,7 +153,7 @@ public class SeasonalCurve extends AbstractCurve implements Curve {
 		return new Builder(this);
 	}
 
-	public static RandomVariable[] computeSeasonalAdjustmentsAsRandomVariable(final LocalDate referenceDate, final Map<LocalDate, ?> indexFixings, final int numberOfYearsToAverage) {
+	public static RandomVariable[] computeSeasonalAdjustments(final LocalDate referenceDate, final Map<LocalDate, ?> indexFixings, final int numberOfYearsToAverage) {
 		final RandomVariable[] realizedCPIValues = new RandomVariable[indexFixings.size()];
 		int i = 0;
 		final List<LocalDate> fixingDates = new ArrayList<>(indexFixings.keySet());
@@ -165,7 +165,7 @@ public class SeasonalCurve extends AbstractCurve implements Curve {
 
 		final LocalDate lastMonth = fixingDates.get(fixingDates.size()-1);
 
-		return computeSeasonalAdjustmentsAsRandomVariable(realizedCPIValues, lastMonth.getMonthValue(), numberOfYearsToAverage);
+		return computeSeasonalAdjustments(realizedCPIValues, lastMonth.getMonthValue(), numberOfYearsToAverage);
 	}
 
 	/**
@@ -176,7 +176,7 @@ public class SeasonalCurve extends AbstractCurve implements Curve {
 	 * @param numberOfYearsToAverage The number of years to go back in the array of realizedCPIValues.
 	 * @return Array of annualized seasonal adjustments, where [0] corresponds to the adjustment for from December to January.
 	 */
-	public static RandomVariable[] computeSeasonalAdjustmentsAsRandomVariable(final RandomVariable[] realizedCPIValues, final int lastMonth, final int numberOfYearsToAverage) {
+	public static RandomVariable[] computeSeasonalAdjustments(final RandomVariable[] realizedCPIValues, final int lastMonth, final int numberOfYearsToAverage) {
 
 		/*
 		 * Cacluate average log returns
@@ -217,22 +217,22 @@ public class SeasonalCurve extends AbstractCurve implements Curve {
 	}
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public static double[] computeSeasonalAdjustments(final double[] realizedCPIValues, final int lastMonth, final int numberOfYearsToAverage) { return ScalarAdapter.toDoubleArray(computeSeasonalAdjustmentsAsRandomVariable(ScalarAdapter.toRandomVariableArray(realizedCPIValues), lastMonth, numberOfYearsToAverage)); }
+	public static double[] computeSeasonalAdjustmentsAsDouble(final double[] realizedCPIValues, final int lastMonth, final int numberOfYearsToAverage) { return ScalarAdapter.toDoubleArray(computeSeasonalAdjustments(ScalarAdapter.toRandomVariableArray(realizedCPIValues), lastMonth, numberOfYearsToAverage)); }
 
 	/** Legacy scalar adapter; RV map entries are accepted only when passive and deterministic. */
-	public static double[] computeSeasonalAdjustments(final LocalDate referenceDate, final Map<LocalDate, Double> indexFixings, final int numberOfYearsToAverage) {
-		return ScalarAdapter.toDoubleArray(computeSeasonalAdjustmentsAsRandomVariable(referenceDate,indexFixings,numberOfYearsToAverage));
+	public static double[] computeSeasonalAdjustmentsAsDouble(final LocalDate referenceDate, final Map<LocalDate, Double> indexFixings, final int numberOfYearsToAverage) {
+		return ScalarAdapter.toDoubleArray(computeSeasonalAdjustments(referenceDate,indexFixings,numberOfYearsToAverage));
 	}
 }

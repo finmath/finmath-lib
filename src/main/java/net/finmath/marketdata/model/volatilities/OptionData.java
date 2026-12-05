@@ -64,16 +64,16 @@ public class OptionData {
 	}
 
 	/** @return Passive snapshot lookup/reporting key; use the RV getter in economic calculations. */
-	public double getStrike() { return strikeKey; }
+	public double getStrikeAsDouble() { return strikeKey; }
 
 	/** @return The original selected strike, preserving input identity and dependencies. */
-	public RandomVariable getStrikeAsRandomVariable() { return strike; }
+	public RandomVariable getStrike() { return strike; }
 
 	public double getMaturity() {
 		return maturity;
 	}
 
-	public RandomVariable getValueAsRandomVariable() {
+	public RandomVariable getValue() {
 		return value;
 	}
 
@@ -93,7 +93,7 @@ public class OptionData {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue() {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable());
+	public double getValueAsDouble() {
+		return ScalarAdapter.toDouble(getValue());
 	}
 }

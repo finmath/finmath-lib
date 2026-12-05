@@ -115,7 +115,7 @@ public class SwaptionFromSwapSchedules extends AbstractTermStructureMonteCarloPr
 		 */
 
 		// Use analytic formula to calculate the options black/bachelier implied vol using the MC price from above:
-		final double atmSwaprate 	= net.finmath.marketdata.products.Swap.getForwardSwapRate(scheduleFixedLeg, scheduleFloatLeg, model.getModel().getForwardRateCurve(), model.getModel().getAnalyticModel());
+		final double atmSwaprate 	= net.finmath.marketdata.products.Swap.getForwardSwapRateAsDouble(scheduleFixedLeg, scheduleFloatLeg, model.getModel().getForwardRateCurve(), model.getModel().getAnalyticModel());
 		final double forward = atmSwaprate;
 		final double optionStrike = swaprate;
 		final double optionMaturity = FloatingpointDate.getFloatingPointDateFromDate(modelReferenceDate, exerciseDate);
@@ -126,7 +126,7 @@ public class SwaptionFromSwapSchedules extends AbstractTermStructureMonteCarloPr
 		}
 		swapTenor[scheduleFixedLeg.getNumberOfPeriods()] = scheduleFixedLeg.getPayment(scheduleFixedLeg.getNumberOfPeriods() - 1);
 
-		final double swapAnnuity      = SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor), model.getModel().getDiscountCurve());
+		final double swapAnnuity      = SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor), model.getModel().getDiscountCurve());
 
 		switch(valueUnit) {
 		case VALUE:

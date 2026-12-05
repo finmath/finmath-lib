@@ -818,9 +818,9 @@ FiniteDifferenceInternalStateConstraint {
 		}
 
 		final double discountAtEventTime =
-				model.getRiskFreeCurve().getDiscountFactor(eventTime);
+				model.getRiskFreeCurve().getDiscountFactorAsDouble(eventTime);
 		final double discountAtCashReceiptTime =
-				model.getRiskFreeCurve().getDiscountFactor(cashReceiptTime);
+				model.getRiskFreeCurve().getDiscountFactorAsDouble(cashReceiptTime);
 
 		return cashPayoff * discountAtCashReceiptTime / discountAtEventTime;
 	}

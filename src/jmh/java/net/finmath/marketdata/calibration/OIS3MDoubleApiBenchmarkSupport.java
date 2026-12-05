@@ -98,20 +98,20 @@ final class OIS3MDoubleApiBenchmarkSupport {
 
 	static double[] parameters(final AnalyticModel model) {
 		final double[] result = new double[SIZE];
-		System.arraycopy(model.getCurve(DISCOUNT).getParameter(),0,result,0,CURVE_SIZE);
-		System.arraycopy(model.getCurve(FORWARD).getParameter(),0,result,CURVE_SIZE,CURVE_SIZE);
+		System.arraycopy(model.getCurve(DISCOUNT).getParameterAsDouble(),0,result,0,CURVE_SIZE);
+		System.arraycopy(model.getCurve(FORWARD).getParameterAsDouble(),0,result,CURVE_SIZE,CURVE_SIZE);
 		return result;
 	}
 
 	static double bookValue(final AnalyticProduct[] trades, final AnalyticModel model) {
 		double value = 0;
-		for(int i=0; i<trades.length; i++) { value += WEIGHTS[i]*trades[i].getValue(0,model); }
+		for(int i=0; i<trades.length; i++) { value += WEIGHTS[i]*trades[i].getValueAsDouble(0,model); }
 		return value;
 	}
 
 	static double[] tradeValues(final AnalyticProduct[] trades, final AnalyticModel model) {
 		final double[] values = new double[trades.length];
-		for(int i=0; i<trades.length; i++) { values[i] = trades[i].getValue(0,model); }
+		for(int i=0; i<trades.length; i++) { values[i] = trades[i].getValueAsDouble(0,model); }
 		return values;
 	}
 

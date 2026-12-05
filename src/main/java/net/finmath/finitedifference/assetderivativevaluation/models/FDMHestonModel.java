@@ -384,10 +384,10 @@ public class FDMHestonModel implements FiniteDifferenceEquityModel {
 			t = 0.000001;
 		}
 
-		final double rF = getRiskFreeCurve().getDiscountFactor(t);
+		final double rF = getRiskFreeCurve().getDiscountFactorAsDouble(t);
 		final double r = -Math.log(rF) / t;
 
-		final double dY = getDividendYieldCurve().getDiscountFactor(t);
+		final double dY = getDividendYieldCurve().getDiscountFactorAsDouble(t);
 		final double q = -Math.log(dY) / t;
 
 		final double mu = (r - q) * stateVariables[0];		// drift for S

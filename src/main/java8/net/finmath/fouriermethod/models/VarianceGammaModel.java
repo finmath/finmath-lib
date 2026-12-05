@@ -110,7 +110,7 @@ public class VarianceGammaModel implements CharacteristicFunctionModel {
 	 * @return The log of the discount factor, i.e., - rate * time.
 	 */
 	private double getLogDiscountFactorForForward(final double time) {
-		return discountCurveForForwardRate == null ? -riskFreeRate * time : Math.log(discountCurveForForwardRate.getDiscountFactor(null, time));
+		return discountCurveForForwardRate == null ? -riskFreeRate * time : Math.log(discountCurveForForwardRate.getDiscountFactorAsDouble(null, time));
 	}
 
 	/**
@@ -120,7 +120,7 @@ public class VarianceGammaModel implements CharacteristicFunctionModel {
 	 * @return The log of the discount factor, i.e., - rate * time.
 	 */
 	private double getLogDiscountFactorForDiscounting(final double time) {
-		return discountCurveForDiscountRate == null ? -discountRate * time : Math.log(discountCurveForDiscountRate.getDiscountFactor(null, time));
+		return discountCurveForDiscountRate == null ? -discountRate * time : Math.log(discountCurveForDiscountRate.getDiscountFactorAsDouble(null, time));
 	}
 
 	/**

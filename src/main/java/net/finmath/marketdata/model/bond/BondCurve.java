@@ -39,25 +39,25 @@ public class BondCurve extends AbstractCurve implements DiscountCurve {
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
-		RandomVariable reference = referenceCurve.getValueAsRandomVariable(model, time);
-		RandomVariable spread = spreadCurve.getValueAsRandomVariable(model, time);
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+		RandomVariable reference = referenceCurve.getValue(model, time);
+		RandomVariable spread = spreadCurve.getValue(model, time);
 		if(type == Type.ZERORATE_DISCOUNTFACTOR || type == Type.ZERORATE_ZERORATE) { reference = reference.mult(-time).exp(); }
 		if(type == Type.DISCOUNTFACTOR_ZERORATE || type == Type.ZERORATE_ZERORATE) { spread = spread.mult(-time).exp(); }
 		return reference.mult(spread);
 	}
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final double time) { return getValueAsRandomVariable(time); }
+	public RandomVariable getDiscountFactor(final double time) { return getValue(time); }
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final AnalyticModel model, final double time) { return getValueAsRandomVariable(model, time); }
-	public RandomVariable getZeroRateAsRandomVariable(final double maturity) {
-		return maturity == 0.0 ? getZeroRateAsRandomVariable(1E-14) : getValueAsRandomVariable(maturity).log().div(-maturity);
+	public RandomVariable getDiscountFactor(final AnalyticModel model, final double time) { return getValue(model, time); }
+	public RandomVariable getZeroRate(final double maturity) {
+		return maturity == 0.0 ? getZeroRate(1E-14) : getValue(maturity).log().div(-maturity);
 	}
 	public Curve getReferenceCurve() { return referenceCurve; }
 	public Curve getSpreadCurve() { return spreadCurve; }
 	public String getType() { return type.toString(); }
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
+	public RandomVariable[] getParameter() {
 		final RandomVariable[] reference = parameters(referenceCurve), spread = parameters(spreadCurve);
 		final RandomVariable[] result = Arrays.copyOf(reference, reference.length+spread.length);
 		System.arraycopy(spread, 0, result, reference.length, spread.length);
@@ -75,26 +75,26 @@ public class BondCurve extends AbstractCurve implements DiscountCurve {
 	@Override
 	public CurveBuilder getCloneBuilder() { throw new UnsupportedOperationException("A derived bond curve has no interpolation-point builder; clone its component parameters."); }
 	private static RandomVariable[] parameters(final Curve curve) {
-		final RandomVariable[] parameters = curve.getParameterAsRandomVariable();
+		final RandomVariable[] parameters = curve.getParameter();
 		return parameters == null ? new RandomVariable[0] : parameters;
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(time)); }
+	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final double time) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(time)); }
+	public double getDiscountFactorAsDouble(final double time) { return ScalarAdapter.toDouble(getDiscountFactor(time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(model, time)); }
+	public double getDiscountFactorAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getDiscountFactor(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getZeroRate(final double maturity) { return ScalarAdapter.toDouble(getZeroRateAsRandomVariable(maturity)); }
+	public double getZeroRateAsDouble(final double maturity) { return ScalarAdapter.toDouble(getZeroRate(maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 
 	@Override
 	public BondCurve getCloneForParameter(final double[] parameter) throws CloneNotSupportedException {

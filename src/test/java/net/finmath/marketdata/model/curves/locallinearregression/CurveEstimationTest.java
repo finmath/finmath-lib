@@ -50,11 +50,11 @@ public class CurveEstimationTest {
 			final CurveEstimation estimatedcurve = new CurveEstimation(date, bandwidth, X, Y, X, 0.5);
 			final Curve regressionCurve = estimatedcurve.getRegressionCurve();
 
-			Assert.assertEquals("left extrapolatoin", 1.0, regressionCurve.getValue(-0.5), 1E-12);
-			Assert.assertEquals("left interpolation", 0.95, regressionCurve.getValue(0.25), 1E-12);
-			Assert.assertEquals("center interpolation", 0.9, regressionCurve.getValue(0.50), 1E-12);
-			Assert.assertEquals("right interpolation", 0.85, regressionCurve.getValue(0.75), 1E-12);
-			Assert.assertEquals("right extrapolatoin", 0.8, regressionCurve.getValue(1.5), 1E-12);
+			Assert.assertEquals("left extrapolatoin", 1.0, regressionCurve.getValueAsDouble(-0.5), 1E-12);
+			Assert.assertEquals("left interpolation", 0.95, regressionCurve.getValueAsDouble(0.25), 1E-12);
+			Assert.assertEquals("center interpolation", 0.9, regressionCurve.getValueAsDouble(0.50), 1E-12);
+			Assert.assertEquals("right interpolation", 0.85, regressionCurve.getValueAsDouble(0.75), 1E-12);
+			Assert.assertEquals("right extrapolatoin", 0.8, regressionCurve.getValueAsDouble(1.5), 1E-12);
 		}
 	}
 

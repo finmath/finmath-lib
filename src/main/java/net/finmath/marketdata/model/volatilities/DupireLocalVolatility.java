@@ -242,33 +242,33 @@ public class DupireLocalVolatility implements LocalVolatility {
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double time, final double assetValue) {
-		return getValueAsRandomVariable(time, constant(assetValue));
+	public RandomVariable getValue(final double time, final double assetValue) {
+		return getValue(time, constant(assetValue));
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double time, final RandomVariable assetValue) {
+	public RandomVariable getValue(final double time, final RandomVariable assetValue) {
 		final RandomVariable activePaths = positiveMask(assetValue);
 		if(assetValue.getMax() <= 0) { return assetValue.mult(0); }
 		final RandomVariable variance = effectiveFormula == LocalVolatilityFormula.DUPIRE_FROM_PRICES
-				? getLocalVarianceFromOptionPricesAsRandomVariable(time, assetValue, activePaths) : getLocalVarianceFromImpliedVolatilitiesAsRandomVariable(time, assetValue, activePaths);
+				? getLocalVarianceFromOptionPrices(time, assetValue, activePaths) : getLocalVarianceFromImpliedVolatilities(time, assetValue, activePaths);
 		return positiveMask(assetValue).mult(safeSqrt(handleLocalVariance(variance, time, assetValue)));
 	}
 
 	/** @param time Maturity. @param strike Strike. @return Dupire local variance retaining quote and curve risk. */
-	public RandomVariable getLocalVarianceFromOptionPricesAsRandomVariable(final double time, final double strike) {
-		return getLocalVarianceFromOptionPricesAsRandomVariable(time, constant(strike));
+	public RandomVariable getLocalVarianceFromOptionPrices(final double time, final double strike) {
+		return getLocalVarianceFromOptionPrices(time, constant(strike));
 	}
 
 	/** @param time Maturity. @param strike Selected strike. @return Dupire local variance. */
-	public RandomVariable getLocalVarianceFromOptionPricesAsRandomVariable(final double time, final RandomVariable strike) {
-		return getLocalVarianceFromOptionPricesAsRandomVariable(time, strike, constant(1));
+	public RandomVariable getLocalVarianceFromOptionPrices(final double time, final RandomVariable strike) {
+		return getLocalVarianceFromOptionPrices(time, strike, constant(1));
 	}
 
-	private RandomVariable getLocalVarianceFromOptionPricesAsRandomVariable(final double time, final RandomVariable strike, final RandomVariable activePaths) {
+	private RandomVariable getLocalVarianceFromOptionPrices(final double time, final RandomVariable strike, final RandomVariable activePaths) {
 		final double t = makeTimeSafe(time);
 		final RandomVariable k = makeStrikeSafe(strike);
-		final RandomVariable price = formulaSurface.getValueAsRandomVariable(null, t, k, QuotingConvention.PRICE);
+		final RandomVariable price = formulaSurface.getValue(null, t, k, QuotingConvention.PRICE);
 		final RandomVariable r = getRiskFreeRate(t), q = getDividendYieldRate(t);
 		final RandomVariable dT = getFirstTimeDerivative(t, k, QuotingConvention.PRICE, price);
 		final RandomVariable dK = getFirstStrikeDerivative(t, k, QuotingConvention.PRICE, price);
@@ -280,27 +280,27 @@ public class DupireLocalVolatility implements LocalVolatility {
 	}
 
 	/** @param time Maturity. @param strike Strike. @return Local volatility from option prices. */
-	public RandomVariable getLocalVolatilityFromOptionPricesAsRandomVariable(final double time, final double strike) {
-		return safeSqrt(handleLocalVariance(getLocalVarianceFromOptionPricesAsRandomVariable(time, strike), time, constant(strike)));
+	public RandomVariable getLocalVolatilityFromOptionPrices(final double time, final double strike) {
+		return safeSqrt(handleLocalVariance(getLocalVarianceFromOptionPrices(time, strike), time, constant(strike)));
 	}
 
 	/** @param time Maturity. @param strike Strike. @return Gatheral local variance. */
-	public RandomVariable getLocalVarianceFromImpliedVolatilitiesAsRandomVariable(final double time, final double strike) {
-		return getLocalVarianceFromImpliedVolatilitiesAsRandomVariable(time, constant(strike));
+	public RandomVariable getLocalVarianceFromImpliedVolatilities(final double time, final double strike) {
+		return getLocalVarianceFromImpliedVolatilities(time, constant(strike));
 	}
 
 	/** @param time Maturity. @param strike Selected strike. @return Gatheral local variance retaining strike/quote/curve dependencies. */
-	public RandomVariable getLocalVarianceFromImpliedVolatilitiesAsRandomVariable(final double time, final RandomVariable strike) {
-		return getLocalVarianceFromImpliedVolatilitiesAsRandomVariable(time, strike, constant(1));
+	public RandomVariable getLocalVarianceFromImpliedVolatilities(final double time, final RandomVariable strike) {
+		return getLocalVarianceFromImpliedVolatilities(time, strike, constant(1));
 	}
 
-	private RandomVariable getLocalVarianceFromImpliedVolatilitiesAsRandomVariable(final double time, final RandomVariable strike, final RandomVariable activePaths) {
+	private RandomVariable getLocalVarianceFromImpliedVolatilities(final double time, final RandomVariable strike, final RandomVariable activePaths) {
 		final double t = makeTimeSafe(time);
 		final RandomVariable k = makeStrikeSafe(strike);
-		final RandomVariable volatility = formulaSurface.getValueAsRandomVariable(null, t, k, QuotingConvention.VOLATILITYLOGNORMAL);
+		final RandomVariable volatility = formulaSurface.getValue(null, t, k, QuotingConvention.VOLATILITYLOGNORMAL);
 		final RandomVariable mask = positiveMask(volatility).mult(activePaths);
 		final RandomVariable safeVolatility = volatility.mult(mask).add(mask.mult(-1).add(1));
-		final RandomVariable drift = getForwardAsRandomVariable(t).div(getSpot()).log().div(t);
+		final RandomVariable drift = getForward(t).div(getSpot()).log().div(t);
 		final RandomVariable dT = getFirstTimeDerivative(t, k, QuotingConvention.VOLATILITYLOGNORMAL, volatility);
 		final RandomVariable dK = getFirstStrikeDerivative(t, k, QuotingConvention.VOLATILITYLOGNORMAL, volatility);
 		final RandomVariable dKK = getSecondStrikeDerivative(t, k, QuotingConvention.VOLATILITYLOGNORMAL, volatility);
@@ -315,8 +315,8 @@ public class DupireLocalVolatility implements LocalVolatility {
 	}
 
 	/** @param time Maturity. @param strike Strike. @return Local volatility from implied volatilities. */
-	public RandomVariable getLocalVolatilityFromImpliedVolatilitiesAsRandomVariable(final double time, final double strike) {
-		return safeSqrt(handleLocalVariance(getLocalVarianceFromImpliedVolatilitiesAsRandomVariable(time, strike), time, constant(strike)));
+	public RandomVariable getLocalVolatilityFromImpliedVolatilities(final double time, final double strike) {
+		return safeSqrt(handleLocalVariance(getLocalVarianceFromImpliedVolatilities(time, strike), time, constant(strike)));
 	}
 
 	/**
@@ -438,17 +438,17 @@ public class DupireLocalVolatility implements LocalVolatility {
 
 	private RandomVariable getFirstTimeDerivative(final double time, final RandomVariable strike,
 			final QuotingConvention convention, final RandomVariable mid) {
-		final RandomVariable up = formulaSurface.getValueAsRandomVariable(null, time + timeEpsilon, strike, convention);
+		final RandomVariable up = formulaSurface.getValue(null, time + timeEpsilon, strike, convention);
 		return time <= timeEpsilon ? up.sub(mid).div(timeEpsilon)
-				: up.sub(formulaSurface.getValueAsRandomVariable(null, time - timeEpsilon, strike, convention)).div(2*timeEpsilon);
+				: up.sub(formulaSurface.getValue(null, time - timeEpsilon, strike, convention)).div(2*timeEpsilon);
 	}
 
 	private RandomVariable getFirstStrikeDerivative(final double time, final RandomVariable strike,
 			final QuotingConvention convention, final RandomVariable mid) {
 		final RandomVariable eps = getStrikeEpsilon();
-		final RandomVariable up = formulaSurface.getValueAsRandomVariable(null, time, strike.add(eps), convention);
+		final RandomVariable up = formulaSurface.getValue(null, time, strike.add(eps), convention);
 		final RandomVariable forward = up.sub(mid).div(eps);
-		final RandomVariable central = up.sub(formulaSurface.getValueAsRandomVariable(null, time, strike.sub(eps), convention)).div(eps.mult(2));
+		final RandomVariable central = up.sub(formulaSurface.getValue(null, time, strike.sub(eps), convention)).div(eps.mult(2));
 		return choose(eps.sub(strike), forward, central);
 	}
 
@@ -456,9 +456,9 @@ public class DupireLocalVolatility implements LocalVolatility {
 			final QuotingConvention convention, final RandomVariable mid) {
 		final RandomVariable eps = getStrikeEpsilon();
 		final RandomVariable centerStrike = choose(eps.sub(strike), eps, strike);
-		final RandomVariable center = formulaSurface.getValueAsRandomVariable(null, time, centerStrike, convention);
-		final RandomVariable up = formulaSurface.getValueAsRandomVariable(null, time, centerStrike.add(eps), convention);
-		final RandomVariable down = formulaSurface.getValueAsRandomVariable(null, time, centerStrike.sub(eps), convention);
+		final RandomVariable center = formulaSurface.getValue(null, time, centerStrike, convention);
+		final RandomVariable up = formulaSurface.getValue(null, time, centerStrike.add(eps), convention);
+		final RandomVariable down = formulaSurface.getValue(null, time, centerStrike.sub(eps), convention);
 		return up.add(down).sub(center.mult(2)).div(eps.squared());
 	}
 
@@ -494,11 +494,11 @@ public class DupireLocalVolatility implements LocalVolatility {
 		final RandomVariable scaled = getSpot().abs().mult(strikeEpsilonFactor);
 		return choose(scaled.sub(strikeEpsilonFactor), scaled, constant(strikeEpsilonFactor));
 	}
-	private RandomVariable getSpot() { return formulaSurface.getEquityForwardCurve().getValueAsRandomVariable(0); }
-	private RandomVariable getForwardAsRandomVariable(final double time) { return formulaSurface.getEquityForwardCurve().getValueAsRandomVariable(time); }
-	private RandomVariable getDiscountFactorAsRandomVariable(final double time) { return formulaSurface.getDiscountCurve().getDiscountFactorAsRandomVariable(time); }
-	private RandomVariable getRiskFreeRate(final double time) { return getDiscountFactorAsRandomVariable(time).log().div(-time); }
-	private RandomVariable getDividendYieldRate(final double time) { return getRiskFreeRate(time).sub(getForwardAsRandomVariable(time).div(getSpot()).log().div(time)); }
+	private RandomVariable getSpot() { return formulaSurface.getEquityForwardCurve().getValue(0); }
+	private RandomVariable getForward(final double time) { return formulaSurface.getEquityForwardCurve().getValue(time); }
+	private RandomVariable getDiscountFactor(final double time) { return formulaSurface.getDiscountCurve().getDiscountFactor(time); }
+	private RandomVariable getRiskFreeRate(final double time) { return getDiscountFactor(time).log().div(-time); }
+	private RandomVariable getDividendYieldRate(final double time) { return getRiskFreeRate(time).sub(getForward(time).div(getSpot()).log().div(time)); }
 
 	private static RandomVariable constant(final double value) { return new Scalar(value); }
 	private static RandomVariable choose(final RandomVariable trigger, final RandomVariable nonnegative, final RandomVariable negative) {
@@ -520,27 +520,27 @@ public class DupireLocalVolatility implements LocalVolatility {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double time, final double assetValue) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(time, assetValue));
+	public double getValueAsDouble(final double time, final double assetValue) {
+		return ScalarAdapter.toDouble(getValue(time, assetValue));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getLocalVarianceFromOptionPrices(final double time, final double strike) {
-		return ScalarAdapter.toDouble(getLocalVarianceFromOptionPricesAsRandomVariable(time, strike));
+	public double getLocalVarianceFromOptionPricesAsDouble(final double time, final double strike) {
+		return ScalarAdapter.toDouble(getLocalVarianceFromOptionPrices(time, strike));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getLocalVolatilityFromOptionPrices(final double time, final double strike) {
-		return ScalarAdapter.toDouble(getLocalVolatilityFromOptionPricesAsRandomVariable(time, strike));
+	public double getLocalVolatilityFromOptionPricesAsDouble(final double time, final double strike) {
+		return ScalarAdapter.toDouble(getLocalVolatilityFromOptionPrices(time, strike));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getLocalVarianceFromImpliedVolatilities(final double time, final double strike) {
-		return ScalarAdapter.toDouble(getLocalVarianceFromImpliedVolatilitiesAsRandomVariable(time, strike));
+	public double getLocalVarianceFromImpliedVolatilitiesAsDouble(final double time, final double strike) {
+		return ScalarAdapter.toDouble(getLocalVarianceFromImpliedVolatilities(time, strike));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getLocalVolatilityFromImpliedVolatilities(final double time, final double strike) {
-		return ScalarAdapter.toDouble(getLocalVolatilityFromImpliedVolatilitiesAsRandomVariable(time, strike));
+	public double getLocalVolatilityFromImpliedVolatilitiesAsDouble(final double time, final double strike) {
+		return ScalarAdapter.toDouble(getLocalVolatilityFromImpliedVolatilities(time, strike));
 	}
 }

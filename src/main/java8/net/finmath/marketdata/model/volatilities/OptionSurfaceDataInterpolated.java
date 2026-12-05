@@ -77,7 +77,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 */
 	private static final Comparator<OptionData> OPTION_QUOTE_COMPARATOR =
 			Comparator.comparingDouble(OptionData::getMaturity)
-			.thenComparingDouble(OptionData::getStrike);
+			.thenComparingDouble(OptionData::getStrikeAsDouble);
 
 	/**
 	 * The option smile comparator.
@@ -570,8 +570,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The interpolated value.
 	 */
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double maturity, final double strike) {
-		return getValueAsRandomVariable(maturity, strike, getQuotingConvention());
+	public RandomVariable getValue(final double maturity, final double strike) {
+		return getValue(maturity, strike, getQuotingConvention());
 	}
 
 	/**
@@ -583,12 +583,12 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The interpolated and, if necessary, converted value.
 	 */
 	@Override
-	public RandomVariable getValueAsRandomVariable(
+	public RandomVariable getValue(
 			final double maturity,
 			final double strike,
 			final QuotingConvention quotingConvention) {
 
-		return getValueAsRandomVariable(null, maturity, strike, quotingConvention);
+		return getValue(null, maturity, strike, quotingConvention);
 	}
 
 	/**
@@ -605,18 +605,18 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The interpolated and, if necessary, converted value.
 	 */
 	@Override
-	public RandomVariable getValueAsRandomVariable(
+	public RandomVariable getValue(
 			final AnalyticModel model,
 			final double maturity,
 			final double strike,
 			final QuotingConvention quotingConvention) {
 
-		return getValueAsRandomVariable(model, maturity, new Scalar(strike), quotingConvention);
+		return getValue(model, maturity, new Scalar(strike), quotingConvention);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention quotingConvention) {
-		return convertQuoteAsRandomVariable(model, maturity, strike, getInterpolatedValueAsRandomVariable(maturity, strike), quotingConvention);
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention quotingConvention) {
+		return convertQuote(model, maturity, strike, getInterpolatedValue(maturity, strike), quotingConvention);
 	}
 
 	/**
@@ -628,8 +628,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The interpolated value in the surface's native quoting
 	 *     convention.
 	 */
-	public RandomVariable getInterpolatedValueAsRandomVariable(final double maturity, final double strike) {
-		return getInterpolatedValueAsRandomVariable(maturity, new Scalar(strike));
+	public RandomVariable getInterpolatedValue(final double maturity, final double strike) {
+		return getInterpolatedValue(maturity, new Scalar(strike));
 	}
 
 	/**
@@ -638,12 +638,12 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @param strike Selected strike input.
 	 * @return Interpolated native quote.
 	 */
-	public RandomVariable getInterpolatedValueAsRandomVariable(final double maturity, final RandomVariable strike) {
+	public RandomVariable getInterpolatedValue(final double maturity, final RandomVariable strike) {
 
 		final RandomVariable[] valuesAtStrike = new RandomVariable[uniqueMaturities.length];
 
 		for (int maturityIndex = 0; maturityIndex < uniqueMaturities.length; maturityIndex++) {
-			valuesAtStrike[maturityIndex] = smileInterpolators[maturityIndex].getValueAsRandomVariable(strike);
+			valuesAtStrike[maturityIndex] = smileInterpolators[maturityIndex].getValue(strike);
 		}
 
 		if (uniqueMaturities.length == 1) {
@@ -685,14 +685,14 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 		for (final OptionSmileData smile : smiles) {
 
 			final double maturity = smile.getMaturity();
-			final double[] strikes = smile.getStrikes().clone();
-			final RandomVariable[] strikeInputs = smile.getStrikesAsRandomVariables();
+			final double[] strikes = smile.getStrikesAsDouble().clone();
+			final RandomVariable[] strikeInputs = smile.getStrikes();
 			final RandomVariable[] convertedValues = new RandomVariable[strikes.length];
 
 			for (int strikeIndex = 0; strikeIndex < strikes.length; strikeIndex++) {
 
 				final double strike = strikes[strikeIndex];
-				final RandomVariable originalValue = smile.getOption(strike).getValueAsRandomVariable();
+				final RandomVariable originalValue = smile.getOption(strike).getValue();
 
 				convertedValues[strikeIndex] =
 						convertFromSurfaceConvention(
@@ -746,20 +746,20 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 
 	/**
 	 * Returns the flattened passive node-strike snapshot keys. Economic calculations
-	 * must use {@link #getNodeStrikesAsRandomVariables()} to retain dependencies.
+	 * must use {@link #getNodeStrikes()} to retain dependencies.
 	 *
 	 * @return The node strikes.
 	 */
-	public double[] getNodeStrikes() {
+	public double[] getNodeStrikesAsDouble() {
 		return nodeStrikes.clone();
 	}
 
 	/** @return Flattened selected node strikes, retaining the identities used by interpolation. */
-	public RandomVariable[] getNodeStrikesAsRandomVariables() {
+	public RandomVariable[] getNodeStrikes() {
 		final RandomVariable[] result = new RandomVariable[nodeStrikes.length];
 		int index = 0;
 		for(final OptionSmileData smile : smiles) {
-			for(final RandomVariable strike : smile.getStrikesAsRandomVariables()) { result[index++] = strike; }
+			for(final RandomVariable strike : smile.getStrikes()) { result[index++] = strike; }
 		}
 		return result;
 	}
@@ -769,7 +769,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 *
 	 * @return The node values.
 	 */
-	public RandomVariable[] getNodeValuesAsRandomVariable() {
+	public RandomVariable[] getNodeValues() {
 		return nodeValues.clone();
 	}
 
@@ -820,7 +820,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	}
 
 	private RandomVariable convertFromSurfaceConvention(final double maturity, final RandomVariable strike, final RandomVariable value, final QuotingConvention targetConvention) {
-		return convertQuoteAsRandomVariable(null, maturity, strike, value, targetConvention);
+		return convertQuote(null, maturity, strike, value, targetConvention);
 	}
 
 	private SmileInterpolator[] buildSmileInterpolators(final OptionSmileData[] smiles) {
@@ -830,16 +830,16 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 		for (int maturityIndex = 0; maturityIndex < smiles.length; maturityIndex++) {
 
 			final OptionSmileData smile = smiles[maturityIndex];
-			final double[] strikes = smile.getStrikes().clone();
+			final double[] strikes = smile.getStrikesAsDouble().clone();
 			final RandomVariable[] values = new RandomVariable[strikes.length];
 
 			for (int strikeIndex = 0; strikeIndex < strikes.length; strikeIndex++) {
-				values[strikeIndex] = smile.getOption(strikes[strikeIndex]).getValueAsRandomVariable();
+				values[strikeIndex] = smile.getOption(strikes[strikeIndex]).getValue();
 			}
 
 			interpolators[maturityIndex] =
 					new SmileInterpolator(
-							smile.getStrikesAsRandomVariables(),
+							smile.getStrikes(),
 							values,
 							strikeInterpolationMethod,
 							strikeExtrapolationMethod
@@ -885,8 +885,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 
 			for (int quoteIndex = startIndex; quoteIndex < endIndex; quoteIndex++) {
 				final int smileIndex = quoteIndex - startIndex;
-				strikes[smileIndex] = quotes[quoteIndex].getStrikeAsRandomVariable();
-				values[smileIndex] = quotes[quoteIndex].getValueAsRandomVariable();
+				strikes[smileIndex] = quotes[quoteIndex].getStrike();
+				values[smileIndex] = quotes[quoteIndex].getValue();
 			}
 
 			smiles.add(
@@ -937,7 +937,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final OptionSmileData smile,
 			final boolean sort) {
 
-		final double[] strikes = smile.getStrikes().clone();
+		final double[] strikes = smile.getStrikesAsDouble().clone();
 
 		if (sort) {
 			Arrays.sort(strikes);
@@ -961,8 +961,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 						);
 			}
 
-			values[strikeIndex] = option.getValueAsRandomVariable();
-			strikeInputs[strikeIndex] = option.getStrikeAsRandomVariable();
+			values[strikeIndex] = option.getValue();
+			strikeInputs[strikeIndex] = option.getStrike();
 		}
 
 		return new OptionSmileData(
@@ -980,7 +980,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 		int numberOfNodes = 0;
 
 		for (final OptionSmileData smile : smiles) {
-			numberOfNodes += smile.getStrikes().length;
+			numberOfNodes += smile.getStrikesAsDouble().length;
 		}
 
 		if (numberOfNodes < 2) {
@@ -998,14 +998,14 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 
 			final OptionSmileData smile = smiles[maturityIndex];
 			final double maturity = smile.getMaturity();
-			final double[] strikes = smile.getStrikes();
+			final double[] strikes = smile.getStrikesAsDouble();
 
 			uniqueMaturities[maturityIndex] = maturity;
 
 			for (final double strike : strikes) {
 				nodeMaturities[nodeIndex] = maturity;
 				nodeStrikes[nodeIndex] = strike;
-				nodeValues[nodeIndex] = smile.getOption(strike).getValueAsRandomVariable();
+				nodeValues[nodeIndex] = smile.getOption(strike).getValue();
 				nodeIndex++;
 			}
 		}
@@ -1034,14 +1034,14 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			}
 
 			checkFinite(quote.getMaturity(), "maturity");
-			checkFinite(quote.getStrike(), "strike");
-			checkFinite(quote.getValueAsRandomVariable(), "value");
+			checkFinite(quote.getStrikeAsDouble(), "strike");
+			checkFinite(quote.getValue(), "value");
 
 			if (quote.getMaturity() < 0.0) {
 				throw new IllegalArgumentException("Option maturity must be non-negative.");
 			}
 
-			if (quote.getStrike() <= 0.0) {
+			if (quote.getStrikeAsDouble() <= 0.0) {
 				throw new IllegalArgumentException("Option strike must be positive.");
 			}
 		}
@@ -1082,13 +1082,13 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 
 			if (quoteIndex > 0
 					&& Double.compare(quotes[quoteIndex - 1].getMaturity(), quote.getMaturity()) == 0
-					&& Double.compare(quotes[quoteIndex - 1].getStrike(), quote.getStrike()) == 0) {
+					&& Double.compare(quotes[quoteIndex - 1].getStrikeAsDouble(), quote.getStrikeAsDouble()) == 0) {
 
 				throw new IllegalArgumentException(
 						"Duplicate option quote for maturity "
 								+ quote.getMaturity()
 								+ " and strike "
-								+ quote.getStrike()
+								+ quote.getStrikeAsDouble()
 						);
 			}
 		}
@@ -1114,7 +1114,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 				throw new IllegalArgumentException("Option maturity must be non-negative.");
 			}
 
-			final double[] strikes = smile.getStrikes();
+			final double[] strikes = smile.getStrikesAsDouble();
 
 			if (strikes == null || strikes.length == 0) {
 				throw new IllegalArgumentException("Each smile must contain at least one strike.");
@@ -1136,7 +1136,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 							);
 				}
 
-				checkFinite(option.getValueAsRandomVariable(), "value");
+				checkFinite(option.getValue(), "value");
 			}
 		}
 	}
@@ -1154,7 +1154,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 		}
 
 		for (final OptionSmileData smile : smiles) {
-			checkStrictlyIncreasing(smile.getStrikes(), "strikes");
+			checkStrictlyIncreasing(smile.getStrikesAsDouble(), "strikes");
 		}
 	}
 
@@ -1163,7 +1163,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 		final OptionSmileData firstSmile = smiles[0];
 		final String underlying = firstSmile.getUnderlying();
 		final LocalDate referenceDate = firstSmile.getReferenceDate();
-		final QuotingConvention convention = firstSmile.getSmile().get(firstSmile.getStrikes()[0]).getConvention();
+		final QuotingConvention convention = firstSmile.getSmile().get(firstSmile.getStrikesAsDouble()[0]).getConvention();
 
 		for (int smileIndex = 0; smileIndex < smiles.length; smileIndex++) {
 
@@ -1185,7 +1185,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 						);
 			}
 
-			final double[] strikes = smile.getStrikes();
+			final double[] strikes = smile.getStrikesAsDouble();
 
 			checkStrictlyIncreasing(strikes, "strikes");
 
@@ -1322,7 +1322,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			}
 		}
 
-		private RandomVariable getValueAsRandomVariable(final RandomVariable strike) {
+		private RandomVariable getValue(final RandomVariable strike) {
 
 			if (values.length == 1) {
 				return values[0];
@@ -1333,34 +1333,34 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double maturity, final double strike) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, strike));
+	public double getValueAsDouble(final double maturity, final double strike) {
+		return ScalarAdapter.toDouble(getValue(maturity, strike));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(
+	public double getValueAsDouble(
 			final double maturity,
 			final double strike,
 			final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, strike, quotingConvention));
+		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(
+	public double getValueAsDouble(
 			final AnalyticModel model,
 			final double maturity,
 			final double strike,
 			final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(model, maturity, strike, quotingConvention));
+		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getInterpolatedValue(final double maturity, final double strike) {
-		return ScalarAdapter.toDouble(getInterpolatedValueAsRandomVariable(maturity, strike));
+	public double getInterpolatedValueAsDouble(final double maturity, final double strike) {
+		return ScalarAdapter.toDouble(getInterpolatedValue(maturity, strike));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[] getNodeValues() {
-		return ScalarAdapter.toDoubleArray(getNodeValuesAsRandomVariable());
+	public double[] getNodeValuesAsDouble() {
+		return ScalarAdapter.toDoubleArray(getNodeValues());
 	}
 }

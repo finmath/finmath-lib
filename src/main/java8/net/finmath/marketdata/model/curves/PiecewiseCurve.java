@@ -15,7 +15,7 @@ import net.finmath.stochastic.RandomVariable;
 
 /**
  * A piecewise curve. The curve consists of a base curve and a second curve.
- * If the <code>time</code> parameter of the {@link #getValueAsRandomVariable(AnalyticModel, double)}
+ * If the <code>time</code> parameter of the {@link #getValue(AnalyticModel, double)}
  * method falls inside a pre-defined open interval, it is delegated to the second curve,
  * otherwise it is delegated to the base curve.
  *
@@ -79,8 +79,8 @@ public class PiecewiseCurve extends AbstractCurve implements Curve {
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
-		return baseCurve.getParameterAsRandomVariable();
+	public RandomVariable[] getParameter() {
+		return baseCurve.getParameter();
 	}
 
 	@Override
@@ -127,17 +127,17 @@ public class PiecewiseCurve extends AbstractCurve implements Curve {
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double time) {
-		return getValueAsRandomVariable(null, time);
+	public RandomVariable getValue(final double time) {
+		return getValue(null, time);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
 		if(time >fixedPartStartTime && time < fixedPartEndTime) {
-			return fixedPartCurve.getValueAsRandomVariable(model, time);
+			return fixedPartCurve.getValue(model, time);
 		}
 		else {
-			return baseCurve.getValueAsRandomVariable(model, time);
+			return baseCurve.getValue(model, time);
 		}
 	}
 
@@ -169,16 +169,16 @@ public class PiecewiseCurve extends AbstractCurve implements Curve {
 	}
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(time)); }
+	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value)); }

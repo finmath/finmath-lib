@@ -42,12 +42,12 @@ public class CapletBootstrapAADTest {
 		final CapletVolatilitySurface surface = new CapletVolatilitySurface("surface", REFERENCE,
 				new RandomVariable[][] { { volatility, new Scalar(0.3) } }, new double[] { 0.5 }, new double[] { 0.02, 0.04 },
 				model.getForwardCurve("Forward_EUR_6M"), QuotingConvention.VOLATILITYLOGNORMAL, model.getDiscountCurve("EUR_OIS"));
-		final RandomVariable quote = surface.getValueAsRandomVariable(model, 0.5, 0.03, QuotingConvention.VOLATILITYLOGNORMAL);
+		final RandomVariable quote = surface.getValue(model, 0.5, 0.03, QuotingConvention.VOLATILITYLOGNORMAL);
 		assertEquals(0.25, quote.doubleValue(), 1E-14);
 		assertEquals(0.5, derivative(quote, volatility), 1E-14);
-		final RandomVariable price = surface.getValueAsRandomVariable(model, 0.5, 0.03, QuotingConvention.PRICE);
+		final RandomVariable price = surface.getValue(model, 0.5, 0.03, QuotingConvention.PRICE);
 		assertEquals(AnalyticFormulas.blackScholesGeneralizedOptionValue(0.03, 0.25, 0.5, 0.03, 0.5*Math.exp(-0.02)), price.doubleValue(), 1E-13);
-		assertEquals(price.doubleValue(), surface.getValueAsRandomVariable(0.5, 0.03, QuotingConvention.PRICE).doubleValue(), 1E-14);
+		assertEquals(price.doubleValue(), surface.getValue(0.5, 0.03, QuotingConvention.PRICE).doubleValue(), 1E-14);
 	}
 
 	@Test
@@ -56,14 +56,14 @@ public class CapletBootstrapAADTest {
 		final AnalyticModel model = model(new Scalar(0.03), 0.0, new Scalar(0.02));
 		final CapletVolatilitySurface surface = new CapletVolatilitySurface("surface", REFERENCE, volatility, new double[] { 0.5, 1 }, new double[] { 0.02, 0.04 }, model.getForwardCurve("Forward_EUR_6M"), QuotingConvention.VOLATILITYLOGNORMAL, model.getDiscountCurve("EUR_OIS"));
 		final CapShiftedVol cap = new CapShiftedVol(new RegularSchedule(new TimeDiscretizationFromArray(0.5, 1.0)), "Forward_EUR_6M", 0.025, false, "EUR_OIS", "surface", shift);
-		final RandomVariable price = cap.getValueAsPriceAsRandomVariable(0, model.addVolatilitySurfaces(surface));
+		final RandomVariable price = cap.getValueAsPrice(0, model.addVolatilitySurfaces(surface));
 		assertEquals(AnalyticFormulas.blackScholesGeneralizedOptionValue(0.05, 0.2, 0.5, 0.045, 0.5*Math.exp(-0.02)), price.doubleValue(), 1E-14);
-		final RandomVariable implied = cap.getImpliedVolatilityAsRandomVariable(0, model.addVolatilitySurfaces(surface), QuotingConvention.VOLATILITYLOGNORMAL);
+		final RandomVariable implied = cap.getImpliedVolatility(0, model.addVolatilitySurfaces(surface), QuotingConvention.VOLATILITYLOGNORMAL);
 		assertEquals(0.2, implied.doubleValue(), 1E-10);
 		assertEquals(1, derivative(implied, volatility), 1E-9);
 		assertEquals(0, derivative(implied, shift), 1E-9);
 		final CapletVolatilitySurface zero = new CapletVolatilitySurface("surface", REFERENCE, 0, new double[] { 0.5, 1 }, new double[] { 0.02, 0.04 }, model.getForwardCurve("Forward_EUR_6M"), QuotingConvention.VOLATILITYLOGNORMAL, model.getDiscountCurve("EUR_OIS"));
-		assertEquals(0.005*0.5*Math.exp(-0.02), cap.getValueAsPriceAsRandomVariable(0, model.addVolatilitySurfaces(zero)).doubleValue(), 1E-14);
+		assertEquals(0.005*0.5*Math.exp(-0.02), cap.getValueAsPrice(0, model.addVolatilitySurfaces(zero)).doubleValue(), 1E-14);
 	}
 
 	@Test
@@ -71,9 +71,9 @@ public class CapletBootstrapAADTest {
 		final RandomVariableDifferentiable first = AAD.createRandomVariable(0.21), second = AAD.createRandomVariable(0.23);
 		final CapVolMarketData data = data(first, second, new Scalar(0.02), new Scalar(0.035));
 		final CapletVolBootstrapping bootstrap = new CapletVolBootstrapping(data, model(new Scalar(0.03), 0.006, new Scalar(0.02)));
-		final RandomVariable[][] fitted = bootstrap.getCapletVolMatrixAsRandomVariable();
-		final RandomVariable[][] roundTrip = bootstrap.calculateCapVolsFromCapletVolsAsRandomVariable(fitted);
-		for(int row=0; row<2; row++) { for(int column=0; column<3; column++) { assertEquals(data.getCapVolDataAsRandomVariable(row, column).doubleValue(), roundTrip[row][column].doubleValue(), 1E-9); } }
+		final RandomVariable[][] fitted = bootstrap.getCapletVolMatrix();
+		final RandomVariable[][] roundTrip = bootstrap.calculateCapVolsFromCapletVols(fitted);
+		for(int row=0; row<2; row++) { for(int column=0; column<3; column++) { assertEquals(data.getCapVolData(row, column).doubleValue(), roundTrip[row][column].doubleValue(), 1E-9); } }
 		assertEquals(1, derivative(roundTrip[0][1], first), 2E-8);
 		assertEquals(1, derivative(roundTrip[1][1], second), 2E-8);
 		assertEquals(0, derivative(roundTrip[1][1], first), 2E-8);
@@ -82,13 +82,13 @@ public class CapletBootstrapAADTest {
 			assertEquals(expectedFirst, (lastVol(0.21+bump,0.23,0.02,0.035,0.03)-lastVol(0.21-bump,0.23,0.02,0.035,0.03))/(2*bump), 2E-5);
 			assertEquals(expectedSecond, (lastVol(0.21,0.23+bump,0.02,0.035,0.03)-lastVol(0.21,0.23-bump,0.02,0.035,0.03))/(2*bump), 2E-5);
 		}
-		assertEquals(0.21, data.getCapVolDataAsRandomVariable(0,1).doubleValue(), 0);
+		assertEquals(0.21, data.getCapVolData(0,1).doubleValue(), 0);
 	}
 
 	@Test
 	public void bootstrapRetainsActiveShiftStrikeAndCurveInputs() throws CalculationException {
 		final RandomVariableDifferentiable shift = AAD.createRandomVariable(0.02), strike = AAD.createRandomVariable(0.035), forward = AAD.createRandomVariable(0.03);
-		final RandomVariable value = new CapletVolBootstrapping(data(new Scalar(0.21), new Scalar(0.23), shift, strike), model(forward,0.006,new Scalar(0.02))).getCapletVolMatrixAsRandomVariable()[2][1];
+		final RandomVariable value = new CapletVolBootstrapping(data(new Scalar(0.21), new Scalar(0.23), shift, strike), model(forward,0.006,new Scalar(0.02))).getCapletVolMatrix()[2][1];
 		final double shiftRisk = derivative(value,shift), strikeRisk = derivative(value,strike), forwardRisk = derivative(value,forward);
 		for(final double bump : new double[] { 1E-4, 1E-5, 1E-6 }) {
 			assertEquals(shiftRisk, (lastVol(.21,.23,.02+bump,.035,.03)-lastVol(.21,.23,.02-bump,.035,.03))/(2*bump), 2E-5);
@@ -100,7 +100,7 @@ public class CapletBootstrapAADTest {
 	@Test
 	public void scenarioBootstrapMatchesSeparateScalarCalibrations() throws CalculationException {
 		final RandomVariable second = new RandomVariableFromDoubleArray(0, new double[] { 0.23, 0.25 });
-		final RandomVariable value = new CapletVolBootstrapping(data(new Scalar(.21),second,new Scalar(.02),new Scalar(.035)),model(new Scalar(.03),.006,new Scalar(.02))).getCapletVolMatrixAsRandomVariable()[2][1];
+		final RandomVariable value = new CapletVolBootstrapping(data(new Scalar(.21),second,new Scalar(.02),new Scalar(.035)),model(new Scalar(.03),.006,new Scalar(.02))).getCapletVolMatrix()[2][1];
 		assertEquals(lastVol(.21,.23,.02,.035,.03),value.get(0),1E-9);
 		assertEquals(lastVol(.21,.25,.02,.035,.03),value.get(1),1E-9);
 	}
@@ -110,8 +110,8 @@ public class CapletBootstrapAADTest {
 		final CapVolMarketData data = data(new Scalar(.21),new Scalar(.23),new Scalar(.02),new Scalar(.035));
 		final CapletVolBootstrapping snapshot = new CapletVolBootstrapping(data,model(new Scalar(.03),.006,new Scalar(.02)));
 		data.setCapVolMatrixEntry(0,1,new Scalar(0));
-		assertEquals(.21,snapshot.calculateCapVolsFromCapletVolsAsRandomVariable(snapshot.getCapletVolMatrixAsRandomVariable())[0][1].doubleValue(),1E-9);
-		assertThrows(IllegalArgumentException.class, () -> new CapletVolBootstrapping(data,model(new Scalar(.03),.006,new Scalar(.02))).getCapletVolMatrixAsRandomVariable());
+		assertEquals(.21,snapshot.calculateCapVolsFromCapletVols(snapshot.getCapletVolMatrix())[0][1].doubleValue(),1E-9);
+		assertThrows(IllegalArgumentException.class, () -> new CapletVolBootstrapping(data,model(new Scalar(.03),.006,new Scalar(.02))).getCapletVolMatrix());
 	}
 
 	@Test
@@ -179,9 +179,9 @@ public class CapletBootstrapAADTest {
 				"Forward_EUR_3M",new double[] {0,.25,.5,1,2},new RandomVariable[] {new Scalar(.03),new Scalar(.03),new Scalar(.03),new Scalar(.03),new Scalar(.03)},.25));
 		final CapVolMarketData data = new CapVolMarketData("3M","OIS","6M",CapTenorStructure.EUR,new int[] {12,24},new RandomVariable[] {new Scalar(.03)},
 				new RandomVariable[][] {{quote},{new Scalar(.23)}},new Scalar(.02),3,12,6);
-		final RandomVariable[][] result = new CapletVolBootstrapping(net.finmath.marketdata.model.volatility.caplet.tenorconversion.CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> first == second ? new Scalar(1) : correlation),data,model).getCapletVolMatrixAsRandomVariable();
+		final RandomVariable[][] result = new CapletVolBootstrapping(net.finmath.marketdata.model.volatility.caplet.tenorconversion.CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> first == second ? new Scalar(1) : correlation),data,model).getCapletVolMatrix();
 		for(int i=1; i<3; i++) { assertEquals(result[0][0].doubleValue(),result[i][0].doubleValue(),1E-12); }
-		assertEquals(quote.doubleValue(),data.getCapVolDataAsRandomVariable(0,0).doubleValue(),0);
+		assertEquals(quote.doubleValue(),data.getCapVolData(0,0).doubleValue(),0);
 		return result[0][0];
 	}
 
@@ -192,13 +192,13 @@ public class CapletBootstrapAADTest {
 		final CapVolMarketData data = new CapVolMarketData("6M","OIS","3M",CapTenorStructure.EUR,new int[] {12,24},new RandomVariable[] {new Scalar(.04)},
 				new RandomVariable[][] {{quote},{new Scalar(.23)}},shift,6,12,3);
 		final CapletVolBootstrapping bootstrap = new CapletVolBootstrapping(net.finmath.marketdata.model.volatility.caplet.tenorconversion.CorrelationProvider.fromRandomVariable((tenor,first,second,context,index) -> first == second ? new Scalar(1) : correlation),data,model);
-		final RandomVariable result = bootstrap.getCapletVolMatrixAsRandomVariable()[0][0];
-		assertEquals(quote.doubleValue(),data.getCapVolDataAsRandomVariable(0,0).doubleValue(),0,"Tenor conversion must not overwrite caller quote units.");
+		final RandomVariable result = bootstrap.getCapletVolMatrix()[0][0];
+		assertEquals(quote.doubleValue(),data.getCapVolData(0,0).doubleValue(),0,"Tenor conversion must not overwrite caller quote units.");
 		return result;
 	}
 
 	private static double lastVol(final double first, final double second, final double shift, final double strike, final double forward) throws CalculationException {
-		return new CapletVolBootstrapping(data(new Scalar(first),new Scalar(second),new Scalar(shift),new Scalar(strike)),model(new Scalar(forward),.006,new Scalar(.02))).getCapletVolMatrixAsRandomVariable()[2][1].doubleValue();
+		return new CapletVolBootstrapping(data(new Scalar(first),new Scalar(second),new Scalar(shift),new Scalar(strike)),model(new Scalar(forward),.006,new Scalar(.02))).getCapletVolMatrix()[2][1].doubleValue();
 	}
 	private static CapVolMarketData data(final RandomVariable first, final RandomVariable second, final RandomVariable shift, final RandomVariable strike) {
 		return new CapVolMarketData("6M","OIS",CapTenorStructure.EUR,new int[] {12,24},new RandomVariable[] { new Scalar(.02),strike,new Scalar(.05) },new RandomVariable[][] { {new Scalar(.20),first,new Scalar(.22)}, {new Scalar(.22),second,new Scalar(.24)} },shift,6);

@@ -591,7 +591,7 @@ public class LIBORMarketModelCalibrationAADTest {
 	}
 
 	private static double getParSwaprate(final ForwardCurve forwardCurve, final DiscountCurve discountCurve, final double[] swapTenor) {
-		return net.finmath.marketdata.products.Swap.getForwardSwapRate(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurve, discountCurve);
+		return net.finmath.marketdata.products.Swap.getForwardSwapRateAsDouble(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurve, discountCurve);
 	}
 
 	private static CalibrationProduct createATMCalibrationItem(final double weight, final double exerciseDate, final double swapPeriodLength, final int numberOfPeriods, final double moneyness, double targetVolatility, final ForwardCurve forwardCurve, final DiscountCurve discountCurve, final ValueUnit valueUnit) throws CalculationException {
@@ -617,7 +617,7 @@ public class LIBORMarketModelCalibrationAADTest {
 		switch(valueUnit) {
 		case VALUE:
 			final double swaprate = moneyness + getParSwaprate(forwardCurve, discountCurve, swapTenor);
-			final double swapannuity = SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor), discountCurve);
+			final double swapannuity = SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor), discountCurve);
 			final double targetPrice = AnalyticFormulas.bachelierOptionValue(
 					new RandomVariableFromDoubleArray(swaprate),
 					new RandomVariableFromDoubleArray(targetVolatility), swapTenor[0], swaprate,
@@ -670,7 +670,7 @@ public class LIBORMarketModelCalibrationAADTest {
 			final double targetValuePrice = AnalyticFormulas.blackModelSwaptionValue(
 					swaprate, targetVolatility,
 					fixingDates[0], swaprate,
-					SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor), discountCurve));
+					SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor), discountCurve));
 			calibrationProduct = new CalibrationProduct(swaptionMonteCarlo, targetValuePrice, weight);
 			break;
 		case INTEGRATEDVARIANCELOGNORMAL:

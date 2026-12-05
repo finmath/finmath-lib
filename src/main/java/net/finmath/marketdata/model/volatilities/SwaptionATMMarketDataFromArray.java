@@ -82,22 +82,22 @@ public class SwaptionATMMarketDataFromArray implements SwaptionMarketData {
 	}
 
 	@Override
-	public double getSwapPeriodLength() {
-		return swapPeriodLength;
+	public RandomVariable getSwapPeriodLength() {
+		return new Scalar(swapPeriodLength);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
+	public RandomVariable getValue(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
 		if(forwardCurve == null || discountCurve == null) { throw new IllegalArgumentException("Pricing requires forward and discount curves."); }
 		final int periods = (int)Math.round(tenorLength / periodLength);
 		if(periodLength <= 0 || periods < 1 || Math.abs(periods * periodLength - tenorLength) > 1E-10) { throw new IllegalArgumentException("Tenor must contain an integer number of periods."); }
 		final TimeDiscretization schedule = new TimeDiscretizationFromArray(optionMatruity, periods, periodLength);
-		final RandomVariable forward = net.finmath.marketdata.products.Swap.getForwardSwapRateAsRandomVariable(schedule, schedule, forwardCurve, discountCurve);
-		final RandomVariable annuity = net.finmath.marketdata.products.SwapAnnuity.getSwapAnnuityAsRandomVariable(schedule, discountCurve);
-		return OptionQuoteConversion.price(forward, getVolatilityAsRandomVariable(optionMatruity, tenorLength), optionMatruity, new Scalar(strike), annuity, true);
+		final RandomVariable forward = net.finmath.marketdata.products.Swap.getForwardSwapRate(schedule, schedule, forwardCurve, discountCurve);
+		final RandomVariable annuity = net.finmath.marketdata.products.SwapAnnuity.getSwapAnnuity(schedule, discountCurve);
+		return OptionQuoteConversion.price(forward, getVolatility(optionMatruity, tenorLength), optionMatruity, new Scalar(strike), annuity, true);
 	}
 
-	public RandomVariable getVolatilityAsRandomVariable(final double optionMatruity, final double tenorLength) {
+	public RandomVariable getVolatility(final double optionMatruity, final double tenorLength) {
 		final int indexOptionMaturity = optionMaturities.getTimeIndex(optionMatruity);
 		final int indexTenorIndex = tenor.getTimeIndex(tenorLength);
 		if(indexOptionMaturity < 0) {
@@ -111,10 +111,10 @@ public class SwaptionATMMarketDataFromArray implements SwaptionMarketData {
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.AbstractSwaptionMarketData#getVolatilityAsRandomVariable(double, double, double, double)
+	 * @see net.finmath.marketdata.AbstractSwaptionMarketData#getVolatility(double, double, double, double)
 	 */
 	@Override
-	public RandomVariable getVolatilityAsRandomVariable(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
+	public RandomVariable getVolatility(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
 		final int indexOptionMaturity = optionMaturities.getTimeIndex(optionMatruity);
 		final int indexTenorIndex = tenor.getTimeIndex(tenorLength);
 		if(indexOptionMaturity < 0) {
@@ -143,17 +143,17 @@ public class SwaptionATMMarketDataFromArray implements SwaptionMarketData {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(optionMatruity, tenorLength, periodLength, strike));
+	public double getValueAsDouble(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
+		return ScalarAdapter.toDouble(getValue(optionMatruity, tenorLength, periodLength, strike));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getVolatility(final double optionMatruity, final double tenorLength) {
-		return ScalarAdapter.toDouble(getVolatilityAsRandomVariable(optionMatruity, tenorLength));
+	public double getVolatilityAsDouble(final double optionMatruity, final double tenorLength) {
+		return ScalarAdapter.toDouble(getVolatility(optionMatruity, tenorLength));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getVolatility(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
-		return ScalarAdapter.toDouble(getVolatilityAsRandomVariable(optionMatruity, tenorLength, periodLength, strike));
+	public double getVolatilityAsDouble(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
+		return ScalarAdapter.toDouble(getVolatility(optionMatruity, tenorLength, periodLength, strike));
 	}
 }

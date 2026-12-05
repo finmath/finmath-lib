@@ -30,7 +30,7 @@ public class ConstantLocalVolatility implements LocalVolatility {
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double time, final double assetValue) {
+	public RandomVariable getValue(final double time, final double assetValue) {
 		return volatility;
 	}
 
@@ -39,12 +39,12 @@ public class ConstantLocalVolatility implements LocalVolatility {
 	 *
 	 * @return The volatility.
 	 */
-	public RandomVariable getVolatilityAsRandomVariable() {
+	public RandomVariable getVolatility() {
 		return volatility;
 	}
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double time, final RandomVariable assetValue) {
-		return getValueAsRandomVariable(time, 0.0);
+	public RandomVariable getValue(final double time, final RandomVariable assetValue) {
+		return getValue(time, 0.0);
 	}
 
 
@@ -54,12 +54,12 @@ public class ConstantLocalVolatility implements LocalVolatility {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double time, final double assetValue) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(time, assetValue));
+	public double getValueAsDouble(final double time, final double assetValue) {
+		return ScalarAdapter.toDouble(getValue(time, assetValue));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getVolatility() {
-		return ScalarAdapter.toDouble(getVolatilityAsRandomVariable());
+	public double getVolatilityAsDouble() {
+		return ScalarAdapter.toDouble(getVolatility());
 	}
 }

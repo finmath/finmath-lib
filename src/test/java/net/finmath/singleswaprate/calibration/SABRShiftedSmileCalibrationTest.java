@@ -149,7 +149,7 @@ public class SABRShiftedSmileCalibrationTest {
 			for(final int maturity : payerSwaptions.getMaturities(moneyness)) {
 				for(final int termination : payerSwaptions.getTenors(moneyness, maturity)) {
 					final double valueModel	= payerValue(model.addVolatilityCube(cube), maturity, termination, moneyness);
-					final double valueMarket	= payerSwaptions.getValue(maturity, termination, moneyness);
+					final double valueMarket	= payerSwaptions.getValueAsDouble(maturity, termination, moneyness);
 
 					System.out.println(moneyness + "\t" + maturity + "\t" + termination + "\t|\t" + valueModel + "\t" + valueMarket);
 					modelPayerValues.add(valueModel);
@@ -163,7 +163,7 @@ public class SABRShiftedSmileCalibrationTest {
 			for(final int maturity : receiverSwaptions.getMaturities(moneyness)) {
 				for(final int termination : receiverSwaptions.getTenors(moneyness, maturity)) {
 					final double valueModel	= receiverValue(model.addVolatilityCube(cube), maturity, termination, moneyness);
-					final double valueMarket	= receiverSwaptions.getValue(maturity, termination, moneyness);
+					final double valueMarket	= receiverSwaptions.getValueAsDouble(maturity, termination, moneyness);
 
 					System.out.println(moneyness + "\t" + maturity + "\t" + termination + "\t|\t" + valueModel + "\t" + valueMarket);
 					modelReceiverValues.add(valueModel);
@@ -192,7 +192,7 @@ public class SABRShiftedSmileCalibrationTest {
 		final Schedule fixSchedule	= fixMetaSchedule.generateSchedule(referenceDate, singleSmileMaturity, singleSmileTenor);
 		final Schedule floatSchedule	= floatMetaSchedule.generateSchedule(referenceDate, singleSmileMaturity, singleSmileTenor);
 
-		final double parSwapRate		= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+		final double parSwapRate		= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 		final double optionMaturity	= fixSchedule.getFixing(0);
 
 		final List<Double> marketVolatilitiesList	= new ArrayList<>();
@@ -201,7 +201,7 @@ public class SABRShiftedSmileCalibrationTest {
 		final SwaptionDataLattice shiftedLattice = Utils.shiftCashToPhysicalSmile(model, physicalSwaptions, payerSwaptions, receiverSwaptions);
 		for(final int moneyness : shiftedLattice.getMoneyness()) {
 			if(shiftedLattice.containsEntryFor(singleSmileMaturity, singleSmileTenor, moneyness)) {
-				marketVolatilitiesList.add(shiftedLattice.getValue(singleSmileMaturity, singleSmileTenor, moneyness));
+				marketVolatilitiesList.add(shiftedLattice.getValueAsDouble(singleSmileMaturity, singleSmileTenor, moneyness));
 				marketStrikesList.add(parSwapRate + moneyness * 0.0001);
 			}
 		}
@@ -253,7 +253,7 @@ public class SABRShiftedSmileCalibrationTest {
 		System.out.println("Moneyness\tSABR\tMarket");
 		for(final int moneyness : shiftedLattice.getMoneyness()) {
 			if(shiftedLattice.containsEntryFor(singleSmileMaturity, singleSmileTenor, moneyness)) {
-				final double marketValue	= shiftedLattice.getValue(singleSmileMaturity, singleSmileTenor, moneyness);
+				final double marketValue	= shiftedLattice.getValueAsDouble(singleSmileMaturity, singleSmileTenor, moneyness);
 				final double sabrValue	= AnalyticFormulas.sabrBerestyckiNormalVolatilityApproximation(
 						calibratedParameters[0],
 						sabrBeta,
@@ -279,7 +279,7 @@ public class SABRShiftedSmileCalibrationTest {
 
 		final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturity, termination);
 		final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturity, termination);
-		final double forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+		final double forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 		final double strike = forwardSwapRate + moneyness/10000.0;
 
 		final CashSettledPayerSwaption css = new CashSettledPayerSwaption(fixSchedule, floatSchedule, strike, discountCurveName, forwardCurveName,
@@ -291,7 +291,7 @@ public class SABRShiftedSmileCalibrationTest {
 
 		final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturity, termination);
 		final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturity, termination);
-		final double forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+		final double forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 		final double strike = forwardSwapRate - moneyness/10000.0;
 
 		final CashSettledReceiverSwaption css = new CashSettledReceiverSwaption(fixSchedule, floatSchedule, strike, discountCurveName, forwardCurveName,

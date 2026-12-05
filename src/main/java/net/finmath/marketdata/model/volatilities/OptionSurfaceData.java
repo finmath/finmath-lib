@@ -117,7 +117,7 @@ public class OptionSurfaceData {
 		final OptionSmileData firstSmile = smiles[0];
 		final String myUnderlying = firstSmile.getUnderlying();
 		final LocalDate myReferenceDate = firstSmile.getReferenceDate();
-		final QuotingConvention myConvention = firstSmile.getSmile().get(firstSmile.getStrikes()[0]).getConvention();
+		final QuotingConvention myConvention = firstSmile.getSmile().get(firstSmile.getStrikesAsDouble()[0]).getConvention();
 
 		final HashMap<Double, OptionSmileData> mySurface = new HashMap<>();
 		final double[] mats = new double[smiles.length];
@@ -134,7 +134,7 @@ public class OptionSurfaceData {
 				throw new IllegalArgumentException("Option must be written on the same underlying");
 			}
 
-			final QuotingConvention testConvention = smiles[t].getSmile().get(smiles[t].getStrikes()[0]).getConvention();
+			final QuotingConvention testConvention = smiles[t].getSmile().get(smiles[t].getStrikesAsDouble()[0]).getConvention();
 			if(!(testConvention.equals(myConvention))) {
 				throw new IllegalArgumentException("Convention must be the same for all points in the surface");
 			}
@@ -180,23 +180,23 @@ public class OptionSurfaceData {
 		return maturities.clone();
 	}
 
-	public RandomVariable getValueAsRandomVariable(final double maturity, final double strike){
-		return getValueAsRandomVariable(maturity, strike, convention);
+	public RandomVariable getValue(final double maturity, final double strike){
+		return getValue(maturity, strike, convention);
 	}
 
 
-	public RandomVariable getValueAsRandomVariable(final double maturity, final double strike, final QuotingConvention quotingConvention)  {
+	public RandomVariable getValue(final double maturity, final double strike, final QuotingConvention quotingConvention)  {
 
-		return getValueAsRandomVariable(null,maturity,strike,quotingConvention);
+		return getValue(null,maturity,strike,quotingConvention);
 	}
 
 
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final double strike,
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final double strike,
 			final QuotingConvention quotingConvention) {
 		final OptionSmileData smile = surface.get(maturity);
 		if(smile == null || smile.getOption(strike) == null) { throw new IllegalArgumentException("No quote at requested maturity/strike."); }
 		final OptionData option = smile.getOption(strike);
-		return convertQuoteAsRandomVariable(model, maturity, option.getStrikeAsRandomVariable(), option.getValueAsRandomVariable(), quotingConvention);
+		return convertQuote(model, maturity, option.getStrike(), option.getValue(), quotingConvention);
 	}
 
 	/**
@@ -209,12 +209,12 @@ public class OptionSurfaceData {
 	 * @param target Requested convention.
 	 * @return Converted quote with all selected first-order dependencies.
 	 */
-	protected RandomVariable convertQuoteAsRandomVariable(final AnalyticModel model, final double maturity, final RandomVariable strike,
+	protected RandomVariable convertQuote(final AnalyticModel model, final double maturity, final RandomVariable strike,
 			final RandomVariable value, final QuotingConvention target) {
 		if(target == convention) { return value; }
 		if(discountCurve == null || equityForwardCurve == null) { throw new IllegalArgumentException("Quote conversion requires discount and forward curves."); }
-		final RandomVariable forward = equityForwardCurve.getValueAsRandomVariable(model, maturity);
-		final RandomVariable payoff = discountCurve.getValueAsRandomVariable(model, maturity);
+		final RandomVariable forward = equityForwardCurve.getValue(model, maturity);
+		final RandomVariable payoff = discountCurve.getValue(model, maturity);
 		final RandomVariable price = convention == QuotingConvention.PRICE ? value
 				: OptionQuoteConversion.price(forward, value, maturity, strike, payoff, convention == QuotingConvention.VOLATILITYLOGNORMAL);
 		return target == QuotingConvention.PRICE ? price
@@ -233,18 +233,18 @@ public class OptionSurfaceData {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double maturity, final double strike) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, strike));
+	public double getValueAsDouble(final double maturity, final double strike) {
+		return ScalarAdapter.toDouble(getValue(maturity, strike));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, strike, quotingConvention));
+	public double getValueAsDouble(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final AnalyticModel model, final double maturity, final double strike,
+	public double getValueAsDouble(final AnalyticModel model, final double maturity, final double strike,
 			final QuotingConvention quotingConvention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(model, maturity, strike, quotingConvention));
+		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));
 	}
 }

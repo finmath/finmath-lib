@@ -131,7 +131,7 @@ public class TenorConverter {
 	}
 
 	/** @return Converted caplet volatilities. @throws CalculationException If conversion is not locally well-defined. */
-	public RandomVariable[][] convertTenorAsRandomVariable() throws CalculationException {
+	public RandomVariable[][] convertTenor() throws CalculationException {
 		if(currentTenorInMonths == newTenorInMonths || Math.max(currentTenorInMonths,newTenorInMonths)%Math.min(currentTenorInMonths,newTenorInMonths) != 0) {
 			throw new CalculationException("Tenors must differ and divide one another.");
 		}
@@ -147,11 +147,11 @@ public class TenorConverter {
 		final double shortTenor = currentTenorInMonths/12.0, longTenor = newTenorInMonths/12.0;
 		for(int row=0; row<result.length; row++) {
 			final double fixing = fixingTimes[n-1+n*row];
-			final RandomVariable longForward = newForward.getForwardAsRandomVariable(model, fixing);
+			final RandomVariable longForward = newForward.getForward(model, fixing);
 			final RandomVariable[] componentForward = new RandomVariable[n], weight = new RandomVariable[n];
 			RandomVariable sumWeight = new Scalar(0);
 			for(int k=0; k<n; k++) {
-				componentForward[k] = oldForward.getForwardAsRandomVariable(model, fixing+k*shortTenor);
+				componentForward[k] = oldForward.getForward(model, fixing+k*shortTenor);
 				final RandomVariable normalWeight = weight(shortTenor,longTenor,longForward,componentForward[k]);
 				sumWeight = sumWeight.add(normalWeight);
 				weight[k] = lognormalWeight(normalWeight,componentForward[k].add(currentShift),longForward.add(targetShift));
@@ -161,7 +161,7 @@ public class TenorConverter {
 				final RandomVariable[] componentVol = new RandomVariable[n];
 				for(int k=0; k<n; k++) {
 					final RandomVariable mappedStrike = componentForward[k].add(strikes[column].sub(longForward).div(sumWeight));
-					componentVol[k] = surface.getValueAsRandomVariable(model,fixing+k*shortTenor,mappedStrike,QuotingConvention.VOLATILITYLOGNORMAL);
+					componentVol[k] = surface.getValue(model,fixing+k*shortTenor,mappedStrike,QuotingConvention.VOLATILITYLOGNORMAL);
 				}
 				RandomVariable variance = new Scalar(0);
 				for(int k=0; k<n; k++) {
@@ -184,10 +184,10 @@ public class TenorConverter {
 		for(int row=0; row<result.length; row++) {
 			final int longRow = Math.max(0,(row+1)/n-1);
 			final double fixing = fixingTimes[longRow];
-			final RandomVariable longForward = oldForward.getForwardAsRandomVariable(model,fixing);
+			final RandomVariable longForward = oldForward.getForward(model,fixing);
 			final RandomVariable[] weight = new RandomVariable[n];
 			for(int k=0; k<n; k++) {
-				final RandomVariable shortForward = newForward.getForwardAsRandomVariable(model,fixing+k*shortTenor);
+				final RandomVariable shortForward = newForward.getForward(model,fixing+k*shortTenor);
 				weight[k] = lognormalWeight(weight(shortTenor,longTenor,longForward,shortForward),shortForward.add(targetShift),longForward.add(currentShift));
 			}
 			RandomVariable varianceFactor = new Scalar(0);
@@ -198,7 +198,7 @@ public class TenorConverter {
 			}
 			positive(varianceFactor,"Equal-short-volatility variance factor");
 			for(int column=0; column<strikes.length; column++) {
-				result[row][column] = surface.getValueAsRandomVariable(model,fixing,strikes[column],QuotingConvention.VOLATILITYLOGNORMAL).div(varianceFactor.sqrt());
+				result[row][column] = surface.getValue(model,fixing,strikes[column],QuotingConvention.VOLATILITYLOGNORMAL).div(varianceFactor.sqrt());
 			}
 		}
 		return result;
@@ -219,7 +219,7 @@ public class TenorConverter {
 	}
 
 	private RandomVariable correlation(final int tenor, final double first, final double second) throws CalculationException {
-		final RandomVariable result = correlationProvider.getCorrelationAsRandomVariable(tenor,first,second,model,discountIndex);
+		final RandomVariable result = correlationProvider.getCorrelation(tenor,first,second,model,discountIndex);
 		if(result == null || !(result.getMin() >= -1) || !(result.getMax() <= 1)) {
 			throw new CalculationException("Correlation must be finite and in [-1,1] on every path.");
 		}
@@ -246,7 +246,7 @@ public class TenorConverter {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[][] convertTenor() throws CalculationException {
-		return ScalarAdapter.toDoubleArray(convertTenorAsRandomVariable());
+	public double[][] convertTenorAsDouble() throws CalculationException {
+		return ScalarAdapter.toDoubleArray(convertTenor());
 	}
 }

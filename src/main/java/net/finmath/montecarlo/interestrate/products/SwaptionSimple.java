@@ -75,10 +75,10 @@ public class SwaptionSimple extends AbstractTermStructureMonteCarloProduct imple
 		final ForwardCurve forwardCurve	 = model.getModel().getForwardRateCurve();
 		final DiscountCurve discountCurve = model.getModel().getAnalyticModel() != null ? model.getModel().getAnalyticModel().getDiscountCurve(forwardCurve.getDiscountCurveName()) : null;
 
-		final double parSwaprate = Swap.getForwardSwapRate(new RegularSchedule(tenor), new RegularSchedule(tenor), forwardCurve, model.getModel().getAnalyticModel());
+		final double parSwaprate = Swap.getForwardSwapRateAsDouble(new RegularSchedule(tenor), new RegularSchedule(tenor), forwardCurve, model.getModel().getAnalyticModel());
 		final double optionMaturity = tenor.getTime(0);
 		final double strikeSwaprate = swaprate;
-		final double swapAnnuity = discountCurve != null ? SwapAnnuity.getSwapAnnuity(tenor, discountCurve) : SwapAnnuity.getSwapAnnuity(tenor, forwardCurve);
+		final double swapAnnuity = discountCurve != null ? SwapAnnuity.getSwapAnnuityAsDouble(tenor, discountCurve) : SwapAnnuity.getSwapAnnuityAsDouble(tenor, forwardCurve);
 
 		if(valueUnit == ValueUnit.VOLATILITYLOGNORMAL || valueUnit == ValueUnit.VOLATILITY) {
 			final double volatility = AnalyticFormulas.blackScholesOptionImpliedVolatility(parSwaprate, optionMaturity, strikeSwaprate, swapAnnuity, value.getAverage());

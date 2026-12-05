@@ -320,7 +320,7 @@ public class MertonModel extends AbstractProcessModel {
 	@Override
 	public RandomVariable getNumeraire(MonteCarloProcess process, final double time) {
 		if(discountCurveForDiscountRate != null) {
-			return getRandomVariableForConstant(1.0/discountCurveForDiscountRate.getDiscountFactor(time));
+			return getRandomVariableForConstant(1.0/discountCurveForDiscountRate.getDiscountFactorAsDouble(time));
 		}
 		else {
 			return discountRate.mult(time).exp();
@@ -334,7 +334,7 @@ public class MertonModel extends AbstractProcessModel {
 			final double time		= process.getTime(timeIndex);
 			final double timeNext	= process.getTime(timeIndex+1);
 
-			riskFreeRateAtTimeStep = getRandomVariableForConstant(Math.log(discountCurveForForwardRate.getDiscountFactor(time) / discountCurveForForwardRate.getDiscountFactor(timeNext)) / (timeNext-time));
+			riskFreeRateAtTimeStep = getRandomVariableForConstant(Math.log(discountCurveForForwardRate.getDiscountFactorAsDouble(time) / discountCurveForForwardRate.getDiscountFactorAsDouble(timeNext)) / (timeNext-time));
 
 		}else {
 			riskFreeRateAtTimeStep = riskFreeRate;

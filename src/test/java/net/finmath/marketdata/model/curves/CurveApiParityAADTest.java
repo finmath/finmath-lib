@@ -42,7 +42,7 @@ public class CurveApiParityAADTest {
 				final double fixing = FloatingpointDate.getFloatingPointDateFromDate(date,fixingDate);
 				for(final double offset : new double[] {.3,forward.getPaymentOffset(fixing+2.0/365)}) {
 					final double accrual = daycount.getDaycountFraction(fixingDate,FloatingpointDate.getDateFromFloatingPointDate(date,fixing+offset));
-					final RandomVariableDifferentiable value = (RandomVariableDifferentiable)forward.getForwardAsRandomVariable(model,fixing,offset);
+					final RandomVariableDifferentiable value = (RandomVariableDifferentiable)forward.getForward(model,fixing,offset);
 					final RandomVariable derivative = value.getGradient().get(rate.getID());
 					assertNotNull(derivative);
 					for(int path=0; path<2; path++) {
@@ -51,10 +51,10 @@ public class CurveApiParityAADTest {
 						final net.finmath.marketdata.model.curves.DiscountCurve primitiveDiscount = new net.finmath.marketdata.model.curves.DiscountCurveNelsonSiegelSvensson("projection",date,new double[] {rate.get(path),0,0,0,1,1},1);
 						final net.finmath.marketdata.model.AnalyticModel primitiveModel = new net.finmath.marketdata.model.AnalyticModelFromCurvesAndVols().addCurve("projection",primitiveDiscount);
 						final net.finmath.marketdata.model.curves.ForwardCurveFromDiscountCurve primitiveForward = new net.finmath.marketdata.model.curves.ForwardCurveFromDiscountCurve("forward","projection","collateral",date,"6M",calendar,DateRollConvention.MODIFIED_FOLLOWING,daycount,2.0/365);
-						assertEquals(primitiveForward.getForward(primitiveModel,fixing,offset),value.get(path),2E-15);
+						assertEquals(primitiveForward.getForwardAsDouble(primitiveModel,fixing,offset),value.get(path),2E-15);
 					}
 				}
-				assertEquals(forward.getForwardAsRandomVariable(model,fixing,forward.getPaymentOffset(fixing+2.0/365)).get(0),forward.getForwardAsRandomVariable(model,fixing).get(0),0);
+				assertEquals(forward.getForward(model,fixing,forward.getPaymentOffset(fixing+2.0/365)).get(0),forward.getForward(model,fixing).get(0),0);
 			}
 		}
 		assertThrows(IllegalArgumentException.class, () -> new ForwardCurveFromDiscountCurve("f","p","d",null,"6M",calendar,DateRollConvention.FOLLOWING,new DayCountConvention_ACT_360(),0));
@@ -66,8 +66,8 @@ public class CurveApiParityAADTest {
 		final RandomVariableDifferentiable rate = (RandomVariableDifferentiable)new RandomVariableDifferentiableAADFactory().createRandomVariable(.03);
 		final DiscountCurveInterpolation curve = DiscountCurveInterpolation.createDiscountCurveFromZeroRates("zero",new double[] {1,2},new RandomVariable[] {rate,rate},new boolean[] {false,true},CurveInterpolation.InterpolationMethod.LINEAR,CurveInterpolation.ExtrapolationMethod.LINEAR,CurveInterpolation.InterpolationEntity.LOG_OF_VALUE);
 		assertNull(curve.getReferenceDate());
-		assertEquals(1,curve.getParameterAsRandomVariable().length);
-		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)curve.getDiscountFactorAsRandomVariable(1.5);
+		assertEquals(1,curve.getParameter().length);
+		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)curve.getDiscountFactor(1.5);
 		assertEquals(Math.exp(-.045),value.doubleValue(),1E-14);
 		assertNotNull(value.getGradient().get(rate.getID()));
 		assertEquals(-1.5*Math.exp(-.045),value.getGradient().get(rate.getID()).doubleValue(),1E-14);
@@ -80,8 +80,8 @@ public class CurveApiParityAADTest {
 		final CapletVolatilitiesParametric withoutCurves = new CapletVolatilitiesParametric("v",null,coefficient,constant(0),constant(.3),constant(0),1.2);
 		final net.finmath.marketdata.model.volatilities.CapletVolatilitiesParametric primitive = new net.finmath.marketdata.model.volatilities.CapletVolatilitiesParametric("v",null,.2,0,.3,0,1.2);
 		for(final CapletVolatilitiesParametric surface : new CapletVolatilitiesParametric[] {withCurves,withoutCurves}) {
-			final RandomVariableDifferentiable value = (RandomVariableDifferentiable)surface.getValueAsRandomVariable(2,.03,QuotingConvention.VOLATILITYLOGNORMAL);
-			assertEquals(primitive.getValue(2,.03,net.finmath.marketdata.model.volatilities.VolatilitySurface.QuotingConvention.VOLATILITYLOGNORMAL),value.doubleValue(),1E-14);
+			final RandomVariableDifferentiable value = (RandomVariableDifferentiable)surface.getValue(2,.03,QuotingConvention.VOLATILITYLOGNORMAL);
+			assertEquals(primitive.getValueAsDouble(2,.03,net.finmath.marketdata.model.volatilities.VolatilitySurface.QuotingConvention.VOLATILITYLOGNORMAL),value.doubleValue(),1E-14);
 			assertNotNull(value.getGradient().get(coefficient.getID()));
 			assertEquals(value.doubleValue()/.2,value.getGradient().get(coefficient.getID()).doubleValue(),1E-14);
 		}

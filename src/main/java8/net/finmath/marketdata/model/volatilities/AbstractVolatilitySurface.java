@@ -86,8 +86,8 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 	 * @param toQuotingConvention The quoting convention requested.
 	 * @return Value of the caplet given in the form of <code>toQuotingConvention</code>.
 	 */
-	public RandomVariable convertFromToAsRandomVariable(final AnalyticModel model, final double optionMaturity, final double optionStrike, final RandomVariable value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
-		return convertFromToAsRandomVariable(model, optionMaturity, new Scalar(optionStrike), value, fromQuotingConvention, toQuotingConvention);
+	public RandomVariable convertFromTo(final AnalyticModel model, final double optionMaturity, final double optionStrike, final RandomVariable value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
+		return convertFromTo(model, optionMaturity, new Scalar(optionStrike), value, fromQuotingConvention, toQuotingConvention);
 	}
 
 	/**
@@ -100,7 +100,7 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 	 * @param toQuotingConvention Output convention.
 	 * @return Converted quote with connected strike, quote and curve dependencies.
 	 */
-	public RandomVariable convertFromToAsRandomVariable(final AnalyticModel model, final double optionMaturity, final RandomVariable optionStrike, final RandomVariable value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
+	public RandomVariable convertFromTo(final AnalyticModel model, final double optionMaturity, final RandomVariable optionStrike, final RandomVariable value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
 
 		if(fromQuotingConvention.equals(toQuotingConvention)) {
 			return value;
@@ -116,7 +116,7 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 		final double periodStart = optionMaturity;
 		final double periodEnd = periodStart + getForwardCurve().getPaymentOffset(periodStart);
 
-		final RandomVariable forward = getForwardCurve().getForwardAsRandomVariable(model, periodStart);
+		final RandomVariable forward = getForwardCurve().getForward(model, periodStart);
 
 		double daycountFraction;
 		if(getDaycountConvention() != null) {
@@ -128,7 +128,7 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 			daycountFraction = getForwardCurve().getPaymentOffset(periodStart);
 		}
 
-		final RandomVariable payoffUnit = getDiscountCurve().getDiscountFactorAsRandomVariable(model, optionMaturity+getForwardCurve().getPaymentOffset(optionMaturity)).mult(daycountFraction);
+		final RandomVariable payoffUnit = getDiscountCurve().getDiscountFactor(model, optionMaturity+getForwardCurve().getPaymentOffset(optionMaturity)).mult(daycountFraction);
 
 		if(toQuotingConvention.equals(QuotingConvention.PRICE) && fromQuotingConvention.equals(QuotingConvention.VOLATILITYLOGNORMAL)) {
 			return OptionQuoteConversion.price(forward, value, optionMaturity, optionStrike, payoffUnit, true);
@@ -143,7 +143,7 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 			return OptionQuoteConversion.impliedVolatility(forward, value, optionMaturity, optionStrike, payoffUnit, false);
 		}
 		else {
-			return convertFromToAsRandomVariable(model, optionMaturity, optionStrike, convertFromToAsRandomVariable(model, optionMaturity, optionStrike, value, fromQuotingConvention, QuotingConvention.PRICE), QuotingConvention.PRICE, toQuotingConvention);
+			return convertFromTo(model, optionMaturity, optionStrike, convertFromTo(model, optionMaturity, optionStrike, value, fromQuotingConvention, QuotingConvention.PRICE), QuotingConvention.PRICE, toQuotingConvention);
 		}
 	}
 
@@ -157,8 +157,8 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 	 * @param toQuotingConvention The quoting convention requested.
 	 * @return Value of the caplet given in the form of <code>toQuotingConvention</code>.
 	 */
-	public RandomVariable convertFromToAsRandomVariable(final double optionMaturity, final double optionStrike, final RandomVariable value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
-		return convertFromToAsRandomVariable(null, optionMaturity, optionStrike, value, fromQuotingConvention, toQuotingConvention);
+	public RandomVariable convertFromTo(final double optionMaturity, final double optionStrike, final RandomVariable value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
+		return convertFromTo(null, optionMaturity, optionStrike, value, fromQuotingConvention, toQuotingConvention);
 	}
 
 	public ForwardCurve getForwardCurve() {
@@ -174,12 +174,12 @@ public abstract class AbstractVolatilitySurface implements VolatilitySurface, Cl
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double convertFromTo(final AnalyticModel model, final double optionMaturity, final double optionStrike, final double value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
-		return ScalarAdapter.toDouble(convertFromToAsRandomVariable(model, optionMaturity, optionStrike, ScalarAdapter.toRandomVariable(value), fromQuotingConvention, toQuotingConvention));
+	public double convertFromToAsDouble(final AnalyticModel model, final double optionMaturity, final double optionStrike, final double value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
+		return ScalarAdapter.toDouble(convertFromTo(model, optionMaturity, optionStrike, ScalarAdapter.toRandomVariable(value), fromQuotingConvention, toQuotingConvention));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double convertFromTo(final double optionMaturity, final double optionStrike, final double value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
-		return ScalarAdapter.toDouble(convertFromToAsRandomVariable(optionMaturity, optionStrike, ScalarAdapter.toRandomVariable(value), fromQuotingConvention, toQuotingConvention));
+	public double convertFromToAsDouble(final double optionMaturity, final double optionStrike, final double value, final QuotingConvention fromQuotingConvention, final QuotingConvention toQuotingConvention) {
+		return ScalarAdapter.toDouble(convertFromTo(optionMaturity, optionStrike, ScalarAdapter.toRandomVariable(value), fromQuotingConvention, toQuotingConvention));
 	}
 }

@@ -137,31 +137,31 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct, De
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 
-		final RandomVariable valueReceiverLeg	= legReceiver.getValueAsRandomVariable(evaluationTime, model);
-		final RandomVariable valuePayerLeg	= legPayer.getValueAsRandomVariable(evaluationTime, model);
+		final RandomVariable valueReceiverLeg	= legReceiver.getValue(evaluationTime, model);
+		final RandomVariable valuePayerLeg	= legPayer.getValue(evaluationTime, model);
 
 		return valueReceiverLeg.sub(valuePayerLeg);
 	}
 
-	public static RandomVariable getForwardSwapRateAsRandomVariable(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve) {
-		return getForwardSwapRateAsRandomVariable(new RegularSchedule(fixTenor), new RegularSchedule(floatTenor), forwardCurve);
+	public static RandomVariable getForwardSwapRate(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve) {
+		return getForwardSwapRate(new RegularSchedule(fixTenor), new RegularSchedule(floatTenor), forwardCurve);
 	}
 
-	public static RandomVariable getForwardSwapRateAsRandomVariable(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve, final DiscountCurve discountCurve) {
+	public static RandomVariable getForwardSwapRate(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve, final DiscountCurve discountCurve) {
 		AnalyticModelFromCurvesAndVols model = null;
 		if(discountCurve != null) {
 			model			= new AnalyticModelFromCurvesAndVols(new Curve[] { forwardCurve, discountCurve });
 		}
-		return getForwardSwapRateAsRandomVariable(new RegularSchedule(fixTenor), new RegularSchedule(floatTenor), forwardCurve, model);
+		return getForwardSwapRate(new RegularSchedule(fixTenor), new RegularSchedule(floatTenor), forwardCurve, model);
 	}
 
-	public static RandomVariable getForwardSwapRateAsRandomVariable(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve) {
-		return getForwardSwapRateAsRandomVariable(fixSchedule, floatSchedule, forwardCurve, null);
+	public static RandomVariable getForwardSwapRate(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve) {
+		return getForwardSwapRate(fixSchedule, floatSchedule, forwardCurve, null);
 	}
 
-	public static RandomVariable getForwardSwapRateAsRandomVariable(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve, AnalyticModel model) {
+	public static RandomVariable getForwardSwapRate(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve, AnalyticModel model) {
 		DiscountCurve discountCurve = model == null ? null : model.getDiscountCurve(forwardCurve.getDiscountCurveName());
 		if(discountCurve == null) {
 			discountCurve	= new DiscountCurveFromForwardCurve(forwardCurve.getName());
@@ -169,15 +169,15 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct, De
 		}
 
 		final double evaluationTime = fixSchedule.getFixing(0);	// Consider all values
-		final RandomVariable swapAnnuity	= SwapAnnuity.getSwapAnnuityAsRandomVariable(evaluationTime, fixSchedule, discountCurve, model);
+		final RandomVariable swapAnnuity	= SwapAnnuity.getSwapAnnuity(evaluationTime, fixSchedule, discountCurve, model);
 
 		// Create floating leg
 		double fixing			= floatSchedule.getFixing(0);
 		double payment			= floatSchedule.getPayment(0);
 		double periodLength		= floatSchedule.getPeriodLength(0);
 
-		RandomVariable forward			= forwardCurve.getForwardAsRandomVariable(model, fixing, payment-fixing);
-		RandomVariable discountFactor	= discountCurve.getDiscountFactorAsRandomVariable(model, payment);
+		RandomVariable forward			= forwardCurve.getForward(model, fixing, payment-fixing);
+		RandomVariable discountFactor	= discountCurve.getDiscountFactor(model, payment);
 
 		RandomVariable floatLeg = forward.mult(discountFactor).mult(periodLength);
 
@@ -186,13 +186,13 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct, De
 			payment			= floatSchedule.getPayment(periodIndex);
 			periodLength		= floatSchedule.getPeriodLength(periodIndex);
 
-			forward			= forwardCurve.getForwardAsRandomVariable(model, fixing, payment-fixing);
-			discountFactor	= discountCurve.getDiscountFactorAsRandomVariable(model, payment);
+			forward			= forwardCurve.getForward(model, fixing, payment-fixing);
+			discountFactor	= discountCurve.getDiscountFactor(model, payment);
 
 			floatLeg = floatLeg.add(forward.mult(discountFactor).mult(periodLength));
 		}
 
-		final RandomVariable valueFloatLeg = floatLeg.div(discountCurve.getDiscountFactorAsRandomVariable(model, evaluationTime));
+		final RandomVariable valueFloatLeg = floatLeg.div(discountCurve.getDiscountFactor(model, evaluationTime));
 
 		return valueFloatLeg.div(swapAnnuity);
 	}
@@ -229,19 +229,19 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct, De
 				+ "]";
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public static double getForwardSwapRate(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getForwardSwapRateAsRandomVariable(fixTenor, floatTenor, forwardCurve)); }
+	public static double getForwardSwapRateAsDouble(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getForwardSwapRate(fixTenor, floatTenor, forwardCurve)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public static double getForwardSwapRate(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve, final DiscountCurve discountCurve) { return ScalarAdapter.toDouble(getForwardSwapRateAsRandomVariable(fixTenor, floatTenor, forwardCurve, discountCurve)); }
+	public static double getForwardSwapRateAsDouble(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve, final DiscountCurve discountCurve) { return ScalarAdapter.toDouble(getForwardSwapRate(fixTenor, floatTenor, forwardCurve, discountCurve)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public static double getForwardSwapRate(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getForwardSwapRateAsRandomVariable(fixSchedule, floatSchedule, forwardCurve)); }
+	public static double getForwardSwapRateAsDouble(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getForwardSwapRate(fixSchedule, floatSchedule, forwardCurve)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public static double getForwardSwapRate(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve, AnalyticModel model) { return ScalarAdapter.toDouble(getForwardSwapRateAsRandomVariable(fixSchedule, floatSchedule, forwardCurve, model)); }
+	public static double getForwardSwapRateAsDouble(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve, AnalyticModel model) { return ScalarAdapter.toDouble(getForwardSwapRate(fixSchedule, floatSchedule, forwardCurve, model)); }
 
 	private static ProductDescriptor rvDescriptor(final AnalyticProduct product) {
 		if(product instanceof SwapLeg) { return ((SwapLeg)product).getDescriptorAsRandomVariable(); }

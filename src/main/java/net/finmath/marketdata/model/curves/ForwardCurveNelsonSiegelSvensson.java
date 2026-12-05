@@ -79,12 +79,12 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 	}
 
 	@Override
-	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime) {
-		return getForwardAsRandomVariable(model, fixingTime, getPaymentOffset(fixingTime+periodOffset));
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime) {
+		return getForward(model, fixingTime, getPaymentOffset(fixingTime+periodOffset));
 	}
 
 	@Override
-	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime, final double paymentOffset) {
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset) {
 		double daycountFraction = (paymentOffset*discountCurve.getTimeScaling());
 		if(daycountConvention != null) {
 			final LocalDate fixingDate		= getDateFromModelTime(fixingTime+periodOffset);
@@ -92,7 +92,7 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 			daycountFraction = Math.max(daycountConvention.getDaycountFraction(fixingDate, paymentDate), 1.0/365.0);
 		}
 
-		return discountCurve.getDiscountFactorAsRandomVariable(model, fixingTime+periodOffset).div(discountCurve.getDiscountFactorAsRandomVariable(model, fixingTime+periodOffset + paymentOffset)).sub(1).div(daycountFraction);
+		return discountCurve.getDiscountFactor(model, fixingTime+periodOffset).div(discountCurve.getDiscountFactor(model, fixingTime+periodOffset + paymentOffset)).sub(1).div(daycountFraction);
 	}
 
 	@Override
@@ -129,13 +129,13 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
-		return getForwardAsRandomVariable(model, time, getPaymentOffset(time));
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+		return getForward(model, time, getPaymentOffset(time));
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
-		return discountCurve.getParameterAsRandomVariable();
+	public RandomVariable[] getParameter() {
+		return discountCurve.getParameter();
 	}
 
 	/**
@@ -145,12 +145,12 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 	 * @param fixingTimes The given fixing times.
 	 * @return The forward rates.
 	 */
-	public RandomVariable[] getForwardsAsRandomVariable(final AnalyticModel model, final double[] fixingTimes)
+	public RandomVariable[] getForwards(final AnalyticModel model, final double[] fixingTimes)
 	{
 		final RandomVariable[] values = new RandomVariable[fixingTimes.length];
 
 		for(int i=0; i<fixingTimes.length; i++) {
-			values[i] = getForwardAsRandomVariable(model, fixingTimes[i]);
+			values[i] = getForward(model, fixingTimes[i]);
 		}
 
 		return values;
@@ -184,22 +184,22 @@ public class ForwardCurveNelsonSiegelSvensson extends AbstractCurve implements S
 	public ForwardCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final DayCountConvention daycountConvention, final double[] parameter, final double timeScaling) { this(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, daycountConvention, ScalarAdapter.toRandomVariableArray(parameter), timeScaling); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getForward(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime)); }
+	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForward(model, fixingTime)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime, paymentOffset)); }
+	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForward(model, fixingTime, paymentOffset)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public ForwardCurveNelsonSiegelSvensson getCloneForParameter(final double[] value) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getForwards(final AnalyticModel model, final double[] fixingTimes) { return ScalarAdapter.toDoubleArray(getForwardsAsRandomVariable(model, fixingTimes)); }
+	public double[] getForwardsAsDouble(final AnalyticModel model, final double[] fixingTimes) { return ScalarAdapter.toDoubleArray(getForwards(model, fixingTimes)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }

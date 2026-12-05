@@ -68,7 +68,7 @@ public class MarketForwardRateAgreement extends AbstractAnalyticProduct implemen
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 		final ForwardCurve	forwardCurve	= model.getForwardCurve(forwardCurveName);
 		final DiscountCurve	discountCurve	= model.getDiscountCurve(discountCurveName);
 
@@ -85,20 +85,20 @@ public class MarketForwardRateAgreement extends AbstractAnalyticProduct implemen
 
 		RandomVariable forward		= model.getRandomVariableForConstant(0);
 		if(forwardCurve != null) {
-			forward = forward.add(forwardCurve.getForwardAsRandomVariable(model, maturity));
+			forward = forward.add(forwardCurve.getForward(model, maturity));
 		}
 		else if(discountCurveForForward != null) {
-			forward = forward.add(discountCurveForForward.getDiscountFactorAsRandomVariable(model, maturity).div(discountCurveForForward.getDiscountFactorAsRandomVariable(model, maturity+paymentOffset)).sub(1.0).div(paymentOffset));
+			forward = forward.add(discountCurveForForward.getDiscountFactor(model, maturity).div(discountCurveForForward.getDiscountFactor(model, maturity+paymentOffset)).sub(1.0).div(paymentOffset));
 		}
 
 		// Settlement discounts the contractual difference by the underlying rate, not by F-K.
 		final RandomVariable payoff = forward.sub(spread).discount(forward, paymentOffset);
 
-		final RandomVariable discountFactor	= maturity > evaluationTime ? discountCurve.getDiscountFactorAsRandomVariable(model, maturity) : model.getRandomVariableForConstant(0.0);
+		final RandomVariable discountFactor	= maturity > evaluationTime ? discountCurve.getDiscountFactor(model, maturity) : model.getRandomVariableForConstant(0.0);
 
-		return payoff.mult(discountFactor).div(discountCurve.getDiscountFactorAsRandomVariable(model, evaluationTime));
+		return payoff.mult(discountFactor).div(discountCurve.getDiscountFactor(model, evaluationTime));
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 }

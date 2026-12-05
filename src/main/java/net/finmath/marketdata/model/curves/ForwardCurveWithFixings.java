@@ -38,22 +38,22 @@ public class ForwardCurveWithFixings extends PiecewiseCurve implements ForwardCu
 	}
 
 	@Override
-	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime) {
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime) {
 		if(fixingTime > this.getFixedPartStartTime() && fixingTime < this.getFixedPartEndTime()) {
-			return ((ForwardCurve)getFixedPartCurve()).getForwardAsRandomVariable(model, fixingTime);
+			return ((ForwardCurve)getFixedPartCurve()).getForward(model, fixingTime);
 		}
 		else {
-			return ((ForwardCurve)getBaseCurve()).getForwardAsRandomVariable(model, fixingTime);
+			return ((ForwardCurve)getBaseCurve()).getForward(model, fixingTime);
 		}
 	}
 
 	@Override
-	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime, final double paymentOffset) {
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset) {
 		if(fixingTime > this.getFixedPartStartTime() && fixingTime < this.getFixedPartEndTime()) {
-			return ((ForwardCurve)getFixedPartCurve()).getForwardAsRandomVariable(model, fixingTime, paymentOffset);
+			return ((ForwardCurve)getFixedPartCurve()).getForward(model, fixingTime, paymentOffset);
 		}
 		else {
-			return ((ForwardCurve)getBaseCurve()).getForwardAsRandomVariable(model, fixingTime, paymentOffset);
+			return ((ForwardCurve)getBaseCurve()).getForward(model, fixingTime, paymentOffset);
 		}
 	}
 
@@ -64,12 +64,12 @@ public class ForwardCurveWithFixings extends PiecewiseCurve implements ForwardCu
 	 * @param fixingTimes The given fixing times.
 	 * @return The forward rates.
 	 */
-	public RandomVariable[] getForwardsAsRandomVariable(final AnalyticModel model, final double[] fixingTimes)
+	public RandomVariable[] getForwards(final AnalyticModel model, final double[] fixingTimes)
 	{
 		final RandomVariable[] values = new RandomVariable[fixingTimes.length];
 
 		for(int i=0; i<fixingTimes.length; i++) {
-			values[i] = getForwardAsRandomVariable(model, fixingTimes[i]);
+			values[i] = getForward(model, fixingTimes[i]);
 		}
 
 		return values;
@@ -96,13 +96,13 @@ public class ForwardCurveWithFixings extends PiecewiseCurve implements ForwardCu
 	}
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getForward(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime)); }
+	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForward(model, fixingTime)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime, paymentOffset)); }
+	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForward(model, fixingTime, paymentOffset)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getForwards(final AnalyticModel model, final double[] fixingTimes) { return ScalarAdapter.toDoubleArray(getForwardsAsRandomVariable(model, fixingTimes)); }
+	public double[] getForwardsAsDouble(final AnalyticModel model, final double[] fixingTimes) { return ScalarAdapter.toDoubleArray(getForwards(model, fixingTimes)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value)); }

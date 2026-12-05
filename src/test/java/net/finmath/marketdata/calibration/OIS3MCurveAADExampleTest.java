@@ -104,7 +104,7 @@ public class OIS3MCurveAADExampleTest {
 		final AnalyticModel active = model(p);
 		final Vector<AnalyticProduct> instruments = instruments(q);
 		final RandomVariable[] equations = new RandomVariable[SIZE];
-		for(int i=0; i<SIZE; i++) { equations[i] = instruments.get(i).getValueAsRandomVariable(0, active); }
+		for(int i=0; i<SIZE; i++) { equations[i] = instruments.get(i).getValue(0, active); }
 		final CalibrationSensitivity operator = CalibrationSensitivity.fromAAD(PARAMETER_IDS, QUOTE_IDS, p, q,
 				equations, equationDependencies(), 2E-11, 1E8);
 		assertEquals(CalibrationSensitivity.DerivativeMethod.AAD, operator.getDerivativeMethod());
@@ -114,7 +114,7 @@ public class OIS3MCurveAADExampleTest {
 		RandomVariable aggregate = new Scalar(0);
 		for(int i=0; i<trades.length; i++) {
 			trades[i] = swap(TRADE_YEARS[i], new Scalar(COUPONS[i]), FORWARD);
-			final RandomVariable value = trades[i].getValueAsRandomVariable(0, active);
+			final RandomVariable value = trades[i].getValue(0, active);
 			assertEquals(primitiveSwapValue(solution, TRADE_YEARS[i], COUPONS[i]), value.doubleValue(), 2E-13);
 			tradeQuoteRisk[i] = operator.applyAdjoint(gradient(value, p, swapDependencies(TRADE_YEARS[i], false)));
 			aggregate = aggregate.add(value.mult(WEIGHTS[i]));
@@ -195,7 +195,7 @@ public class OIS3MCurveAADExampleTest {
 		final AnalyticModel fitted = solver.getCalibratedModel(new LinkedHashSet<ParameterObject>(
 				Arrays.asList(model.getCurve(DISCOUNT), model.getCurve(FORWARD))));
 		assertTrue(solver.getAccuracy() < 1E-12, "Calibration RMS="+solver.getAccuracy());
-		for(final AnalyticProduct product : products) { assertEquals(0, product.getValueAsRandomVariable(0,fitted).doubleValue(), 3E-12, "Calibration residual."); }
+		for(final AnalyticProduct product : products) { assertEquals(0, product.getValue(0,fitted).doubleValue(), 3E-12, "Calibration residual."); }
 		return fitted;
 	}
 
@@ -284,14 +284,14 @@ public class OIS3MCurveAADExampleTest {
 	}
 	static double bookValue(final AnalyticProduct[] trades, final AnalyticModel model) {
 		double value = 0;
-		for(int i=0; i<trades.length; i++) { value += WEIGHTS[i]*trades[i].getValueAsRandomVariable(0,model).doubleValue(); }
+		for(int i=0; i<trades.length; i++) { value += WEIGHTS[i]*trades[i].getValue(0,model).doubleValue(); }
 		return value;
 	}
 	static double[] parameters(final AnalyticModel model) {
 		final double[] result = new double[SIZE];
 		for(int i=0; i<CURVE_SIZE; i++) {
-			result[i] = model.getCurve(DISCOUNT).getParameterAsRandomVariable()[i].doubleValue();
-			result[CURVE_SIZE+i] = model.getCurve(FORWARD).getParameterAsRandomVariable()[i].doubleValue();
+			result[i] = model.getCurve(DISCOUNT).getParameter()[i].doubleValue();
+			result[CURVE_SIZE+i] = model.getCurve(FORWARD).getParameter()[i].doubleValue();
 		}
 		return result;
 	}

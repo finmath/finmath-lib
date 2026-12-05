@@ -102,7 +102,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @return The piecewise constant volatility at the given time.
 	 */
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double time, final double assetValue) {
+	public RandomVariable getValue(final double time, final double assetValue) {
 
 		if (Double.isNaN(time) || Double.isInfinite(time)) {
 			throw new IllegalArgumentException("The time must be finite.");
@@ -127,7 +127,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @param timeIndex The time index.
 	 * @return The volatility value.
 	 */
-	public RandomVariable getVolatilityAsRandomVariable(final int timeIndex) {
+	public RandomVariable getVolatility(final int timeIndex) {
 
 		if (timeIndex < 0 || timeIndex >= volatilities.length) {
 			throw new IllegalArgumentException(
@@ -144,8 +144,8 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @param time The running time.
 	 * @return The volatility value.
 	 */
-	public RandomVariable getVolatilityAsRandomVariable(final double time) {
-		return getValueAsRandomVariable(time, 0.0);
+	public RandomVariable getVolatility(final double time) {
+		return getValue(time, 0.0);
 	}
 
 	/**
@@ -162,7 +162,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 *
 	 * @return The volatility array.
 	 */
-	public RandomVariable[] getVolatilitiesAsRandomVariable() {
+	public RandomVariable[] getVolatilities() {
 		return volatilities.clone();
 	}
 
@@ -228,8 +228,8 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 				+ "]";
 	}
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double time, final RandomVariable assetValue) {
-		return getValueAsRandomVariable(time, 0.0);
+	public RandomVariable getValue(final double time, final RandomVariable assetValue) {
+		return getValue(time, 0.0);
 	}
 
 
@@ -241,23 +241,23 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getValue(final double time, final double assetValue) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(time, assetValue));
+	public double getValueAsDouble(final double time, final double assetValue) {
+		return ScalarAdapter.toDouble(getValue(time, assetValue));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getVolatility(final int timeIndex) {
-		return ScalarAdapter.toDouble(getVolatilityAsRandomVariable(timeIndex));
+	public double getVolatilityAsDouble(final int timeIndex) {
+		return ScalarAdapter.toDouble(getVolatility(timeIndex));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getVolatility(final double time) {
-		return ScalarAdapter.toDouble(getVolatilityAsRandomVariable(time));
+	public double getVolatilityAsDouble(final double time) {
+		return ScalarAdapter.toDouble(getVolatility(time));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[] getVolatilities() {
-		return ScalarAdapter.toDoubleArray(getVolatilitiesAsRandomVariable());
+	public double[] getVolatilitiesAsDouble() {
+		return ScalarAdapter.toDoubleArray(getVolatilities());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */

@@ -172,7 +172,7 @@ public class CDSTest {
 
 		// Output Prices before Calibration
 		for(int i=0;i<calibrationProductsDISCRETE.size();i++){
-			System.out.println("Implemented value at t=0 of CDS (DISCRETE) with "+ (i+1) +" payments:"+" "+ calibrationProductsDISCRETE.get(i).getValue(0, modelDISCRETE));
+			System.out.println("Implemented value at t=0 of CDS (DISCRETE) with "+ (i+1) +" payments:"+" "+ calibrationProductsDISCRETE.get(i).getValueAsDouble(0, modelDISCRETE));
 		}
 
 		// Calibration of the survivalProbabilityCurve
@@ -187,14 +187,14 @@ public class CDSTest {
 
 		System.out.println("CDS prices");
 		for(int i=0;i<calibrationProductsDISCRETE.size();i++){
-			System.out.println("Model Price of CDS "+ (i+1) +" is:"+" "+ calibrationProductsDISCRETE.get(i).getValue(0.0, calibratedModelDISCRETE));
+			System.out.println("Model Price of CDS "+ (i+1) +" is:"+" "+ calibrationProductsDISCRETE.get(i).getValueAsDouble(0.0, calibratedModelDISCRETE));
 			System.out.println("Market Price of CDS "+ (i+1) +" is:"+" "+ 0.0);
 		}
 		System.out.println(" ");
 
 
 		// Test method getConventionalSpread()
-		double conventionalSpread = cds5.getConventionalSpread(0.0, calibratedModelDISCRETE);
+		double conventionalSpread = cds5.getConventionalSpreadAsDouble(0.0, calibratedModelDISCRETE);
 		System.out.println("Conventional Spread of CDS 5: " + conventionalSpread);
 		System.out.println(" ");
 
@@ -204,7 +204,7 @@ public class CDSTest {
 		double error = 0;
 		for(int calibrationProductIndex = 0; calibrationProductIndex < calibrationProductsDISCRETE.size(); calibrationProductIndex++) {
 			final AnalyticProduct	calibrationProduct		= calibrationProductsDISCRETE.get(calibrationProductIndex);
-			final double						calibrationProductValue	= calibrationProduct.getValue(evaluationTime, calibratedModelDISCRETE);
+			final double						calibrationProductValue	= calibrationProduct.getValueAsDouble(evaluationTime, calibratedModelDISCRETE);
 
 			error += (calibrationProductValue-targetList.get(calibrationProductIndex))*(calibrationProductValue-targetList.get(calibrationProductIndex));
 		}
@@ -223,7 +223,7 @@ public class CDSTest {
 
 		// Output Prices before Calibration
 		for(int i=0;i<calibrationProductsJPM.size();i++){
-			System.out.println("Implemented value at t=0 of CDS (JPM) with "+ (i+1) +" payments:"+" "+ calibrationProductsJPM.get(i).getValue(0, modelJPM));
+			System.out.println("Implemented value at t=0 of CDS (JPM) with "+ (i+1) +" payments:"+" "+ calibrationProductsJPM.get(i).getValueAsDouble(0, modelJPM));
 		}
 
 		// Calibration of the survivalProbabilityCurve
@@ -238,14 +238,14 @@ public class CDSTest {
 
 		System.out.println("CDS prices");
 		for(int i=0;i<calibrationProductsJPM.size();i++){
-			System.out.println("Model Price of CDS "+ (i+1) +" is:"+" "+ calibrationProductsJPM.get(i).getValue(0.0, calibratedModelJPM));
+			System.out.println("Model Price of CDS "+ (i+1) +" is:"+" "+ calibrationProductsJPM.get(i).getValueAsDouble(0.0, calibratedModelJPM));
 			System.out.println("Market Price of CDS "+ (i+1) +" is:"+" "+ 0.0);
 		}
 		System.out.println(" ");
 
 
 		// Test method getConventionalSpread()
-		conventionalSpread = cds5.getConventionalSpread(0.0, calibratedModelJPM);
+		conventionalSpread = cds5.getConventionalSpreadAsDouble(0.0, calibratedModelJPM);
 		System.out.println("Conventional Spread of CDS 5: " + conventionalSpread);
 		System.out.println(" ");
 
@@ -255,7 +255,7 @@ public class CDSTest {
 		error = 0;
 		for(int calibrationProductIndex = 0; calibrationProductIndex < calibrationProductsJPM.size(); calibrationProductIndex++) {
 			final AnalyticProduct	calibrationProduct		= calibrationProductsJPM.get(calibrationProductIndex);
-			final double						calibrationProductValue	= calibrationProduct.getValue(evaluationTime, calibratedModelJPM);
+			final double						calibrationProductValue	= calibrationProduct.getValueAsDouble(evaluationTime, calibratedModelJPM);
 
 			error += (calibrationProductValue-targetList.get(calibrationProductIndex))*(calibrationProductValue-targetList.get(calibrationProductIndex));
 		}
@@ -274,7 +274,7 @@ public class CDSTest {
 
 		// Output Prices before Calibration
 		for(int i=0;i<calibrationProductsJPMNOACCFEE.size();i++){
-			System.out.println("Implemented value at t=0 of CDS (JPM_NOACCFEE) with "+ (i+1) +" payments:"+" "+ calibrationProductsJPMNOACCFEE.get(i).getValue(0, modelJPMNOACCFEE));
+			System.out.println("Implemented value at t=0 of CDS (JPM_NOACCFEE) with "+ (i+1) +" payments:"+" "+ calibrationProductsJPMNOACCFEE.get(i).getValueAsDouble(0, modelJPMNOACCFEE));
 		}
 
 		// Calibration of the survivalProbabilityCurve
@@ -289,14 +289,14 @@ public class CDSTest {
 
 		System.out.println("CDS prices");
 		for(int i=0;i<calibrationProductsJPMNOACCFEE.size();i++){
-			System.out.println("Model Price of CDS "+ (i+1) +" is:"+" "+ calibrationProductsJPMNOACCFEE.get(i).getValue(0.0, calibratedModelJPM_NOACCFEE));
+			System.out.println("Model Price of CDS "+ (i+1) +" is:"+" "+ calibrationProductsJPMNOACCFEE.get(i).getValueAsDouble(0.0, calibratedModelJPM_NOACCFEE));
 			System.out.println("Market Price of CDS "+ (i+1) +" is:"+" "+ 0.0);
 		}
 		System.out.println(" ");
 
 
 		// Test method getConventionalSpread()
-		conventionalSpread = cds5.getConventionalSpread(0.0, calibratedModelJPM_NOACCFEE);
+		conventionalSpread = cds5.getConventionalSpreadAsDouble(0.0, calibratedModelJPM_NOACCFEE);
 		System.out.println("Conventional Spread of CDS 5: " + conventionalSpread);
 		System.out.println(" ");
 
@@ -306,7 +306,7 @@ public class CDSTest {
 		error = 0;
 		for(int calibrationProductIndex = 0; calibrationProductIndex < calibrationProductsJPMNOACCFEE.size(); calibrationProductIndex++) {
 			final AnalyticProduct	calibrationProduct		= calibrationProductsJPMNOACCFEE.get(calibrationProductIndex);
-			final double						calibrationProductValue	= calibrationProduct.getValue(evaluationTime, calibratedModelJPM_NOACCFEE);
+			final double						calibrationProductValue	= calibrationProduct.getValueAsDouble(evaluationTime, calibratedModelJPM_NOACCFEE);
 
 			error += (calibrationProductValue-targetList.get(calibrationProductIndex))*(calibrationProductValue-targetList.get(calibrationProductIndex));
 		}

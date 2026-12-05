@@ -361,10 +361,10 @@ public class FDMBlackScholesModel implements FiniteDifferenceEquityModel {
 
 		final double[] result = new double[1];
 
-		final double rF = getRiskFreeCurve().getDiscountFactor(effectiveTime);
+		final double rF = getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime);
 		final double riskFreeRate = -Math.log(rF) / effectiveTime;
 
-		final double dY = getDividendYieldCurve().getDiscountFactor(effectiveTime);
+		final double dY = getDividendYieldCurve().getDiscountFactorAsDouble(effectiveTime);
 		final double dividendYieldRate = -Math.log(dY) / effectiveTime;
 
 		result[0] = (riskFreeRate - dividendYieldRate) * stateVariables[0];
@@ -376,7 +376,7 @@ public class FDMBlackScholesModel implements FiniteDifferenceEquityModel {
 		final double[][] result = new double[1][1];
 
 		final double assetValue = stateVariables[0];
-		result[0][0] = volatility.getValue(time, assetValue) * assetValue;
+		result[0][0] = volatility.getValueAsDouble(time, assetValue) * assetValue;
 
 		return result;
 	}
@@ -398,7 +398,7 @@ public class FDMBlackScholesModel implements FiniteDifferenceEquityModel {
 	 */
 	public double getConstantVolatility() {
 		if (volatility instanceof ConstantLocalVolatility) {
-			return ((ConstantLocalVolatility) volatility).getVolatility();
+			return ((ConstantLocalVolatility) volatility).getVolatilityAsDouble();
 		}
 
 		throw new IllegalStateException("The model is not using a constant volatility.");

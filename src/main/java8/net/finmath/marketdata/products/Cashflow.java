@@ -51,7 +51,7 @@ public class Cashflow extends AbstractAnalyticProduct implements AnalyticProduct
 
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 		if(model==null) {
 			throw new IllegalArgumentException("model==null");
 		}
@@ -61,12 +61,12 @@ public class Cashflow extends AbstractAnalyticProduct implements AnalyticProduct
 			throw new IllegalArgumentException("No discount curve with name '" + discountCurveName + "' was found in the model:\n" + model.toString());
 		}
 
-		final RandomVariable discountFactor = flowDate > evaluationTime ? discountCurve.getDiscountFactorAsRandomVariable(model, flowDate) : model.getRandomVariableForConstant(0.0);
+		final RandomVariable discountFactor = flowDate > evaluationTime ? discountCurve.getDiscountFactor(model, flowDate) : model.getRandomVariableForConstant(0.0);
 		final RandomVariable value = discountFactor.mult(flowAmount.mult(isPayer ? -1.0 : 1.0));
 
-		return value.div(discountCurve.getDiscountFactorAsRandomVariable(model, evaluationTime));
+		return value.div(discountCurve.getDiscountFactor(model, evaluationTime));
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 }

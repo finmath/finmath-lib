@@ -40,14 +40,14 @@ public class CDSAADTest {
 	public void discreteValueMatchesPrimitiveAndIndependentCashflows() {
 		final double interest = 0.02, hazard = 0.03, recovery = 0.4, fee = 0.01;
 		final CDS cds = cds(ValuationModel.DISCRETE, false, new Scalar(fee), new Scalar(0));
-		final double value = cds.getValueAsRandomVariable(0, model(new Scalar(interest), new Scalar(hazard), new Scalar(recovery))).doubleValue();
+		final double value = cds.getValue(0, model(new Scalar(interest), new Scalar(hazard), new Scalar(recovery))).doubleValue();
 		final double expected = -fee*ACCRUAL*Math.exp(-(interest+hazard)*END_TIME)+(1-recovery)*Math.exp(-interest*END_TIME)*(Math.exp(-hazard*START_TIME)-Math.exp(-hazard*END_TIME));
 		assertEquals(expected, value, 1E-14);
 		final net.finmath.marketdata.model.AnalyticModel primitiveModel = new net.finmath.marketdata.model.AnalyticModelFromCurvesAndVols(new net.finmath.marketdata.model.curves.Curve[] {
 				primitiveRateCurve("d", interest), primitiveRateCurve("s", hazard),
 				net.finmath.marketdata.model.curves.DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors("r", new double[] { 0, 2 }, new double[] { recovery, recovery }, net.finmath.marketdata.model.curves.CurveInterpolation.InterpolationMethod.LINEAR, net.finmath.marketdata.model.curves.CurveInterpolation.ExtrapolationMethod.CONSTANT, net.finmath.marketdata.model.curves.CurveInterpolation.InterpolationEntity.VALUE) });
 		final net.finmath.marketdata.model.cds.CDS primitive = new net.finmath.marketdata.model.cds.CDS(SCHEDULE, "d", "s", "r", fee, TRADE, net.finmath.marketdata.model.cds.CDS.ValuationModel.DISCRETE, net.finmath.marketdata.model.cds.CDS.DirtyCleanPrice.DIRTY, false);
-		assertEquals(primitive.getValue(0, primitiveModel), value, 1E-14);
+		assertEquals(primitive.getValueAsDouble(0, primitiveModel), value, 1E-14);
 	}
 
 	@Test
@@ -61,7 +61,7 @@ public class CDSAADTest {
 		for(final ValuationModel mode : new ValuationModel[] { ValuationModel.JPM, ValuationModel.JPM_NOACCFEE }) {
 			final double expected = protection-premium-(mode == ValuationModel.JPM ? accrued : 0);
 			for(final boolean finer : new boolean[] { false, true }) {
-				assertEquals(expected, cds(mode, finer, new Scalar(fee), new Scalar(0)).getValueAsRandomVariable(0, model).doubleValue(), 1E-13);
+				assertEquals(expected, cds(mode, finer, new Scalar(fee), new Scalar(0)).getValue(0, model).doubleValue(), 1E-13);
 			}
 		}
 	}
@@ -72,14 +72,14 @@ public class CDSAADTest {
 		for(final double interest : new double[] { 0.02, -0.03 }) {
 			final RandomVariableDifferentiable hazard = factory.createRandomVariable(0.03), recovery = factory.createRandomVariable(0.4), fee = factory.createRandomVariable(0.01), upfront = factory.createRandomVariable(0.002);
 			final CDS cds = cds(ValuationModel.JPM, true, fee, upfront);
-			final RandomVariable value = cds.getValueAsRandomVariable(0, model(new Scalar(interest), hazard, recovery));
+			final RandomVariable value = cds.getValue(0, model(new Scalar(interest), hazard, recovery));
 			assertTrue(Double.isFinite(value.doubleValue()));
 			final Map<Long, RandomVariable> gradient = ((RandomVariableDifferentiable)value).getGradient();
 			for(final RandomVariableDifferentiable input : new RandomVariableDifferentiable[] { hazard, recovery, fee, upfront }) { assertNotNull(gradient.get(input.getID())); }
 			assertEquals(-1.0, gradient.get(upfront.getID()).doubleValue(), 1E-14);
 			for(final double bump : new double[] { 1E-4, 1E-5, 1E-6 }) {
-				final double up = cds.getValueAsRandomVariable(0, model(new Scalar(interest), new Scalar(0.03+bump), recovery)).doubleValue();
-				final double down = cds.getValueAsRandomVariable(0, model(new Scalar(interest), new Scalar(0.03-bump), recovery)).doubleValue();
+				final double up = cds.getValue(0, model(new Scalar(interest), new Scalar(0.03+bump), recovery)).doubleValue();
+				final double down = cds.getValue(0, model(new Scalar(interest), new Scalar(0.03-bump), recovery)).doubleValue();
 				assertEquals((up-down)/(2*bump), gradient.get(hazard.getID()).doubleValue(), 2E-8);
 			}
 			if(interest == -0.03) {
@@ -95,8 +95,8 @@ public class CDSAADTest {
 		for(final ValuationModel mode : ValuationModel.values()) {
 			for(final DirtyCleanPrice convention : DirtyCleanPrice.values()) {
 				final CDS cds = new CDS(SCHEDULE, "d", "s", "r", 0.01, TRADE, mode, convention, true);
-				final RandomVariable spread = cds.getConventionalSpreadAsRandomVariable(0, model);
-				final RandomVariable value = new CDS(SCHEDULE, "d", null, "s", "r", spread, new Scalar(0), new Scalar(0), TRADE, mode, convention, true).getValueAsRandomVariable(0, model);
+				final RandomVariable spread = cds.getConventionalSpread(0, model);
+				final RandomVariable value = new CDS(SCHEDULE, "d", null, "s", "r", spread, new Scalar(0), new Scalar(0), TRADE, mode, convention, true).getValue(0, model);
 				assertEquals(0, value.doubleValue(), 1E-13);
 				final RandomVariable derivative = ((RandomVariableDifferentiable)value).getGradient().get(hazard.getID());
 				assertNotNull(derivative);
@@ -108,11 +108,11 @@ public class CDSAADTest {
 	@Test
 	public void scenariosAndRecoveryBoundary() {
 		final CDS cds = cds(ValuationModel.JPM, true, new Scalar(0.01), new Scalar(0));
-		final RandomVariable scenario = cds.getValueAsRandomVariable(0, model(new Scalar(0.02), new RandomVariableFromDoubleArray(0, new double[] { 0.03, 0.05 }), new Scalar(0.4)));
-		assertEquals(cds.getValueAsRandomVariable(0, model(new Scalar(0.02), new Scalar(0.03), new Scalar(0.4))).doubleValue(), scenario.get(0), 1E-13);
-		assertEquals(cds.getValueAsRandomVariable(0, model(new Scalar(0.02), new Scalar(0.05), new Scalar(0.4))).doubleValue(), scenario.get(1), 1E-13);
+		final RandomVariable scenario = cds.getValue(0, model(new Scalar(0.02), new RandomVariableFromDoubleArray(0, new double[] { 0.03, 0.05 }), new Scalar(0.4)));
+		assertEquals(cds.getValue(0, model(new Scalar(0.02), new Scalar(0.03), new Scalar(0.4))).doubleValue(), scenario.get(0), 1E-13);
+		assertEquals(cds.getValue(0, model(new Scalar(0.02), new Scalar(0.05), new Scalar(0.4))).doubleValue(), scenario.get(1), 1E-13);
 		final RandomVariableDifferentiable recovery = new RandomVariableDifferentiableAADFactory().createRandomVariable(1.0);
-		final RandomVariable value = cds.getValueAsRandomVariable(0, model(new Scalar(0.02), new Scalar(0.03), recovery));
+		final RandomVariable value = cds.getValue(0, model(new Scalar(0.02), new Scalar(0.03), recovery));
 		final RandomVariable derivative = ((RandomVariableDifferentiable)value).getGradient().get(recovery.getID());
 		assertNotNull(derivative);
 		assertEquals(0, derivative.doubleValue(), 1E-14);
@@ -124,7 +124,7 @@ public class CDSAADTest {
 		final RandomVariableDifferentiableAADFactory factory = new RandomVariableDifferentiableAADFactory(
 				Collections.<String, Object>singletonMap("diracDeltaApproximationWidthPerStdDev", 4.0));
 		final RandomVariableDifferentiable recovery = factory.createRandomVariable(0.0, new double[] { 0.9999, 1.0001 });
-		final RandomVariable value = cds(ValuationModel.JPM, false, new Scalar(0), new Scalar(0)).getValueAsRandomVariable(0,
+		final RandomVariable value = cds(ValuationModel.JPM, false, new Scalar(0), new Scalar(0)).getValue(0,
 				model(new Scalar(0.02), new Scalar(0.03), recovery));
 		final RandomVariable derivative = ((RandomVariableDifferentiable)value).getGradient().get(recovery.getID());
 		assertNotNull(derivative);

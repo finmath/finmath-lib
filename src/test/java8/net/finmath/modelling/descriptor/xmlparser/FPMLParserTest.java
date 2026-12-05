@@ -131,7 +131,7 @@ public class FPMLParserTest {
 
 		final Swap swap = new Swap((SwapLeg)legReceiverProduct, (SwapLeg)legPayerProduct);
 
-		final double value = swap.getValue(0.0, model);
+		final double value = swap.getValueAsDouble(0.0, model);
 		final double valueBenchmark = 1876630.58;
 
 		System.out.println();

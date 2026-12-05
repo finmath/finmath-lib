@@ -182,7 +182,7 @@ public abstract class AbstractCubeCalibration {
 				for(final SwaptionInfo swaption : payerSwaptions) {
 					fixSchedule = fixMetaSchedule.generateSchedule(getReferenceDate(), swaption.maturity, swaption.termination);
 					floatSchedule = floatMetaSchedule.generateSchedule(getReferenceDate(), swaption.maturity, swaption.termination);
-					forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, tempModel.getForwardCurve(getForwardCurveName()), tempModel);
+					forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, tempModel.getForwardCurve(getForwardCurveName()), tempModel);
 					strike = forwardSwapRate + swaption.moneyness;
 
 					final double replicationLowerBound =
@@ -212,7 +212,7 @@ public abstract class AbstractCubeCalibration {
 				for(final SwaptionInfo swaption : receiverSwaptions) {
 					fixSchedule = fixMetaSchedule.generateSchedule(getReferenceDate(), swaption.maturity, swaption.termination);
 					floatSchedule = floatMetaSchedule.generateSchedule(getReferenceDate(), swaption.maturity, swaption.termination);
-					forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, tempModel.getForwardCurve(getForwardCurveName()), tempModel);
+					forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, tempModel.getForwardCurve(getForwardCurveName()), tempModel);
 					strike = forwardSwapRate + swaption.moneyness;
 
 					final double replicationLowerBound =
@@ -285,7 +285,7 @@ public abstract class AbstractCubeCalibration {
 		for(final int moneyness : cashPayerPremiums.getMoneyness()) {
 			for(final int maturity : cashPayerPremiums.getMaturities(moneyness)) {
 				for(final int termination : cashPayerPremiums.getTenors(moneyness, maturity)) {
-					targetsPayer.add(cashPayerPremiums.getValue(maturity, termination, moneyness));
+					targetsPayer.add(cashPayerPremiums.getValueAsDouble(maturity, termination, moneyness));
 					payerSwaptions.add( new SwaptionInfo(moneyness, maturity, termination));
 				}
 			}
@@ -294,7 +294,7 @@ public abstract class AbstractCubeCalibration {
 		for(final int moneyness : cashReceiverPremiums.getMoneyness()) {
 			for(final int maturity : cashReceiverPremiums.getMaturities(moneyness)) {
 				for(final int termination : cashReceiverPremiums.getTenors(moneyness, maturity)) {
-					targetsReceiver.add(cashReceiverPremiums.getValue(maturity, termination, moneyness));
+					targetsReceiver.add(cashReceiverPremiums.getValueAsDouble(maturity, termination, moneyness));
 					receiverSwaptions.add( new SwaptionInfo(-moneyness, maturity, termination));
 				}
 			}

@@ -78,7 +78,7 @@ public class ForwardRateAgreement extends AbstractAnalyticProduct implements Ana
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 		if(model==null) {
 			throw new IllegalArgumentException("model==null");
 		}
@@ -99,12 +99,12 @@ public class ForwardRateAgreement extends AbstractAnalyticProduct implements Ana
 
 		RandomVariable forward = new Scalar(0.0);
 		if(forwardCurve != null) {
-			forward = forwardCurve.getForwardAsRandomVariable(model, fixingDate, paymentDate-fixingDate);
+			forward = forwardCurve.getForward(model, fixingDate, paymentDate-fixingDate);
 		}
 
 		// Valuation of the market FRA for payer and receiver direction, neglecting convexity adjustment
 		final double notional = isPayer ? 1.0 : -1.0;
-		final RandomVariable discountFactorFixingDate = fixingDate > evaluationTime ? discountCurve.getDiscountFactorAsRandomVariable(model, fixingDate) : new Scalar(0.0);
+		final RandomVariable discountFactorFixingDate = fixingDate > evaluationTime ? discountCurve.getDiscountFactor(model, fixingDate) : new Scalar(0.0);
 		return forward.sub(spread).div(forward.mult(periodLength).add(1.0)).mult(discountFactorFixingDate).mult(periodLength*notional);
 	}
 
@@ -114,7 +114,7 @@ public class ForwardRateAgreement extends AbstractAnalyticProduct implements Ana
 	 * @param model A given model.
 	 * @return The par FRA rate.
 	 */
-	public RandomVariable getRateAsRandomVariable(final AnalyticModel model) {
+	public RandomVariable getRate(final AnalyticModel model) {
 		if(model==null) {
 			throw new IllegalArgumentException("model==null");
 		}
@@ -125,12 +125,12 @@ public class ForwardRateAgreement extends AbstractAnalyticProduct implements Ana
 		}
 
 		final double fixingDate = schedule.getFixing(0);
-		return forwardCurve.getForwardAsRandomVariable(model,fixingDate);
+		return forwardCurve.getForward(model,fixingDate);
 	}
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueAsRandomVariable(evaluationTime, model)); }
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getRate(final AnalyticModel model) { return ScalarAdapter.toDouble(getRateAsRandomVariable(model)); }
+	public double getRateAsDouble(final AnalyticModel model) { return ScalarAdapter.toDouble(getRate(model)); }
 
 }

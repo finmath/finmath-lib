@@ -41,7 +41,7 @@ public class LinearSmileInterpolater implements SmileInterpolationExtrapolationM
 	}
 
 	@Override
-	public RandomVariable calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(final RandomVariable strike, final int rowIndex) {
+	public RandomVariable calculateInterpolatedExtrapolatedSmileVolatility(final RandomVariable strike, final int rowIndex) {
 		if(strikeVector.length == 1) { return volatilityMatrix[rowIndex][0]; }
 		final RandomVariable one = new Scalar(1), zero = new Scalar(0);
 		final RandomVariable[] values = volatilityMatrix[rowIndex];
@@ -76,13 +76,13 @@ public class LinearSmileInterpolater implements SmileInterpolationExtrapolationM
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double calculateInterpolatedExtrapolatedSmileVolatility(final double strike, final int rowIndex) {
-		return ScalarAdapter.toDouble(calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(ScalarAdapter.toRandomVariable(strike), rowIndex));
+	public double calculateInterpolatedExtrapolatedSmileVolatilityAsDouble(final double strike, final int rowIndex) {
+		return ScalarAdapter.toDouble(calculateInterpolatedExtrapolatedSmileVolatility(ScalarAdapter.toRandomVariable(strike), rowIndex));
 	}
 
 	/** Passive query strike with selected RV quote and node dependencies. */
 	@Override
-	public RandomVariable calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(final double strike, final int rowIndex) {
-		return calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(ScalarAdapter.toRandomVariable(strike), rowIndex);
+	public RandomVariable calculateInterpolatedExtrapolatedSmileVolatility(final double strike, final int rowIndex) {
+		return calculateInterpolatedExtrapolatedSmileVolatility(ScalarAdapter.toRandomVariable(strike), rowIndex);
 	}
 }

@@ -106,7 +106,7 @@ public class InterestRateSwapLegDescriptorTest {
 		/*
 		 * Analytic value
 		 */
-		final double valueAnalytic = ((AnalyticProduct) legAnalytic).getValue(0.0, (AnalyticModel) modelAnalytic);
+		final double valueAnalytic = ((AnalyticProduct) legAnalytic).getValueAsDouble(0.0, (AnalyticModel) modelAnalytic);
 		System.out.println("Float leg (analytic)..: " + valueAnalytic);
 
 		System.out.println();
@@ -175,7 +175,7 @@ public class InterestRateSwapLegDescriptorTest {
 		/*
 		 * Analytic value
 		 */
-		final double valueAnalytic = ((AnalyticProduct) legAnalytic).getValue(0.0, (AnalyticModel) modelAnalytic);
+		final double valueAnalytic = ((AnalyticProduct) legAnalytic).getValueAsDouble(0.0, (AnalyticModel) modelAnalytic);
 		System.out.println("Fixed leg (analytic)..: " + valueAnalytic);
 
 		System.out.println();

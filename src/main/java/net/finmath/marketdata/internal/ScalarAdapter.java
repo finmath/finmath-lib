@@ -16,7 +16,7 @@ public final class ScalarAdapter {
 	/** @param value Passive scalar value. @return Its primitive value. */
 	public static double toDouble(final RandomVariable value) {
 		if(value instanceof RandomVariableDifferentiable || !value.isDeterministic()) {
-			throw new IllegalArgumentException("The double API requires passive deterministic values; use the AsRandomVariable method for AAD or scenarios.");
+			throw new IllegalArgumentException("The double API requires a passive deterministic value. Use the RV-returning method for AAD or scenarios.");
 		}
 		return value.doubleValue();
 	}

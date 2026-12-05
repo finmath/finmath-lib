@@ -3,10 +3,9 @@
 Baseline: `3169406f9a4e9c6c440468d74834e6979887c76e`.
 
 All existing RV economic implementations moved into `net.finmath.marketdata`.
-Existing double public methods are adapters; tests with independent analytic and
-finite-difference references moved with the implementations. The original double
-API tests remain. A same-core double/RV comparison tests adapter consistency,
-not independent implementation parity.
+Primary valuation methods now return RVs. Scalar callers migrate to the `AsDouble`
+adapters. The tests cover these adapters, compare with independent analytic values
+and check gradients against finite differences. See the [API migration guide](unified-marketdata.md).
 
 | Baseline `marketdata2` source | Canonical source under `marketdata` |
 |---|---|
@@ -110,13 +109,13 @@ not independent implementation parity.
 
 ## API and numerical exceptions
 
-- Numeric return types use an `AsRandomVariable` accessor when Java cannot overload by return type. Numeric argument arrays overload the original constructors and methods.
+- Where scalar and RV valuations take identical arguments, the RV method retains the financial name and the scalar method adds `AsDouble`. Constructors accept `double[]` and `RandomVariable[]` overloads where applicable.
 - Generic map factories accept validated Number or RV entries where generic erasure prevents overloads. Existing RV entries retain dependency identity.
 - Legacy scalar interpolation enum types remain public; conversion to the RV interpolation enum is internal.
 - Stochastic optimizer selection uses `Solver.withStochasticOptimizer` and surface `getCloneCalibratedWithStochasticOptimizer`, preserving legacy literal-null calls.
 - Swap descriptors keep their original double descriptor types; `getDescriptorAsRandomVariable` provides the RV descriptor.
 - Serialized curve points, NSS/index curves and swaption lattices read legacy double fields; new scenario payloads roundtrip. This is tested compatibility for those formats, not a blanket promise for every historic serialized application graph.
-- Active or scenario values cannot silently cross the double boundary. Legacy custom implementations need RV overrides for AAD/scenario use.
+- Scalar valuation adapters accept passive deterministic results. Custom product implementations perform valuation in the RV entry point.
 - The RV core retains its documented corrections to interpolation, seasonality, deposits, FRA dependency handling, CDS and tenor conversion. See the earlier [feature audit](marketdata2-aad-parity.md) for those independent regression references.
 - Passive option prices rounded to intrinsic report zero implied volatility; selected active degenerate inversions still fail explicitly.
 

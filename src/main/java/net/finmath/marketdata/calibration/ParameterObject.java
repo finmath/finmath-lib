@@ -9,7 +9,7 @@ import net.finmath.marketdata.internal.ScalarAdapter;
 import net.finmath.stochastic.RandomVariable;
 
 /**
- * An objects having a dependence on a parameter (double[]).
+ * An object depending on a vector of random-variable parameters.
  * The state of the objects is encoded in the parameter. It can be read or set.
  *
  * Note that the parameter may alter the state of multiple depending objects (e.g. referenced members).
@@ -24,16 +24,11 @@ public interface ParameterObject {
 	 *
 	 * @return The parameter.
 	 */
-	double[] getParameter();
+	RandomVariable[] getParameter();
 
-	/**
-	 * Returns parameters with their dependency identities and scenario values.
-	 * Legacy implementations inherit a passive scalar adapter; RV implementations
-	 * override this method and retain {@link #getParameter()} as a scalar adapter.
-	 * @return The parameter vector, or null for an unparameterized object.
-	 */
-	default RandomVariable[] getParameterAsRandomVariable() {
-		return ScalarAdapter.toRandomVariableArray(getParameter());
+	/** Convenience method for passive deterministic values. */
+	default double[] getParameterAsDouble() {
+		return ScalarAdapter.toDoubleArray(getParameter());
 	}
 
 	/**

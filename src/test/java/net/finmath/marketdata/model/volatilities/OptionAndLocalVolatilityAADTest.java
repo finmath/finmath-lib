@@ -40,18 +40,18 @@ public class OptionAndLocalVolatilityAADTest {
 		final RandomVariable[] values = {q, q.add(0.01)};
 		final OptionSmileData smile = new OptionSmileData("equity", DATE, strikes, 2, values, QuotingConvention.VOLATILITYLOGNORMAL);
 		strikes[0] = 999; values[0] = scalar(9);
-		assertSame(q, smile.getOption(90).getValueAsRandomVariable());
-		smile.getSmile().clear(); smile.getStrikes()[0] = 888;
-		assertSame(q, smile.getOption(90).getValueAsRandomVariable());
+		assertSame(q, smile.getOption(90).getValue());
+		smile.getSmile().clear(); smile.getStrikesAsDouble()[0] = 888;
+		assertSame(q, smile.getOption(90).getValue());
 		final OptionSurfaceData surface = new OptionSurfaceData(new OptionSmileData[] {smile}, discount(scalar(0.95)), equity(scalar(100)));
-		final RandomVariable price = surface.getValueAsRandomVariable(2, 90, QuotingConvention.PRICE);
+		final RandomVariable price = surface.getValue(2, 90, QuotingConvention.PRICE);
 		assertEquals(net.finmath.functions.AnalyticFormulas.blackScholesGeneralizedOptionValue(100, 0.2, 2, 90, 0.95), price.doubleValue(), 1E-12);
 		assertTrue(derivative(price, q) > 0);
-		final RandomVariable normal = surface.getValueAsRandomVariable(2, 90, QuotingConvention.VOLATILITYNORMAL);
+		final RandomVariable normal = surface.getValue(2, 90, QuotingConvention.VOLATILITYNORMAL);
 		assertTrue(normal.doubleValue() > 0);
 		assertEquals(price.doubleValue(), OptionQuoteConversion.price(scalar(100), normal, 2, scalar(90), scalar(0.95), false).doubleValue(), 1E-10);
 		surface.getSurface().clear();
-		assertSame(q, surface.getValueAsRandomVariable(2, 90));
+		assertSame(q, surface.getValue(2, 90));
 	}
 
 	@Test
@@ -61,15 +61,15 @@ public class OptionAndLocalVolatilityAADTest {
 				final RandomVariable q = FACTORY.createRandomVariable(0.2);
 				final OptionSurfaceDataInterpolated surface = affineSurface(q, scalar(100), scalar(0.95), method, extrapolation);
 				final RandomVariable strike = FACTORY.createRandomVariable(95);
-				final RandomVariable value = surface.getValueAsRandomVariable(null, 1.7, strike, QuotingConvention.VOLATILITYLOGNORMAL);
+				final RandomVariable value = surface.getValue(null, 1.7, strike, QuotingConvention.VOLATILITYLOGNORMAL);
 				assertEquals("uniform quote shift " + method, 1, derivative(value, q), 2E-12);
 				if(method != InterpolationMethod.PIECEWISE_CONSTANT && method != InterpolationMethod.PIECEWISE_CONSTANT_LEFTPOINT && method != InterpolationMethod.PIECEWISE_CONSTANT_RIGHTPOINT) {
 					assertEquals(0.209, value.doubleValue(), 2E-12);
 					assertEquals(0.001, derivative(value, strike), 2E-12);
 				}
 				for(final double h : new double[] {1E-4, 1E-5, 1E-6}) {
-					final double upper = affineSurface(scalar(0.2+h), scalar(100), scalar(0.95), method, extrapolation).getValueAsRandomVariable(1.7, 95, QuotingConvention.VOLATILITYLOGNORMAL).doubleValue();
-					final double lower = affineSurface(scalar(0.2-h), scalar(100), scalar(0.95), method, extrapolation).getValueAsRandomVariable(1.7, 95, QuotingConvention.VOLATILITYLOGNORMAL).doubleValue();
+					final double upper = affineSurface(scalar(0.2+h), scalar(100), scalar(0.95), method, extrapolation).getValue(1.7, 95, QuotingConvention.VOLATILITYLOGNORMAL).doubleValue();
+					final double lower = affineSurface(scalar(0.2-h), scalar(100), scalar(0.95), method, extrapolation).getValue(1.7, 95, QuotingConvention.VOLATILITYLOGNORMAL).doubleValue();
 					assertEquals((upper-lower)/(2*h), derivative(value,q), 1E-9);
 				}
 			}
@@ -83,14 +83,14 @@ public class OptionAndLocalVolatilityAADTest {
 		assertThrows(IllegalArgumentException.class, () -> new OptionSurfaceDataInterpolated(nodes, discount(df), equity(forward)));
 		final OptionSurfaceDataInterpolated surface = OptionSurfaceDataInterpolated.ofUnsorted(nodes, discount(df), equity(forward));
 		final OptionSurfaceDataInterpolated prices = surface.getCloneForQuotingConvention(QuotingConvention.PRICE);
-		final RandomVariable price = prices.getValueAsRandomVariable(2, 90);
+		final RandomVariable price = prices.getValue(2, 90);
 		assertTrue(derivative(price, quote) > 0); assertTrue(derivative(price, forward) > 0); assertTrue(derivative(price, df) > 0);
-		final RandomVariable roundtrip = prices.getCloneForQuotingConvention(QuotingConvention.VOLATILITYLOGNORMAL).getValueAsRandomVariable(2, 90);
+		final RandomVariable roundtrip = prices.getCloneForQuotingConvention(QuotingConvention.VOLATILITYLOGNORMAL).getValue(2, 90);
 		assertEquals(quote.doubleValue(), roundtrip.doubleValue(), 1E-10);
 		assertEquals(1, derivative(roundtrip, quote), 1E-9);
 		assertEquals(0, derivative(roundtrip, forward), 1E-9);
 		assertEquals(0, derivative(roundtrip, df), 1E-9);
-		assertSame(quote, surface.getNodeValuesAsRandomVariable()[0]);
+		assertSame(quote, surface.getNodeValues()[0]);
 	}
 
 	@Test
@@ -98,7 +98,7 @@ public class OptionAndLocalVolatilityAADTest {
 		final RandomVariable level = FACTORY.createRandomVariable(0.15), asset = FACTORY.createRandomVariable(95);
 		final OptionSurfaceDataInterpolated surface = linearSmileSurface(level);
 		final DupireLocalVolatility local = new DupireLocalVolatility(surface, DupireLocalVolatility.LocalVolatilityFormula.GATHERAL_FROM_IMPLIED_VOLATILITIES, 1E-3, 1E-3, 0, DupireLocalVolatility.NegativeLocalVarianceHandling.THROW_EXCEPTION);
-		final RandomVariable value = local.getValueAsRandomVariable(1.7, asset);
+		final RandomVariable value = local.getValue(1.7, asset);
 		assertEquals(gatheralReference(0.15,95,1.7), value.doubleValue(), 2E-10);
 		for(final double h : new double[] {1E-3,1E-4,1E-5}) {
 			assertEquals((gatheralReference(0.15+h,95,1.7)-gatheralReference(0.15-h,95,1.7))/(2*h), derivative(value,level), 1E-6);
@@ -113,34 +113,34 @@ public class OptionAndLocalVolatilityAADTest {
 		for(int i=0;i<2;i++) { smiles[i] = new OptionSmileData("equity",DATE,new double[] {80,100,120},i+1,new RandomVariable[] {sigma,sigma,sigma},QuotingConvention.VOLATILITYLOGNORMAL); }
 		final OptionSurfaceDataInterpolated surface = new OptionSurfaceDataInterpolated(smiles,discount(scalar(1)),equity(scalar(100)),InterpolationMethod.LINEAR,ExtrapolationMethod.CONSTANT,InterpolationMethod.LINEAR,ExtrapolationMethod.CONSTANT);
 		final DupireLocalVolatility local = new DupireLocalVolatility(surface);
-		final RandomVariable values = local.getValueAsRandomVariable(1.4,new RandomVariableFromDoubleArray(0,new double[] {90,110}));
+		final RandomVariable values = local.getValue(1.4,new RandomVariableFromDoubleArray(0,new double[] {90,110}));
 		assertEquals(0.15,values.get(0),1E-12); assertEquals(0.3,values.get(1),1E-12);
 		final RandomVariable sensitivity = ((RandomVariableDifferentiable)values).getGradient().get(((RandomVariableDifferentiable)sigma).getID());
 		assertNotNull(sensitivity); assertEquals(1,sensitivity.get(0),1E-10); assertEquals(1,sensitivity.get(1),1E-10);
 		final OptionSmileData constantPrice = new OptionSmileData("equity", DATE, new double[] {80,100,120}, 2, new RandomVariable[] {scalar(1),scalar(1),scalar(1)}, QuotingConvention.PRICE);
 		final OptionSurfaceDataInterpolated linearPrices = new OptionSurfaceDataInterpolated(new OptionSmileData[] {constantPrice},discount(scalar(1)),equity(scalar(100)));
 		final DupireLocalVolatility priceLocal = new DupireLocalVolatility(linearPrices, DupireLocalVolatility.LocalVolatilityFormula.DUPIRE_FROM_PRICES);
-		assertThrows(ArithmeticException.class, () -> priceLocal.getValueAsRandomVariable(1.4,95));
-		assertEquals(0,priceLocal.getValueAsRandomVariable(1.4,scalar(0)).doubleValue(),0);
+		assertThrows(ArithmeticException.class, () -> priceLocal.getValue(1.4,95));
+		assertEquals(0,priceLocal.getValue(1.4,scalar(0)).doubleValue(),0);
 	}
 
 	@Test
 	public void testPriceDupireIndependentSplineDerivativeAndVariancePolicies() {
 		final RandomVariable quote = FACTORY.createRandomVariable(25);
 		final DupireLocalVolatility local = new DupireLocalVolatility(priceSurface(quote, false), DupireLocalVolatility.LocalVolatilityFormula.DUPIRE_FROM_PRICES, 1E-3, 1E-3, 0, DupireLocalVolatility.NegativeLocalVarianceHandling.THROW_EXCEPTION);
-		final RandomVariable value = local.getValueAsRandomVariable(1.4,95);
+		final RandomVariable value = local.getValue(1.4,95);
 		assertEquals(priceDupireReference(25,95,1.4),value.doubleValue(),2E-10);
 		for(final double h : new double[] {1E-3,1E-4,1E-5}) {
 			assertEquals((priceDupireReference(25+h,95,1.4)-priceDupireReference(25-h,95,1.4))/(2*h),derivative(value,quote),1E-7);
 		}
 		final OptionSurfaceDataInterpolated decreasing = priceSurface(quote,true);
 		final DupireLocalVolatility floored = new DupireLocalVolatility(decreasing,DupireLocalVolatility.LocalVolatilityFormula.DUPIRE_FROM_PRICES,1E-3,1E-3,0,DupireLocalVolatility.NegativeLocalVarianceHandling.FLOOR_AT_ZERO);
-		final RandomVariable zero=floored.getValueAsRandomVariable(1.4,95);
+		final RandomVariable zero=floored.getValue(1.4,95);
 		assertEquals(0,zero.doubleValue(),0);assertEquals(0,derivative(zero,quote),0);
 		final DupireLocalVolatility absolute = new DupireLocalVolatility(decreasing,DupireLocalVolatility.LocalVolatilityFormula.DUPIRE_FROM_PRICES,1E-3,1E-3,0,DupireLocalVolatility.NegativeLocalVarianceHandling.ABSOLUTE_VALUE);
-		assertTrue(absolute.getValueAsRandomVariable(1.4,95).doubleValue()>0);
+		assertTrue(absolute.getValue(1.4,95).doubleValue()>0);
 		final DupireLocalVolatility failing = new DupireLocalVolatility(decreasing,DupireLocalVolatility.LocalVolatilityFormula.DUPIRE_FROM_PRICES,1E-3,1E-3,0,DupireLocalVolatility.NegativeLocalVarianceHandling.THROW_EXCEPTION);
-		assertThrows(ArithmeticException.class,()->failing.getValueAsRandomVariable(1.4,95));
+		assertThrows(ArithmeticException.class,()->failing.getValue(1.4,95));
 	}
 
 	@Test
@@ -149,21 +149,21 @@ public class OptionAndLocalVolatilityAADTest {
 		final AnalyticModel model = rateModel(0.04);
 		final SchedulePrototype floating = schedule(Frequency.SEMIANNUAL), fixed = schedule(Frequency.ANNUAL);
 		final SwaptionDataLattice lattice = new SwaptionDataLattice(DATE, SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL, shift,"f","d",floating,fixed,new int[] {24,36},new int[] {60,60},new int[] {50,0},new RandomVariable[] {quote,quote.add(.01)});
-		final RandomVariable price = lattice.getValueAsRandomVariable(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERPRICE,scalar(0),model);
+		final RandomVariable price = lattice.getValue(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERPRICE,scalar(0),model);
 		assertTrue(derivative(price,quote)>0); assertTrue(derivative(price,shift)>0);
 		final net.finmath.marketdata.model.curves.DiscountCurve primitiveDiscount = net.finmath.marketdata.model.curves.DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors("d",new double[] {0,1,2,10},new double[] {1,.95,.95,.95},net.finmath.marketdata.model.curves.CurveInterpolation.InterpolationMethod.LINEAR,net.finmath.marketdata.model.curves.CurveInterpolation.ExtrapolationMethod.CONSTANT,net.finmath.marketdata.model.curves.CurveInterpolation.InterpolationEntity.VALUE);
 		final net.finmath.marketdata.model.curves.ForwardCurve primitiveForward = net.finmath.marketdata.model.curves.ForwardCurveInterpolation.createForwardCurveFromForwards("f",new double[] {0,10},new double[] {.04,.04},.5);
 		final net.finmath.marketdata.model.AnalyticModel primitiveModel = new net.finmath.marketdata.model.AnalyticModelFromCurvesAndVols(new net.finmath.marketdata.model.curves.Curve[] {primitiveDiscount,primitiveForward});
 		final net.finmath.marketdata.model.volatilities.SwaptionDataLattice primitiveLattice = new net.finmath.marketdata.model.volatilities.SwaptionDataLattice(DATE,net.finmath.marketdata.model.volatilities.SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,.02,"f","d",floating,fixed,new int[] {24},new int[] {60},new int[] {50},new double[] {.2});
-		assertEquals(primitiveLattice.getValue(24,60,50,net.finmath.marketdata.model.volatilities.SwaptionDataLattice.QuotingConvention.PAYERPRICE,0,primitiveModel),price.doubleValue(),1E-12);
+		assertEquals(primitiveLattice.getValueAsDouble(24,60,50,net.finmath.marketdata.model.volatilities.SwaptionDataLattice.QuotingConvention.PAYERPRICE,0,primitiveModel),price.doubleValue(),1E-12);
 		for(final double h : new double[] {1E-4,1E-5,1E-6}) {
 			final SwaptionDataLattice up = new SwaptionDataLattice(DATE,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,scalar(.02+h),"f","d",floating,fixed,new int[] {24},new int[] {60},new int[] {50},new RandomVariable[] {scalar(.2)});
 			final SwaptionDataLattice down = new SwaptionDataLattice(DATE,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,scalar(.02-h),"f","d",floating,fixed,new int[] {24},new int[] {60},new int[] {50},new RandomVariable[] {scalar(.2)});
-			assertEquals((up.getValueAsRandomVariable(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERPRICE,scalar(0),model).doubleValue()-down.getValueAsRandomVariable(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERPRICE,scalar(0),model).doubleValue())/(2*h), derivative(price,shift), 2E-7);
+			assertEquals((up.getValue(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERPRICE,scalar(0),model).doubleValue()-down.getValue(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERPRICE,scalar(0),model).doubleValue())/(2*h), derivative(price,shift), 2E-7);
 		}
 		final SwaptionDataLattice receiver = lattice.convertLattice(SwaptionDataLattice.QuotingConvention.RECEIVERPRICE,model);
 		assertTrue(receiver.containsEntryFor(24,60,-50));
-		final RandomVariable roundtrip = receiver.getValueAsRandomVariable(24,60,-50,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,shift,model);
+		final RandomVariable roundtrip = receiver.getValue(24,60,-50,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,shift,model);
 		assertEquals(.2,roundtrip.doubleValue(),1E-10); assertEquals(1,derivative(roundtrip,quote),1E-9);
 		assertEquals(2,lattice.getMoneynessPerGridNode().size());
 		final Map<Integer,int[][]> grid=lattice.getGridNodesPerMoneyness(); grid.get(50)[0][0]=999;
@@ -177,20 +177,20 @@ public class OptionAndLocalVolatilityAADTest {
 		final SwaptionDataLattice passiveConvention = new SwaptionDataLattice(DATE,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,
 				scalar(.02),"f","d",null,null,new int[] {24},new int[] {60},new int[] {50},new RandomVariable[] {quote});
 		final SwaptionDataLattice same = passiveConvention.convertLattice(SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,scalar(.02),null);
-		assertSame(quote,same.getValueAsRandomVariable(24,60,50));
-		assertSame(quote,passiveConvention.append(same,null).getValueAsRandomVariable(24,60,50));
+		assertSame(quote,same.getValue(24,60,50));
+		assertSame(quote,passiveConvention.append(same,null).getValue(24,60,50));
 		final RandomVariable sourceShift = FACTORY.createRandomVariable(.02), targetShift = FACTORY.createRandomVariable(.02);
 		final AnalyticModel model = rateModel(.04);
 		final SwaptionDataLattice selected = new SwaptionDataLattice(DATE,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,
 				sourceShift,"f","d",schedule(Frequency.SEMIANNUAL),schedule(Frequency.ANNUAL),new int[] {24},new int[] {60},new int[] {50},new RandomVariable[] {quote});
-		final RandomVariable converted = selected.getValueAsRandomVariable(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,targetShift,model);
+		final RandomVariable converted = selected.getValue(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,targetShift,model);
 		assertEquals(.2,converted.doubleValue(),1E-12);
 		assertEquals(1,derivative(converted,quote),1E-10);
 		assertTrue(derivative(converted,sourceShift)>0);
 		assertEquals(-derivative(converted,sourceShift),derivative(converted,targetShift),1E-10);
 		for(final double step : new double[] {1E-4,1E-5,1E-6}) {
-			final double up = selected.getValueAsRandomVariable(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,scalar(.02+step),model).doubleValue();
-			final double down = selected.getValueAsRandomVariable(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,scalar(.02-step),model).doubleValue();
+			final double up = selected.getValue(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,scalar(.02+step),model).doubleValue();
+			final double down = selected.getValue(24,60,50,SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,scalar(.02-step),model).doubleValue();
 			assertEquals((up-down)/(2*step),derivative(converted,targetShift),1E-5);
 		}
 		assertThrows(IllegalArgumentException.class,() -> passiveConvention.convertLattice(SwaptionDataLattice.QuotingConvention.PAYERVOLATILITYLOGNORMAL,targetShift,null));
@@ -203,9 +203,9 @@ public class OptionAndLocalVolatilityAADTest {
 		final RandomVariable[][] matrix={{q}};
 		final SwaptionATMMarketDataFromArray data=new SwaptionATMMarketDataFromArray(model.getForwardCurve("f"),model.getDiscountCurve("d"),new double[] {2},new double[] {5},.5,matrix);
 		matrix[0][0]=scalar(9);
-		assertSame(q,data.getVolatilityAsRandomVariable(2,5));
-		assertTrue(derivative(data.getValueAsRandomVariable(2,5,.5,.04),q)>0);
-		assertThrows(IllegalArgumentException.class,()->data.getValueAsRandomVariable(2,5,.3,.04));
+		assertSame(q,data.getVolatility(2,5));
+		assertTrue(derivative(data.getValue(2,5,.5,.04),q)>0);
+		assertThrows(IllegalArgumentException.class,()->data.getValue(2,5,.3,.04));
 	}
 
 	private static OptionSurfaceDataInterpolated priceSurface(final RandomVariable quote,final boolean decreasing) {

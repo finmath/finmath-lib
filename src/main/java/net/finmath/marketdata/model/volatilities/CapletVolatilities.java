@@ -130,27 +130,27 @@ public class CapletVolatilities extends AbstractVolatilitySurface {
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double maturity, final double strike, final QuotingConvention convention) {
-		return getValueAsRandomVariable(null, maturity, strike, convention);
+	public RandomVariable getValue(final double maturity, final double strike, final QuotingConvention convention) {
+		return getValue(null, maturity, strike, convention);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
-		return getValueAsRandomVariable(model, maturity, new Scalar(strike), convention);
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
+		return getValue(model, maturity, new Scalar(strike), convention);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
 		if(maturity <= 0) { return new Scalar(0); }
 		Double selected = smiles.ceilingKey(maturity);
 		if(selected == null) { selected = smiles.lastKey(); }
 		RandomVariable adjustedStrike = strike;
 		if(selected.doubleValue() != maturity) {
 			if(getForwardCurve() == null) { throw new IllegalArgumentException("Off-expiry evaluation requires a forward curve for iso-moneyness."); }
-			adjustedStrike = strike.add(getForwardCurve().getValueAsRandomVariable(model, selected)).sub(getForwardCurve().getValueAsRandomVariable(model, maturity));
+			adjustedStrike = strike.add(getForwardCurve().getValue(model, selected)).sub(getForwardCurve().getValue(model, maturity));
 		}
 		final RandomVariable quote = smiles.get(selected).getValue(adjustedStrike).exp();
-		return convertFromToAsRandomVariable(model, maturity, strike, quote, getQuotingConvention(), convention);
+		return convertFromTo(model, maturity, strike, quote, getQuotingConvention(), convention);
 	}
 
 	/**
@@ -196,12 +196,12 @@ public class CapletVolatilities extends AbstractVolatilitySurface {
 
 	/** Scalar compatibility adapter. */
 	@Override
-	public double getValue(final double maturity, final double strike, final QuotingConvention convention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, strike, convention));
+	public double getValueAsDouble(final double maturity, final double strike, final QuotingConvention convention) {
+		return ScalarAdapter.toDouble(getValue(maturity, strike, convention));
 	}
 	/** Scalar compatibility adapter. */
 	@Override
-	public double getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
-		return ScalarAdapter.toDouble(getValueAsRandomVariable(model, maturity, strike, convention));
+	public double getValueAsDouble(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
+		return ScalarAdapter.toDouble(getValue(model, maturity, strike, convention));
 	}
 }

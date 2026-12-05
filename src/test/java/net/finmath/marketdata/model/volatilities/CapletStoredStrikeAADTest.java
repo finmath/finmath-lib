@@ -37,7 +37,7 @@ public class CapletStoredStrikeAADTest {
 		// Deliberately unsorted, to exercise snapshot-key sorting without replacing RV identities.
 		final RandomVariable[] unsorted = {nodes[2],nodes[0],nodes[1]};
 		final CapletVolatilities surface = new CapletVolatilities("v",null,FORWARD,new double[] {2,2,2},unsorted,passive(new double[] {.28,.3,.25}),QuotingConvention.VOLATILITYLOGNORMAL,DISCOUNT);
-		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)surface.getValueAsRandomVariable(null,2,new RandomVariableFromDoubleArray(.035),QuotingConvention.PRICE);
+		final RandomVariableDifferentiable value = (RandomVariableDifferentiable)surface.getValue(null,2,new RandomVariableFromDoubleArray(.035),QuotingConvention.PRICE);
 		assertEquals(reference(STRIKES,.035),value.doubleValue(),2E-14);
 		for(int i=0; i<3; i++) {
 			final RandomVariable derivative = value.getGradient().get(((RandomVariableDifferentiable)nodes[i]).getID());
@@ -51,22 +51,22 @@ public class CapletStoredStrikeAADTest {
 		}
 		final RandomVariableDifferentiable replacement = (RandomVariableDifferentiable)factory.createRandomVariable(.06);
 		unsorted[0] = replacement;
-		final RandomVariableDifferentiable unchanged = (RandomVariableDifferentiable)surface.getValueAsRandomVariable(null,2,new RandomVariableFromDoubleArray(.035),QuotingConvention.PRICE);
+		final RandomVariableDifferentiable unchanged = (RandomVariableDifferentiable)surface.getValue(null,2,new RandomVariableFromDoubleArray(.035),QuotingConvention.PRICE);
 		assertFalse(unchanged.getGradient().containsKey(replacement.getID()));
 		assertNotNull(unchanged.getGradient().get(((RandomVariableDifferentiable)nodes[2]).getID()));
 		final CapletVolatilities fresh = new CapletVolatilities("v",null,FORWARD,new double[] {2,2,2},unsorted,passive(new double[] {.28,.3,.25}),QuotingConvention.VOLATILITYLOGNORMAL,DISCOUNT);
-		assertNotNull(((RandomVariableDifferentiable)fresh.getValueAsRandomVariable(null,2,new RandomVariableFromDoubleArray(.035),QuotingConvention.PRICE)).getGradient().get(replacement.getID()));
+		assertNotNull(((RandomVariableDifferentiable)fresh.getValue(null,2,new RandomVariableFromDoubleArray(.035),QuotingConvention.PRICE)).getGradient().get(replacement.getID()));
 	}
 
 	@Test
 	public void movingExactNodeKeepsDirectStrikeRiskAndRejectsScenarioKeys() {
 		final RandomVariableDifferentiable node = (RandomVariableDifferentiable)new RandomVariableDifferentiableAADFactory().createRandomVariable(.03);
 		final CapletVolatilities surface = new CapletVolatilities("v",null,FORWARD,new double[] {2,2,2},new RandomVariable[] {new RandomVariableFromDoubleArray(.01),node,new RandomVariableFromDoubleArray(.06)},passive(QUOTES),QuotingConvention.VOLATILITYLOGNORMAL,DISCOUNT);
-		final RandomVariableDifferentiable raw = (RandomVariableDifferentiable)surface.getValueAsRandomVariable(null,2,node,QuotingConvention.VOLATILITYLOGNORMAL);
+		final RandomVariableDifferentiable raw = (RandomVariableDifferentiable)surface.getValue(null,2,node,QuotingConvention.VOLATILITYLOGNORMAL);
 		assertEquals(.25,raw.doubleValue(),2E-15);
 		assertNotNull(raw.getGradient().get(node.getID()));
 		assertEquals(0,raw.getGradient().get(node.getID()).doubleValue(),2E-14);
-		final RandomVariableDifferentiable price = (RandomVariableDifferentiable)surface.getValueAsRandomVariable(null,2,node,QuotingConvention.PRICE);
+		final RandomVariableDifferentiable price = (RandomVariableDifferentiable)surface.getValue(null,2,node,QuotingConvention.PRICE);
 		final double d2 = Math.log(.04/.03)/(.25*Math.sqrt(2))-.5*.25*Math.sqrt(2);
 		final Map<Long,RandomVariable> gradient = price.getGradient();
 		assertNotNull(gradient.get(node.getID()));

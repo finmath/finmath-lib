@@ -9,12 +9,13 @@ import net.finmath.marketdata.model.AnalyticModel;
 /**
  * Interface for a correlation provider for forward curves.
  */
+@FunctionalInterface
 public interface CorrelationProvider {
-	double getCorrelation(int newTenor, double firstForwardFixingTimeVectorInYears, double secondForwardFixingTimeVectorInYears, AnalyticModel analyticModel, String indexForDiscount) throws CalculationException;
+	RandomVariable getCorrelation(int newTenor, double firstForwardFixingTimeVectorInYears, double secondForwardFixingTimeVectorInYears, AnalyticModel analyticModel, String indexForDiscount) throws CalculationException;
 
-	/** RV compatibility rule for scalar implementations; built-in implementations override it. */
-	default RandomVariable getCorrelationAsRandomVariable(int newTenor, double firstForwardFixingTimeVectorInYears, double secondForwardFixingTimeVectorInYears, AnalyticModel analyticModel, String indexForDiscount) throws CalculationException {
-		return ScalarAdapter.toRandomVariable(getCorrelation(newTenor, firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel, indexForDiscount));
+	/** Convenience method for passive deterministic values. */
+	default double getCorrelationAsDouble(int newTenor, double firstForwardFixingTimeVectorInYears, double secondForwardFixingTimeVectorInYears, AnalyticModel analyticModel, String indexForDiscount) throws CalculationException {
+		return ScalarAdapter.toDouble(getCorrelation(newTenor, firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel, indexForDiscount));
 	}
 
 	/** A selected correlation rule returning the original RV graph. */
@@ -26,16 +27,6 @@ public interface CorrelationProvider {
 
 	/** Adapt an RV rule while preserving the scalar compatibility method. */
 	static CorrelationProvider fromRandomVariable(final RandomVariableCorrelation correlation) {
-		java.util.Objects.requireNonNull(correlation, "correlation");
-		return new CorrelationProvider() {
-			@Override
-			public double getCorrelation(final int tenor, final double first, final double second, final AnalyticModel model, final String index) throws CalculationException {
-				return ScalarAdapter.toDouble(getCorrelationAsRandomVariable(tenor, first, second, model, index));
-			}
-			@Override
-			public RandomVariable getCorrelationAsRandomVariable(final int tenor, final double first, final double second, final AnalyticModel model, final String index) throws CalculationException {
-				return correlation.getCorrelation(tenor, first, second, model, index);
-			}
-		};
+		return correlation::getCorrelation;
 	}
 }

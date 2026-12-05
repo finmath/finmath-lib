@@ -45,7 +45,9 @@ public interface Curve extends ParameterObject, Serializable, Cloneable {
 	 * @param time Time for which the value should be returned.
 	 * @return The value at the give time.
 	 */
-	double getValue(double time);
+	default RandomVariable getValue(double time) {
+		return getValue(null, time);
+	}
 
 	/**
 	 * Returns the value for the time using the interpolation method associated with this curve
@@ -58,7 +60,7 @@ public interface Curve extends ParameterObject, Serializable, Cloneable {
 	 *
 	 * @return The value at the give time.
 	 */
-	double getValue(AnalyticModel model, double time);
+	RandomVariable getValue(AnalyticModel model, double time);
 
 	/**
 	 * Create a deep copied clone.
@@ -82,10 +84,15 @@ public interface Curve extends ParameterObject, Serializable, Cloneable {
 	@Override
 	Curve getCloneForParameter(double[] value) throws CloneNotSupportedException;
 
-	/** Passive fallback for existing primitive curve implementations. */
-	default RandomVariable getValueAsRandomVariable(final double time) { return ScalarAdapter.toRandomVariable(getValue(time)); }
-	/** Passive fallback for existing primitive curve implementations. */
-	default RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) { if(model != null) { model.requireScalarInputs(); } return ScalarAdapter.toRandomVariable(getValue(model,time)); }
+	/** Convenience method for passive deterministic values. */
+	default double getValueAsDouble(double time) {
+		return ScalarAdapter.toDouble(getValue(time));
+	}
+
+	/** Convenience method for passive deterministic values. */
+	default double getValueAsDouble(AnalyticModel model, double time) {
+		return ScalarAdapter.toDouble(getValue(model, time));
+	}
 	/** Selected RV replacement is supported by RV implementations; legacy implementations accept only passive deterministic values. */
 	@Override
 	default Curve getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException { return getCloneForParameter(ScalarAdapter.toDoubleArray(value)); }

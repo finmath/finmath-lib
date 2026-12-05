@@ -49,7 +49,7 @@ implements FiniteDifferenceBoundary {
 		} else {
 			time = Math.max(time, EPSILON);
 
-			final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);
+			final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);
 			final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;
 
 			final double strike = option.getStrike();
@@ -75,7 +75,7 @@ implements FiniteDifferenceBoundary {
 		if (sign == CallOrPut.CALL) {
 			time = Math.max(time, EPSILON);
 
-			final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);
+			final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);
 			final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;
 
 			final double strike = option.getStrike();

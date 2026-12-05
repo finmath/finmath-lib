@@ -124,7 +124,7 @@ public class StaticCubeCalibrationTest {
 			for(final int maturity : payerSwaptions.getMaturities(moneyness)) {
 				for(final int termination : payerSwaptions.getTenors(moneyness, maturity)) {
 					final double valueModel	= payerValue(model.addVolatilityCube(cube), maturity, termination, moneyness);
-					final double valueMarket	= payerSwaptions.getValue(maturity, termination, moneyness);
+					final double valueMarket	= payerSwaptions.getValueAsDouble(maturity, termination, moneyness);
 
 					System.out.println(moneyness + "\t" + maturity + "\t" + termination + "\t|\t" + valueModel + "\t" + valueMarket);
 					Assert.assertEquals(valueMarket, valueModel, testAccuracy);
@@ -137,7 +137,7 @@ public class StaticCubeCalibrationTest {
 			for(final int maturity : receiverSwaptions.getMaturities(moneyness)) {
 				for(final int termination : receiverSwaptions.getTenors(moneyness, maturity)) {
 					final double valueModel	= receiverValue(model.addVolatilityCube(cube), maturity, termination, moneyness);
-					final double valueMarket	= receiverSwaptions.getValue(maturity, termination, moneyness);
+					final double valueMarket	= receiverSwaptions.getValueAsDouble(maturity, termination, moneyness);
 
 					System.out.println(moneyness + "\t" + maturity + "\t" + termination + "\t|\t" + valueModel + "\t" + valueMarket);
 					Assert.assertEquals(valueMarket, valueModel, testAccuracy);
@@ -198,7 +198,7 @@ public class StaticCubeCalibrationTest {
 						}
 					}
 					try {
-						System.out.println("Market: " + payerSwaptions.getValue(maturity, termination, moneyness));
+						System.out.println("Market: " + payerSwaptions.getValueAsDouble(maturity, termination, moneyness));
 					} catch (final Exception e) {
 						System.out.println("Market data not available.");
 					}
@@ -220,7 +220,7 @@ public class StaticCubeCalibrationTest {
 						}
 					}
 					try {
-						System.out.println("Market: " + receiverSwaptions.getValue(maturity, termination, moneyness));
+						System.out.println("Market: " + receiverSwaptions.getValueAsDouble(maturity, termination, moneyness));
 					} catch (final Exception e) {
 						System.out.println("Market data not available.");
 					}
@@ -234,7 +234,7 @@ public class StaticCubeCalibrationTest {
 
 		final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturity, termination);
 		final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturity, termination);
-		final double forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+		final double forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 		final double strike = forwardSwapRate + moneyness/10000.0;
 
 		final CashSettledPayerSwaption css = new CashSettledPayerSwaption(fixSchedule, floatSchedule, strike, discountCurveName, forwardCurveName,
@@ -246,7 +246,7 @@ public class StaticCubeCalibrationTest {
 
 		final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturity, termination);
 		final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturity, termination);
-		final double forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+		final double forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 		final double strike = forwardSwapRate - moneyness/10000.0;
 
 		final CashSettledReceiverSwaption css = new CashSettledReceiverSwaption(fixSchedule, floatSchedule, strike, discountCurveName, forwardCurveName,

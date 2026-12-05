@@ -36,7 +36,7 @@ public class DiscountCurveFromProductOfCurves extends AbstractCurve implements S
 	 * Create a discount curve using one or more curves.
 	 *
 	 * The product curve is generated dynamically by looking up the given curveNames in the model passed
-	 * to the method {@link #getDiscountFactorAsRandomVariable(AnalyticModel, double)}.
+	 * to the method {@link #getDiscountFactor(AnalyticModel, double)}.
 	 *
 	 * @param name The name of this curve.
 	 * @param referenceDate The reference date of this curve.
@@ -64,12 +64,12 @@ public class DiscountCurveFromProductOfCurves extends AbstractCurve implements S
 	}
 
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final double maturity) {
-		return getDiscountFactorAsRandomVariable(null, maturity);
+	public RandomVariable getDiscountFactor(final double maturity) {
+		return getDiscountFactor(null, maturity);
 	}
 
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final AnalyticModel model, final double maturity) {
+	public RandomVariable getDiscountFactor(final AnalyticModel model, final double maturity) {
 		RandomVariable discountFactor = new Scalar(1.0);
 
 		if(curveNames != null) {
@@ -78,12 +78,12 @@ public class DiscountCurveFromProductOfCurves extends AbstractCurve implements S
 			}
 
 			for(final String curveName : curveNames) {
-				discountFactor = discountFactor.mult(model.getDiscountCurve(curveName).getDiscountFactorAsRandomVariable(model, maturity));
+				discountFactor = discountFactor.mult(model.getDiscountCurve(curveName).getDiscountFactor(model, maturity));
 			}
 		}
 		else {
 			for(final DiscountCurve curve : curves) {
-				discountFactor = discountFactor.mult(curve.getDiscountFactorAsRandomVariable(model, maturity));
+				discountFactor = discountFactor.mult(curve.getDiscountFactor(model, maturity));
 			}
 		}
 
@@ -91,13 +91,13 @@ public class DiscountCurveFromProductOfCurves extends AbstractCurve implements S
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
-		return getDiscountFactorAsRandomVariable(model, time);
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+		return getDiscountFactor(model, time);
 	}
 
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
+	public RandomVariable[] getParameter() {
 		return null;
 	}
 
@@ -111,16 +111,16 @@ public class DiscountCurveFromProductOfCurves extends AbstractCurve implements S
 	}
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(maturity)); }
+	public double getDiscountFactorAsDouble(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(model, maturity)); }
+	public double getDiscountFactorAsDouble(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(model, maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }

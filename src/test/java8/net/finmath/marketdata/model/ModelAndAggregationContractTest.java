@@ -43,13 +43,13 @@ public class ModelAndAggregationContractTest {
 		assertTrue(original.getCurves().isEmpty());
 		assertTrue(populated.getRandomVariableForConstant(0) instanceof RandomVariableDifferentiable);
 		final RandomVariableDifferentiable leaf = (RandomVariableDifferentiable)factory.createRandomVariable(0.04);
-		final RandomVariable[] parameters = curve.getParameterAsRandomVariable();
+		final RandomVariable[] parameters = curve.getParameter();
 		parameters[0] = leaf;
 		final AnalyticModel clone = populated.getCloneForParameterAsRandomVariable(Collections.singletonMap((ParameterObject)curve, parameters));
 		assertEquals(DATE, clone.getReferenceDate());
 		assertSame(clone.getCurve("curve"), clone.getCurve("alias"), "All aliases must follow parameter replacement.");
-		assertNotNull(((RandomVariableDifferentiable)clone.getCurve("curve").getValueAsRandomVariable(2)).getGradient().get(leaf.getID()));
-		assertEquals(0.03, populated.getCurve("curve").getParameterAsRandomVariable()[0].doubleValue(), 0);
+		assertNotNull(((RandomVariableDifferentiable)clone.getCurve("curve").getValue(2)).getGradient().get(leaf.getID()));
+		assertEquals(0.03, populated.getCurve("curve").getParameter()[0].doubleValue(), 0);
 		assertTrue(clone.getRandomVariableForConstant(0) instanceof RandomVariableDifferentiable);
 		assertThrows(UnsupportedOperationException.class, () -> clone.getCurves().clear());
 	}
@@ -91,22 +91,22 @@ public class ModelAndAggregationContractTest {
 		final LinkedHashSet<MutableParameter> ordered = new LinkedHashSet<>(Arrays.asList(first, none, second, empty));
 		final ParameterAggregation<MutableParameter> aggregate = new ParameterAggregation<>(ordered);
 		ordered.clear();
-		assertEquals(3, aggregate.getParameterAsRandomVariable().length);
-		assertSame(a, aggregate.getParameterAsRandomVariable()[0]);
-		assertSame(b, aggregate.getParameterAsRandomVariable()[1]);
+		assertEquals(3, aggregate.getParameter().length);
+		assertSame(a, aggregate.getParameter()[0]);
+		assertSame(b, aggregate.getParameter()[1]);
 		final RandomVariable fresh = factory.createRandomVariable(1);
 		final RandomVariable[] replacement = {fresh, new RandomVariableFromDoubleArray(3), new RandomVariableFromDoubleArray(4)};
 		final Map<MutableParameter, RandomVariable[]> mapping = aggregate.getObjectsToModifyForParameter(replacement);
 		assertArrayEquals(new MutableParameter[] {first, second, empty}, mapping.keySet().toArray(new MutableParameter[0]));
 		assertSame(fresh, mapping.get(first)[0]);
 		assertFalse(mapping.containsKey(none));
-		assertSame(a, first.getParameterAsRandomVariable()[0]);
+		assertSame(a, first.getParameter()[0]);
 		mapping.get(first)[0] = new RandomVariableFromDoubleArray(9);
-		assertSame(a, first.getParameterAsRandomVariable()[0]);
+		assertSame(a, first.getParameter()[0]);
 		assertSame(fresh, replacement[0]);
 		final ParameterAggregation<MutableParameter> arrayAggregate = new ParameterAggregation<>(new MutableParameter[] {second, first, second});
-		assertSame(b, arrayAggregate.getParameterAsRandomVariable()[0]);
-		assertSame(a, arrayAggregate.getParameterAsRandomVariable()[2]);
+		assertSame(b, arrayAggregate.getParameter()[0]);
+		assertSame(a, arrayAggregate.getParameter()[2]);
 	}
 
 	@Test
@@ -117,15 +117,15 @@ public class ModelAndAggregationContractTest {
 		assertThrows(IllegalArgumentException.class, () -> aggregate.getObjectsToModifyForParameter((RandomVariable[])null));
 		assertThrows(IllegalArgumentException.class, () -> aggregate.getObjectsToModifyForParameter(new RandomVariable[0]));
 		assertThrows(IllegalArgumentException.class, () -> aggregate.setParameter(new RandomVariable[2]));
-		assertEquals(1, first.getParameterAsRandomVariable()[0].doubleValue(), 0);
+		assertEquals(1, first.getParameter()[0].doubleValue(), 0);
 		final RandomVariable replacement = new RandomVariableFromDoubleArray(2);
 		aggregate.setParameter(new RandomVariable[] {replacement});
-		assertSame(replacement, first.getParameterAsRandomVariable()[0]);
+		assertSame(replacement, first.getParameter()[0]);
 		aggregate.remove(first);
-		assertEquals(0, aggregate.getParameterAsRandomVariable().length);
+		assertEquals(0, aggregate.getParameter().length);
 		assertTrue(aggregate.getObjectsToModifyForParameter(new RandomVariable[0]).isEmpty());
 		aggregate.add(first);
-		assertEquals(1, aggregate.getParameterAsRandomVariable().length);
+		assertEquals(1, aggregate.getParameter().length);
 	}
 
 	@Test
@@ -134,8 +134,8 @@ public class ModelAndAggregationContractTest {
 		final RandomVariable[] backing = {original};
 		final ParameterObject immutable = new ParameterObject() {
 			@Override
-			public RandomVariable[] getParameterAsRandomVariable() { return backing; }
-			@Override public double[] getParameter() { return ScalarAdapter.toDoubleArray(backing); }
+			public RandomVariable[] getParameter() { return backing; }
+			@Override public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(backing); }
 			@Override public void setParameter(final double[] parameter) { throw new UnsupportedOperationException("immutable"); }
 			@Override public ParameterObject getCloneForParameter(final double[] parameter) { throw new UnsupportedOperationException("immutable"); }
 			@Override
@@ -157,20 +157,20 @@ public class ModelAndAggregationContractTest {
 	private static VolatilitySurface surface(final LocalDate date) {
 		return new AbstractVolatilitySurface("surface", date) {
 			@Override
-			public double getValue(final double maturity, final double strike, final QuotingConvention convention) {
-				return ScalarAdapter.toDouble(getValueAsRandomVariable(maturity, strike, convention));
+			public double getValueAsDouble(final double maturity, final double strike, final QuotingConvention convention) {
+				return ScalarAdapter.toDouble(getValue(maturity, strike, convention));
 			}
 			@Override
-			public double getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
-				return ScalarAdapter.toDouble(getValueAsRandomVariable(model, maturity, strike, convention));
+			public double getValueAsDouble(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
+				return ScalarAdapter.toDouble(getValue(model, maturity, strike, convention));
 			}
 			@Override
-			public RandomVariable getValueAsRandomVariable(final double maturity, final double strike, final QuotingConvention convention) {
+			public RandomVariable getValue(final double maturity, final double strike, final QuotingConvention convention) {
 				return new RandomVariableFromDoubleArray(0.2);
 			}
 			@Override
-			public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
-				return getValueAsRandomVariable(maturity, strike, convention);
+			public RandomVariable getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
+				return getValue(maturity, strike, convention);
 			}
 		};
 	}
@@ -179,8 +179,8 @@ public class ModelAndAggregationContractTest {
 		private RandomVariable[] values;
 		private MutableParameter(final RandomVariable[] values) { this.values = values; }
 		@Override
-		public RandomVariable[] getParameterAsRandomVariable() { return values; }
-		@Override public double[] getParameter() { return ScalarAdapter.toDoubleArray(values); }
+		public RandomVariable[] getParameter() { return values; }
+		@Override public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(values); }
 		@Override public void setParameter(final double[] parameters) { values = ScalarAdapter.toRandomVariableArray(parameters); }
 		@Override public ParameterObject getCloneForParameter(final double[] parameters) { return new MutableParameter(ScalarAdapter.toRandomVariableArray(parameters)); }
 		@Override

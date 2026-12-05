@@ -52,7 +52,7 @@ public class CrossCurrencyLIBORMarketModelFromModelsTest {
 		final double foreignRateDiscountedExpected = rate.mult(fx).div(numeraire).getAverage();
 		final double foreignBond = fx.div(numeraire).getAverage();
 		final double foreignForward = foreignRateDiscountedExpected/foreignBond;
-		final double foreignForwardAnalytic = model.getInterestRateModel("USD").getModel().getForwardRateCurve().getForward(null, 0.5);
+		final double foreignForwardAnalytic = model.getInterestRateModel("USD").getModel().getForwardRateCurve().getForwardAsDouble(null, 0.5);
 
 		System.out.println("(1) = E(ForeignRate * FX / N)....: " + foreignRateDiscountedExpected);
 		System.out.println("(2) = E(    1       * FX / N)....: " + foreignBond);

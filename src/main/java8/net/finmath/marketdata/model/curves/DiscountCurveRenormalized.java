@@ -53,13 +53,13 @@ public class DiscountCurveRenormalized implements DiscountCurve, Serializable {
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double time) {
-		return getDiscountFactorAsRandomVariable(time);
+	public RandomVariable getValue(final double time) {
+		return getDiscountFactor(time);
 	}
 
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
-		return getDiscountFactorAsRandomVariable(model, time);
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+		return getDiscountFactor(model, time);
 	}
 
 	@Override
@@ -73,7 +73,7 @@ public class DiscountCurveRenormalized implements DiscountCurve, Serializable {
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
+	public RandomVariable[] getParameter() {
 		throw new UnsupportedOperationException("Method not supported.");
 	}
 
@@ -83,14 +83,14 @@ public class DiscountCurveRenormalized implements DiscountCurve, Serializable {
 	}
 
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final double maturity) {
-		return getDiscountFactorAsRandomVariable(null, maturity);
+	public RandomVariable getDiscountFactor(final double maturity) {
+		return getDiscountFactor(null, maturity);
 	}
 
 	@Override
-	public RandomVariable getDiscountFactorAsRandomVariable(final AnalyticModel model, final double maturity) {
-		return model.getDiscountCurve(baseCurveName).getDiscountFactorAsRandomVariable(model, maturity)
-				.div(model.getDiscountCurve(baseCurveName).getDiscountFactorAsRandomVariable(model, spotOffset));
+	public RandomVariable getDiscountFactor(final AnalyticModel model, final double maturity) {
+		return model.getDiscountCurve(baseCurveName).getDiscountFactor(model, maturity)
+				.div(model.getDiscountCurve(baseCurveName).getDiscountFactor(model, spotOffset));
 	}
 
 	@Override
@@ -105,23 +105,23 @@ public class DiscountCurveRenormalized implements DiscountCurve, Serializable {
 	}
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(time)); }
+	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
 	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(maturity)); }
+	public double getDiscountFactorAsDouble(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(maturity)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getDiscountFactor(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactorAsRandomVariable(model, maturity)); }
+	public double getDiscountFactorAsDouble(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(model, maturity)); }
 }

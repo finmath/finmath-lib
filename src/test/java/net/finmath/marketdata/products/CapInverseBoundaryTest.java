@@ -27,11 +27,11 @@ public class CapInverseBoundaryTest {
 			final double sigma = convention == QuotingConvention.VOLATILITYNORMAL ? 0.01 : 0.2;
 			final AnalyticModel model = model(new RandomVariableFromDoubleArray(0, new double[] {0, sigma}), convention);
 			final Cap cap = cap(new Scalar(0.02));
-			final RandomVariable result = cap.getImpliedVolatilityAsRandomVariable(0, model, convention);
+			final RandomVariable result = cap.getImpliedVolatility(0, model, convention);
 			assertEquals(0, result.get(0), 0);
 			assertEquals(sigma, result.get(1), 1E-12);
-			assertEquals(0, cap.getImpliedVolatility(0, model(new Scalar(0), convention), convention), 0);
-			assertThrows(IllegalArgumentException.class, () -> cap.getImpliedVolatilityAsRandomVariable(2, model, convention));
+			assertEquals(0, cap.getImpliedVolatilityAsDouble(0, model(new Scalar(0), convention), convention), 0);
+			assertThrows(IllegalArgumentException.class, () -> cap.getImpliedVolatility(2, model, convention));
 		}
 	}
 
@@ -40,7 +40,7 @@ public class CapInverseBoundaryTest {
 		final RandomVariable strike = new RandomVariableDifferentiableAADFactory().createRandomVariable(0.02);
 		for(final QuotingConvention convention : new QuotingConvention[] {QuotingConvention.VOLATILITYNORMAL, QuotingConvention.VOLATILITYLOGNORMAL}) {
 			final AnalyticModel model = model(new Scalar(0), convention);
-			assertThrows(IllegalArgumentException.class, () -> cap(strike).getImpliedVolatilityAsRandomVariable(0, model, convention));
+			assertThrows(IllegalArgumentException.class, () -> cap(strike).getImpliedVolatility(0, model, convention));
 		}
 	}
 

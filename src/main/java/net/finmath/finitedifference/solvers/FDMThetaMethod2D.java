@@ -914,7 +914,7 @@ public class FDMThetaMethod2D implements FDMSolver {
 	 */
 	private double getShortRate(final double time) {
 		final double safeTime = (time == 0.0 ? 1E-6 : time);
-		return -Math.log(model.getRiskFreeCurve().getDiscountFactor(safeTime)) / safeTime;
+		return -Math.log(model.getRiskFreeCurve().getDiscountFactorAsDouble(safeTime)) / safeTime;
 	}
 
 	/**

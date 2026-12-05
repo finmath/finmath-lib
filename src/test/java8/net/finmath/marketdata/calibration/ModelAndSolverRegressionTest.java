@@ -50,7 +50,7 @@ public class ModelAndSolverRegressionTest {
 			assertTrue(clone.getRandomVariableForConstant(3.0) instanceof RandomVariableDifferentiable);
 			assertEquals(previousCalls + 1, factory.calls, "Clone must use the same injected factory instance.");
 			assertSame(curve, clone.getCurve("discount"));
-			final RandomVariable value = clone.getDiscountCurve("discount").getDiscountFactorAsRandomVariable(1.0);
+			final RandomVariable value = clone.getDiscountCurve("discount").getDiscountFactor(1.0);
 			assertDerivative(value, parameter.getID(), 1.0);
 		}
 		final RandomVariableDifferentiable replacement = factory.createRandomVariable(0.0, 0.93);
@@ -58,8 +58,8 @@ public class ModelAndSolverRegressionTest {
 		final int previousCalls = factory.calls;
 		replaced.getRandomVariableForConstant(2.0);
 		assertEquals(previousCalls + 1, factory.calls);
-		assertDerivative(replaced.getDiscountCurve("discount").getDiscountFactorAsRandomVariable(1.0), replacement.getID(), 1.0);
-		assertEquals(0.95, model.getDiscountCurve("discount").getDiscountFactorAsRandomVariable(1.0).doubleValue(), 0.0);
+		assertDerivative(replaced.getDiscountCurve("discount").getDiscountFactor(1.0), replacement.getID(), 1.0);
+		assertEquals(0.95, model.getDiscountCurve("discount").getDiscountFactor(1.0).doubleValue(), 0.0);
 	}
 
 	@Test
@@ -68,9 +68,9 @@ public class ModelAndSolverRegressionTest {
 		final AnalyticModel model = new AnalyticModelFromCurvesAndVols(new Curve[] { curve });
 		final Solver solver = new Solver(model, products(discountProduct(1.0)), Collections.singletonList(0.93), 0.0, 1E-12);
 		final AnalyticModel calibrated = solver.getCalibratedModel(Collections.<ParameterObject>singleton(curve));
-		assertEquals(0.93, calibrated.getDiscountCurve("discount").getDiscountFactorAsRandomVariable(1.0).doubleValue(), 1E-10);
+		assertEquals(0.93, calibrated.getDiscountCurve("discount").getDiscountFactor(1.0).doubleValue(), 1E-10);
 		assertTrue(solver.getAccuracy() < 1E-10);
-		assertEquals(0.8, model.getDiscountCurve("discount").getDiscountFactorAsRandomVariable(1.0).doubleValue(), 0.0);
+		assertEquals(0.8, model.getDiscountCurve("discount").getDiscountFactor(1.0).doubleValue(), 0.0);
 	}
 
 	@Test
@@ -95,12 +95,12 @@ public class ModelAndSolverRegressionTest {
 		final DiscountCurveInterpolation curve = curve(new RandomVariableFromDoubleArray(0.0, new double[] { 0.8, 0.7 }));
 		final AnalyticProduct product = new AbstractAnalyticProduct() {
 			@Override
-			public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
-				return model.getDiscountCurve("discount").getDiscountFactorAsRandomVariable(1.0).sub(new RandomVariableFromDoubleArray(0.0, new double[] { 0.95, 0.9 }));
+			public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
+				return model.getDiscountCurve("discount").getDiscountFactor(1.0).sub(new RandomVariableFromDoubleArray(0.0, new double[] { 0.95, 0.9 }));
 			}
 		};
 		final Solver solver = new Solver(new AnalyticModelFromCurvesAndVols(new Curve[] { curve }), products(product), 0.0, 1E-12);
-		final RandomVariable fitted = solver.getCalibratedModel(Collections.<ParameterObject>singleton(curve)).getDiscountCurve("discount").getDiscountFactorAsRandomVariable(1.0);
+		final RandomVariable fitted = solver.getCalibratedModel(Collections.<ParameterObject>singleton(curve)).getDiscountCurve("discount").getDiscountFactor(1.0);
 		assertEquals(0.95, fitted.get(0), 1E-10);
 		assertEquals(0.9, fitted.get(1), 1E-10);
 		assertTrue(solver.getAccuracy() < 1E-10);
@@ -117,8 +117,8 @@ public class ModelAndSolverRegressionTest {
 		final AnalyticModel model = new AnalyticModelFromCurvesAndVols(new Curve[] { curve });
 		final AnalyticProduct square = new AbstractAnalyticProduct() {
 			@Override
-			public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel context) {
-				return context.getDiscountCurve("discount").getDiscountFactorAsRandomVariable(1.0).squared();
+			public RandomVariable getValue(final double evaluationTime, final AnalyticModel context) {
+				return context.getDiscountCurve("discount").getDiscountFactor(1.0).squared();
 			}
 		};
 		final Solver coarse = new Solver(model, products(square), Collections.singletonList(0.81), 0, 0.1);
@@ -140,7 +140,7 @@ public class ModelAndSolverRegressionTest {
 			public RandomVariable[] getSolverParameter(final RandomVariable[] parameters) { return new RandomVariable[] { parameters[0].log() }; }
 		};
 		final Solver solver = new Solver(new AnalyticModelFromCurvesAndVols(new Curve[] { curve }), products(discountProduct(1)), Collections.singletonList(.93), positiveDomain, 0, 1E-12);
-		assertEquals(.93, solver.getCalibratedModel(Collections.<ParameterObject>singleton(curve)).getDiscountCurve("discount").getDiscountFactorAsRandomVariable(1).doubleValue(), 1E-10);
+		assertEquals(.93, solver.getCalibratedModel(Collections.<ParameterObject>singleton(curve)).getDiscountCurve("discount").getDiscountFactor(1).doubleValue(), 1E-10);
 		assertTrue(solver.getAccuracy() < 1E-10);
 	}
 
@@ -155,10 +155,10 @@ public class ModelAndSolverRegressionTest {
 			public RandomVariable[] getSolverParameter(final RandomVariable[] parameter) { return new RandomVariable[] { parameter[0].log() }; }
 		};
 		final Solver solver = new Solver(new AnalyticModelFromCurvesAndVols(new Curve[] {curve}), products(discountProduct(1)), Collections.singletonList(.93), positiveDomain, 0, 1E-12);
-		final RandomVariable value = solver.getCalibratedModel(Collections.<ParameterObject>singleton(curve)).getDiscountCurve("discount").getDiscountFactorAsRandomVariable(1);
+		final RandomVariable value = solver.getCalibratedModel(Collections.<ParameterObject>singleton(curve)).getDiscountCurve("discount").getDiscountFactor(1);
 		assertEquals(.93,value.doubleValue(),1E-10);
 		assertFalse(value instanceof RandomVariableDifferentiable,"Calibrated parameters must not retain an optimizer tape or initial-guess derivatives.");
-		assertTrue(curve.getParameterAsRandomVariable()[0] instanceof RandomVariableDifferentiable,"The caller's original selected input must remain intact.");
+		assertTrue(curve.getParameter()[0] instanceof RandomVariableDifferentiable,"The caller's original selected input must remain intact.");
 	}
 
 	@Test
@@ -190,8 +190,8 @@ public class ModelAndSolverRegressionTest {
 		};
 		final Solver solver = new Solver(new AnalyticModelFromCurvesAndVols(new Curve[] { curve }),
 				products(discountProduct(1)), Collections.singletonList(.93), transformation, 0, 1E-12);
-		assertEquals(.93,solver.getCalibratedModel(Collections.<ParameterObject>singleton(curve)).getDiscountCurve("discount").getDiscountFactor(1),1E-10);
-		assertTrue(curve.getParameterAsRandomVariable()[0] instanceof RandomVariableDifferentiable);
+		assertEquals(.93,solver.getCalibratedModel(Collections.<ParameterObject>singleton(curve)).getDiscountCurve("discount").getDiscountFactorAsDouble(1),1E-10);
+		assertTrue(curve.getParameter()[0] instanceof RandomVariableDifferentiable);
 	}
 
 	private static DiscountCurveInterpolation curve(final RandomVariable value) {
@@ -203,8 +203,8 @@ public class ModelAndSolverRegressionTest {
 	private static AnalyticProduct discountProduct(final double multiplier) {
 		return new AbstractAnalyticProduct() {
 			@Override
-			public RandomVariable getValueAsRandomVariable(final double evaluationTime, final AnalyticModel model) {
-				return model.getDiscountCurve("discount").getDiscountFactorAsRandomVariable(1.0).mult(multiplier);
+			public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
+				return model.getDiscountCurve("discount").getDiscountFactor(1.0).mult(multiplier);
 			}
 		};
 	}

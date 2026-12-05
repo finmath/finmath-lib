@@ -36,7 +36,7 @@ public class BondAADTest {
 		final RandomVariableDifferentiable c = factory.createRandomVariable(0.05), r = factory.createRandomVariable(0.4), d = factory.createRandomVariable(0.95), s = factory.createRandomVariable(0.9), b = factory.createRandomVariable(0.98);
 		final AnalyticModel model = new AnalyticModelFromCurvesAndVols(new Curve[] { curve("d", d), curve("s", s), curve("b", b) });
 		final Bond bond = new Bond(SCHEDULE, "d", null, "s", "b", c, new Scalar(0), r);
-		final RandomVariable value = bond.getValueAsRandomVariable(0.0, model);
+		final RandomVariable value = bond.getValue(0.0, model);
 		final double expected = 0.95*0.98*(1.05*0.9+0.4*0.1);
 		assertEquals(expected, value.doubleValue(), 1E-14);
 		derivative(value, c, 0.95*0.98*0.9);
@@ -46,7 +46,7 @@ public class BondAADTest {
 		derivative(value, b, 0.95*(1.05*0.9+0.4*0.1));
 		final net.finmath.marketdata.model.AnalyticModel primitiveModel = new net.finmath.marketdata.model.AnalyticModelFromCurvesAndVols(new net.finmath.marketdata.model.curves.Curve[] {
 				primitiveCurve("d", 0.95), primitiveCurve("s", 0.9), primitiveCurve("b", 0.98) });
-		assertEquals(new net.finmath.marketdata.model.bond.Bond(SCHEDULE, "d", "s", "b", 0.05, 0.4).getValue(0.0, primitiveModel), value.doubleValue(), 1E-14);
+		assertEquals(new net.finmath.marketdata.model.bond.Bond(SCHEDULE, "d", "s", "b", 0.05, 0.4).getValueAsDouble(0.0, primitiveModel), value.doubleValue(), 1E-14);
 	}
 
 	@Test
@@ -54,7 +54,7 @@ public class BondAADTest {
 		final RandomVariableDifferentiable recovery = new RandomVariableDifferentiableAADFactory().createRandomVariable(0.0);
 		final AnalyticModel model = new AnalyticModelFromCurvesAndVols(new Curve[] { curve("d", new Scalar(0.95)), curve("s", new Scalar(0.9)) });
 		final Bond bond = new Bond(SCHEDULE, "d", null, "s", null, new Scalar(0), new Scalar(0), recovery);
-		derivative(bond.getValueAsRandomVariable(0.0, model), recovery, 0.095);
+		derivative(bond.getValue(0.0, model), recovery, 0.095);
 	}
 
 	@Test
@@ -64,17 +64,17 @@ public class BondAADTest {
 		final Bond bond = new Bond(SCHEDULE, "d", coupon);
 		final Curve reference = curve("d", discount);
 		final AnalyticModel model = new AnalyticModelFromCurvesAndVols(new Curve[] { reference });
-		final RandomVariable spread = bond.getSpreadAsRandomVariable(price, reference, model);
+		final RandomVariable spread = bond.getSpread(price, reference, model);
 		assertEquals(Math.log(0.95*1.05/0.97), spread.doubleValue(), 1E-12);
 		derivative(spread, price, -1/0.97);
 		derivative(spread, coupon, 1/1.05);
 		derivative(spread, discount, 1/0.95);
-		final RandomVariable yield = bond.getYieldAsRandomVariable(price, model);
+		final RandomVariable yield = bond.getYield(price, model);
 		assertEquals(Math.log(1.05/0.97), yield.doubleValue(), 1E-12);
 		derivative(yield, price, -1/0.97);
 		derivative(yield, coupon, 1/1.05);
 		for(final double bump : new double[] { 1E-4, 1E-5, 1E-6 }) {
-			final double fd = (bond.getYieldAsRandomVariable(0.97+bump, model).doubleValue()-bond.getYieldAsRandomVariable(0.97-bump, model).doubleValue())/(2*bump);
+			final double fd = (bond.getYield(0.97+bump, model).doubleValue()-bond.getYield(0.97-bump, model).doubleValue())/(2*bump);
 			assertEquals(-1/0.97, fd, 2E-8);
 		}
 	}
@@ -83,11 +83,11 @@ public class BondAADTest {
 	public void inverseDiagnosticsAndScenarioPricing() {
 		final AnalyticModel model = new AnalyticModelFromCurvesAndVols(new Curve[] { curve("d", new RandomVariableFromDoubleArray(0, new double[] { 0.95, 0.9 })) });
 		final Bond bond = new Bond(SCHEDULE, "d", 0.05);
-		assertEquals(1.05*0.95, bond.getValueAsRandomVariable(0, model).get(0), 1E-14);
-		assertEquals(1.05*0.9, bond.getValueAsRandomVariable(0, model).get(1), 1E-14);
-		assertThrows(IllegalArgumentException.class, () -> bond.getSpreadAsRandomVariable(1.0, model.getCurve("d"), model));
-		assertThrows(IllegalArgumentException.class, () -> bond.getYieldAsRandomVariable(-1.0, model));
-		assertThrows(IllegalArgumentException.class, () -> new Bond(SCHEDULE, "d", -1).getYieldAsRandomVariable(0, model));
+		assertEquals(1.05*0.95, bond.getValue(0, model).get(0), 1E-14);
+		assertEquals(1.05*0.9, bond.getValue(0, model).get(1), 1E-14);
+		assertThrows(IllegalArgumentException.class, () -> bond.getSpread(1.0, model.getCurve("d"), model));
+		assertThrows(IllegalArgumentException.class, () -> bond.getYield(-1.0, model));
+		assertThrows(IllegalArgumentException.class, () -> new Bond(SCHEDULE, "d", -1).getYield(0, model));
 	}
 
 	@Test
@@ -99,15 +99,15 @@ public class BondAADTest {
 			final boolean referenceIsRate = type == BondCurve.Type.ZERORATE_DISCOUNTFACTOR || type == BondCurve.Type.ZERORATE_ZERORATE;
 			final boolean spreadIsRate = type == BondCurve.Type.DISCOUNTFACTOR_ZERORATE || type == BondCurve.Type.ZERORATE_ZERORATE;
 			final double expected = (referenceIsRate ? Math.exp(-0.02) : 0.02)*(spreadIsRate ? Math.exp(-0.03) : 0.03);
-			assertEquals(expected, curve.getValueAsRandomVariable(1.0).doubleValue(), 1E-14);
-			derivative(curve.getValueAsRandomVariable(1.0), reference, referenceIsRate ? -expected : expected/0.02);
-			derivative(curve.getValueAsRandomVariable(1.0), spread, spreadIsRate ? -expected : expected/0.03);
+			assertEquals(expected, curve.getValue(1.0).doubleValue(), 1E-14);
+			derivative(curve.getValue(1.0), reference, referenceIsRate ? -expected : expected/0.02);
+			derivative(curve.getValue(1.0), spread, spreadIsRate ? -expected : expected/0.03);
 			assertEquals("bond", curve.getName());
 			assertEquals(LocalDate.of(2026, 1, 1), curve.getReferenceDate());
 			final RandomVariableDifferentiable replacement = factory.createRandomVariable(0.02);
 			final BondCurve clone = curve.getCloneForParameter(new RandomVariable[] { replacement, spread });
-			derivative(clone.getValueAsRandomVariable(1), replacement, referenceIsRate ? -expected : expected/0.02);
-			assertFalse(((RandomVariableDifferentiable)clone.getValueAsRandomVariable(1)).getGradient().containsKey(reference.getID()));
+			derivative(clone.getValue(1), replacement, referenceIsRate ? -expected : expected/0.02);
+			assertFalse(((RandomVariableDifferentiable)clone.getValue(1)).getGradient().containsKey(reference.getID()));
 		}
 	}
 

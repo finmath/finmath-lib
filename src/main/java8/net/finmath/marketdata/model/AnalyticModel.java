@@ -152,16 +152,16 @@ public interface AnalyticModel extends Model, Cloneable {
 	default void requireScalarInputs() {
 		ScalarAdapter.toDouble(getRandomVariableForConstant(0));
 		for(final Curve curve : getCurves().values()) {
-			ScalarAdapter.toDoubleArray(curve.getParameterAsRandomVariable());
+			ScalarAdapter.toDoubleArray(curve.getParameter());
 			if(curve instanceof CurveInterpolation) {
 				for(final CurveInterpolation.Point point : ((CurveInterpolation)curve).getPoints()) {
-					ScalarAdapter.toDouble(point.getValueAsRandomVariable());
+					ScalarAdapter.toDouble(point.getValue());
 				}
 			}
 		}
 		for(final VolatilitySurface surface : getVolatilitySurfaces().values()) {
 			if(surface instanceof ParameterObject) {
-				ScalarAdapter.toDoubleArray(((ParameterObject)surface).getParameterAsRandomVariable());
+				ScalarAdapter.toDoubleArray(((ParameterObject)surface).getParameter());
 			}
 		}
 	}

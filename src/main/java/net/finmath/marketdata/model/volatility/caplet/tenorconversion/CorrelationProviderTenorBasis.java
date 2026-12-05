@@ -64,13 +64,13 @@ public class CorrelationProviderTenorBasis implements CorrelationProvider {
 	}
 
 	/** @param first First fixing. @param second Second fixing. @param model Snapshot. @return Diagonal unity. @throws CalculationException If unidentified. */
-	public RandomVariable get6MCorrelationAsRandomVariable(final double first, final double second, final AnalyticModel model) throws CalculationException {
+	public RandomVariable get6MCorrelation(final double first, final double second, final AnalyticModel model) throws CalculationException {
 		if(first == second) { return new Scalar(1); }
 		throw new CalculationException("6M off-diagonal correlations are not identified by adjacent 3M/6M cap quotes.");
 	}
 
 	/** @param first First fixing. @param second Second fixing. @param model Snapshot. @return Identified adjacent correlation. @throws CalculationException If unidentified or inconsistent. */
-	public synchronized RandomVariable get3MCorrelationAsRandomVariable(final double first, final double second, final AnalyticModel model) throws CalculationException {
+	public synchronized RandomVariable get3MCorrelation(final double first, final double second, final AnalyticModel model) throws CalculationException {
 		final int size = data3M.getMaxExpiryInMonths()/3-1;
 		final int row = nearest(first,size), column = nearest(second,size);
 		if(row == column) { return new Scalar(1); }
@@ -97,8 +97,8 @@ public class CorrelationProviderTenorBasis implements CorrelationProvider {
 		if(cachedModel == model && correlation3M != null && sameIdentities(cachedCurves,model.getCurves()) && sameIdentities(cachedSurfaces,model.getVolatilitySurfaces())) { return; }
 		final CapletVolBootstrapping new3M = new CapletVolBootstrapping(data3M,model);
 		final CapletVolBootstrapping new6M = new CapletVolBootstrapping(data6M,model);
-		final RandomVariable[][] newVol3M = new3M.getCapletVolMatrixAsRandomVariable();
-		final RandomVariable[][] newVol6M = new6M.getCapletVolMatrixAsRandomVariable();
+		final RandomVariable[][] newVol3M = new3M.getCapletVolMatrix();
+		final RandomVariable[][] newVol6M = new6M.getCapletVolMatrix();
 		bootstrap3M = new3M;
 		bootstrap6M = new6M;
 		vol3M = newVol3M;
@@ -116,30 +116,30 @@ public class CorrelationProviderTenorBasis implements CorrelationProvider {
 		if(reference == null) { throw new CalculationException("Calendar-based correlation inference requires a reference date."); }
 		final Schedule shortSchedule = schedule(reference,pair,Frequency.QUARTERLY);
 		final Schedule longSchedule = schedule(reference,pair,Frequency.SEMIANNUAL);
-		final RandomVariable atm = Swap.getForwardSwapRateAsRandomVariable(shortSchedule,shortSchedule,bootstrap3M.getForwardCurve(),bootstrap3M.getParsedModel());
-		final RandomVariable longForward = bootstrap6M.getForwardCurve().getForwardAsRandomVariable(bootstrap6M.getParsedModel(),longSchedule.getFixing(0));
+		final RandomVariable atm = Swap.getForwardSwapRate(shortSchedule,shortSchedule,bootstrap3M.getForwardCurve(),bootstrap3M.getParsedModel());
+		final RandomVariable longForward = bootstrap6M.getForwardCurve().getForward(bootstrap6M.getParsedModel(),longSchedule.getFixing(0));
 		final double longAccrual = longSchedule.getPeriodLength(0);
 		final RandomVariable[] forward = new RandomVariable[2], weight = new RandomVariable[2], volatility = new RandomVariable[2];
 		RandomVariable sumWeight = new Scalar(0);
 		for(int k=0; k<2; k++) {
 			final double shortAccrual = shortSchedule.getPeriodLength(k);
-			forward[k] = bootstrap3M.getForwardCurve().getForwardAsRandomVariable(bootstrap3M.getParsedModel(),shortSchedule.getFixing(k));
+			forward[k] = bootstrap3M.getForwardCurve().getForward(bootstrap3M.getParsedModel(),shortSchedule.getFixing(k));
 			final RandomVariable denominator = forward[k].mult(shortAccrual).add(1);
 			if(!(denominator.getMin() > 0)) { throw new CalculationException("Nonpositive short accrual factor in correlation inference."); }
 			final RandomVariable normalWeight = longForward.mult(longAccrual).add(1).div(denominator).mult(shortAccrual/longAccrual);
 			sumWeight = sumWeight.add(normalWeight);
-			final RandomVariable shortShifted = forward[k].add(data3M.getShiftAsRandomVariable()), longShifted = longForward.add(data6M.getShiftAsRandomVariable());
+			final RandomVariable shortShifted = forward[k].add(data3M.getShift()), longShifted = longForward.add(data6M.getShift());
 			if(!(shortShifted.getMin() > 0) || !(longShifted.getMin() > 0)) { throw new CalculationException("Shifted forwards must be positive for lognormal correlation inference."); }
 			weight[k] = normalWeight.mult(shortShifted).div(longShifted);
 		}
 		if(!(sumWeight.getMin() > 0)) { throw new CalculationException("Singular tenor weights in correlation inference."); }
-		final SmileInterpolationExtrapolationMethod smile3M = new LinearSmileInterpolater(vol3M,data3M.getStrikeVectorAsRandomVariable());
-		final SmileInterpolationExtrapolationMethod smile6M = new LinearSmileInterpolater(vol6M,data6M.getStrikeVectorAsRandomVariable());
+		final SmileInterpolationExtrapolationMethod smile3M = new LinearSmileInterpolater(vol3M,data3M.getStrikeVector());
+		final SmileInterpolationExtrapolationMethod smile6M = new LinearSmileInterpolater(vol6M,data6M.getStrikeVector());
 		for(int k=0; k<2; k++) {
 			final RandomVariable mappedStrike = forward[k].add(atm.sub(longForward).div(sumWeight));
-			volatility[k] = smile3M.calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(mappedStrike,2*pair+1+k);
+			volatility[k] = smile3M.calculateInterpolatedExtrapolatedSmileVolatility(mappedStrike,2*pair+1+k);
 		}
-		final RandomVariable rho = inferCorrelation(weight[0],weight[1],volatility[0],volatility[1],smile6M.calculateInterpolatedExtrapolatedSmileVolatilityAsRandomVariable(atm,pair));
+		final RandomVariable rho = inferCorrelation(weight[0],weight[1],volatility[0],volatility[1],smile6M.calculateInterpolatedExtrapolatedSmileVolatility(atm,pair));
 		correlation3M[2*pair+1][2*pair+2] = rho;
 		correlation3M[2*pair+2][2*pair+1] = rho;
 	}
@@ -166,24 +166,24 @@ public class CorrelationProviderTenorBasis implements CorrelationProvider {
 	}
 
 	/** @return Defensive copy of the last prepared 3M matrix, or null before preparation. */
-	public synchronized RandomVariable[][] getiCap3MCapletVolMatrixAsRandomVariable() { return copy(vol3M); }
+	public synchronized RandomVariable[][] getiCap3MCapletVolMatrix() { return copy(vol3M); }
 	/** @return Defensive copy of the last prepared 6M matrix, or null before preparation. */
-	public synchronized RandomVariable[][] getiCap6MCapletVolMatrixAsRandomVariable() { return copy(vol6M); }
+	public synchronized RandomVariable[][] getiCap6MCapletVolMatrix() { return copy(vol6M); }
 	/** @return Prepared correlation entries; null cells explicitly denote unidentified/unprepared pairs. */
-	public synchronized RandomVariable[][] getCorrelationMatrix3MAsRandomVariable() { return copy(correlation3M); }
+	public synchronized RandomVariable[][] getCorrelationMatrix3M() { return copy(correlation3M); }
 	/** @return No 6M off-diagonal matrix is identified; always null. */
-	public RandomVariable[][] getCorrelationMatrix6MAsRandomVariable() { return null; }
+	public RandomVariable[][] getCorrelationMatrix6M() { return null; }
 	/** @return Last prepared 3M bootstrapper, or null. */
 	public synchronized CapletVolBootstrapping getICap3MCapletVolBootrapper() { return bootstrap3M; }
 	/** @return Last prepared 6M bootstrapper, or null. */
 	public synchronized CapletVolBootstrapping getICap6MCapletVolBootrapper() { return bootstrap6M; }
 
 	@Override
-	public RandomVariable getCorrelationAsRandomVariable(final int tenor, final double first, final double second, final AnalyticModel model, final String discountIndex) throws CalculationException {
+	public RandomVariable getCorrelation(final int tenor, final double first, final double second, final AnalyticModel model, final String discountIndex) throws CalculationException {
 		switch(tenor) {
 		case 1: return get1MCorrelation(first,second,model);
-		case 3: return get3MCorrelationAsRandomVariable(first,second,model);
-		case 6: return get6MCorrelationAsRandomVariable(first,second,model);
+		case 3: return get3MCorrelation(first,second,model);
+		case 6: return get6MCorrelation(first,second,model);
 		default: throw new CalculationException("Unsupported tenor for 3M/6M correlation inference.");
 		}
 	}
@@ -204,37 +204,37 @@ public class CorrelationProviderTenorBasis implements CorrelationProvider {
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double get6MCorrelation(final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel) throws CalculationException {
-		return ScalarAdapter.toDouble(get6MCorrelationAsRandomVariable(firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel));
+	public double get6MCorrelationAsDouble(final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel) throws CalculationException {
+		return ScalarAdapter.toDouble(get6MCorrelation(firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double get3MCorrelation(final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel) throws CalculationException {
-		return ScalarAdapter.toDouble(get3MCorrelationAsRandomVariable(firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel));
+	public double get3MCorrelationAsDouble(final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel) throws CalculationException {
+		return ScalarAdapter.toDouble(get3MCorrelation(firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel));
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[][] getiCap3MCapletVolMatrix() {
-		return ScalarAdapter.toDoubleArray(getiCap3MCapletVolMatrixAsRandomVariable());
+	public double[][] getiCap3MCapletVolMatrixAsDouble() {
+		return ScalarAdapter.toDoubleArray(getiCap3MCapletVolMatrix());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[][] getiCap6MCapletVolMatrix() {
-		return ScalarAdapter.toDoubleArray(getiCap6MCapletVolMatrixAsRandomVariable());
+	public double[][] getiCap6MCapletVolMatrixAsDouble() {
+		return ScalarAdapter.toDoubleArray(getiCap6MCapletVolMatrix());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[][] getCorrelationMatrix3M() {
-		return ScalarAdapter.toDoubleArray(getCorrelationMatrix3MAsRandomVariable());
+	public double[][] getCorrelationMatrix3MAsDouble() {
+		return ScalarAdapter.toDoubleArray(getCorrelationMatrix3M());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double[][] getCorrelationMatrix6M() {
-		return ScalarAdapter.toDoubleArray(getCorrelationMatrix6MAsRandomVariable());
+	public double[][] getCorrelationMatrix6MAsDouble() {
+		return ScalarAdapter.toDoubleArray(getCorrelationMatrix6M());
 	}
 
 	/** Compatibility adapter delegating to the random-variable implementation. */
-	public double getCorrelation(final int oldTenor, final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel, final String indexForDiscount) throws CalculationException {
-		return ScalarAdapter.toDouble(getCorrelationAsRandomVariable(oldTenor, firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel, indexForDiscount));
+	public double getCorrelationAsDouble(final int oldTenor, final double firstForwardFixingTimeVectorInYears, final double secondForwardFixingTimeVectorInYears, final AnalyticModel analyticModel, final String indexForDiscount) throws CalculationException {
+		return ScalarAdapter.toDouble(getCorrelation(oldTenor, firstForwardFixingTimeVectorInYears, secondForwardFixingTimeVectorInYears, analyticModel, indexForDiscount));
 	}
 }

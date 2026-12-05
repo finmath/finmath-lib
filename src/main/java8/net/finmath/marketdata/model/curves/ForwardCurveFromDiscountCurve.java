@@ -157,17 +157,17 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 	}
 
 	@Override
-	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime)
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime)
 	{
 		final double paymentOffset = getPaymentOffset(fixingTime+periodOffset);
-		return getForwardAsRandomVariable(model, fixingTime, paymentOffset);
+		return getForward(model, fixingTime, paymentOffset);
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.ForwardCurve#getForwardAsRandomVariable(double)
+	 * @see net.finmath.marketdata.ForwardCurve#getForward(double)
 	 */
 	@Override
-	public RandomVariable getForwardAsRandomVariable(final AnalyticModel model, final double fixingTime, final double paymentOffset)
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset)
 	{
 		if(model==null) {
 			throw new IllegalArgumentException(this.getName() + ": model==null");
@@ -184,27 +184,27 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 				FloatingpointDate.getDateFromFloatingPointDate(getReferenceDate(), fixingTime),
 				FloatingpointDate.getDateFromFloatingPointDate(getReferenceDate(), fixingTime+paymentOffset))) * daycountScaling;
 		if(!Double.isFinite(daycount) || daycount <= 0) { throw new IllegalArgumentException("Positive finite accrual daycount required."); }
-		return referenceDiscountCurveForForwards.getDiscountFactorAsRandomVariable(model, fixingTime+periodOffset).div(referenceDiscountCurveForForwards.getDiscountFactorAsRandomVariable(model, fixingTime+paymentOffset+periodOffset)).sub(1.0).div(daycount);
+		return referenceDiscountCurveForForwards.getDiscountFactor(model, fixingTime+periodOffset).div(referenceDiscountCurveForForwards.getDiscountFactor(model, fixingTime+paymentOffset+periodOffset)).sub(1.0).div(daycount);
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValueAsRandomVariable(double)
+	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValue(double)
 	 */
 	@Override
-	public RandomVariable getValueAsRandomVariable(final double time) {
-		return getValueAsRandomVariable(null, time);
+	public RandomVariable getValue(final double time) {
+		return getValue(null, time);
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValueAsRandomVariable(double)
+	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValue(double)
 	 */
 	@Override
-	public RandomVariable getValueAsRandomVariable(final AnalyticModel model, final double time) {
-		return getForwardAsRandomVariable(model, time);
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+		return getForward(model, time);
 	}
 
 	@Override
-	public RandomVariable[] getParameterAsRandomVariable() {
+	public RandomVariable[] getParameter() {
 		// TODO Auto-generated method stub
 		return null;
 	}
@@ -215,17 +215,17 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 	}
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getForward(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime)); }
+	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForward(model, fixingTime)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForwardAsRandomVariable(model, fixingTime, paymentOffset)); }
+	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForward(model, fixingTime, paymentOffset)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(time)); }
+	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double getValue(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValueAsRandomVariable(model, time)); }
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
 
 	/** Legacy passive scalar adapter to the RV implementation. */
-	public double[] getParameter() { return ScalarAdapter.toDoubleArray(getParameterAsRandomVariable()); }
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
 }

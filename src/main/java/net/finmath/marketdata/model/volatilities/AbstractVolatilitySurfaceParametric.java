@@ -95,7 +95,7 @@ public abstract class AbstractVolatilitySurfaceParametric extends AbstractVolati
 		final double evaluationTime	= evaluationTimeParameter != null ? evaluationTimeParameter.doubleValue() : 0.0;
 
 		final AnalyticModel model = calibrationModel.addVolatilitySurfaces(this);
-		final int maxThreads=Math.min(2*Math.max(Runtime.getRuntime().availableProcessors(),1),getParameterAsRandomVariable().length);
+		final int maxThreads=Math.min(2*Math.max(Runtime.getRuntime().availableProcessors(),1),getParameter().length);
 		final StochasticOptimizerFactory selectedFactory=optimizerFactory==null
 				? new StochasticPathwiseOptimizerFactoryLevenbergMarquardt(maxIterations,accuracy,maxThreads) : optimizerFactory;
 		final Solver solver = Solver.withStochasticOptimizer(model, calibrationProducts, calibrationTargetValues, parameterTransformation, evaluationTime, selectedFactory);
