@@ -29,6 +29,7 @@ jobs:
         with:
           distribution: zulu
           java-version: '17'
+          check-latest: true
           cache: maven
 
       - name: Run unit tests
@@ -139,6 +140,7 @@ jobs:
         with:
           distribution: zulu
           java-version: '17'
+          check-latest: true
           cache: maven
 
       - name: Run Checkstyle
@@ -157,6 +159,7 @@ jobs:
         with:
           distribution: zulu
           java-version: '17'
+          check-latest: true
           cache: maven
 
       - name: Generate JavaDoc
