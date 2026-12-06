@@ -5,7 +5,28 @@ finmath lib Release Notes
 
 # Release Notes
 
-## 6.1.10 (unreleased)
+## 7.0.0 (unreleased)
+
+### Market data API and migration from 6.1.x
+
+- `net.finmath.marketdata` now uses `RandomVariable` for product values, curve and surface queries, and model parameters. The same pricing methods support scalar values, scenarios and first-order algorithmic differentiation (AAD). Users of `net.finmath.marketdata2` should migrate their imports to `net.finmath.marketdata`.
+- This is a source and binary compatibility break. Recompile clients and update custom product, curve and surface implementations. For example, a scalar caller can change `double pv = swap.getValue(t, model)` to `double pv = swap.getValueAsDouble(t, model)`. Keep `swap.getValue(t, model)` when the result should carry scenarios or derivatives. Scalar adapters accept passive deterministic results.
+- Before upgrading applications that persist serialized `SwapLeg` objects, use the 6.x runtime to recover the contracts or descriptors and reconstruct the legs in 7.0. See the [migration guide](https://github.com/finmath/finmath-lib/blob/main/docs/unified-marketdata.md) and the [6.1.x to 7.0.x refactoring workbook](https://github.com/finmath/finmath-lib/raw/refs/heads/main/docs/refactoring-6.1.x-to-7.0.x/Refactorings%206.1.x%20to%207.0.x.xlsx).
+
+### Valuation, calibration and sensitivities
+
+- The new `net.finmath.marketdata.sensitivity` package distinguishes sensitivities to individual observations, curve or surface parameters, and calibrated market quotes. `CalibrationSensitivity` maps parameter sensitivities to quote sensitivities using the converged calibration equations. Add any direct quote dependence of the trade. For weighted or regularized least squares, callers can supply the full objective and differentiate its stationarity conditions.
+- Calibration handles nonzero targets and reports root-mean-square residuals. The pathwise Levenberg–Marquardt factory now applies its configured tolerance and thread count and rejects finite bounds that 6.x silently ignored.
+- The forward-curve factory now computes simple forwards from discount factors as `(D(start) / D(end) - 1) / accrual`.
+- Recheck prices that rely on natural cubic interpolation, CPI seasonality, caplet tenor conversion or continuous CDS valuation. The spline now has zero curvature at both endpoints, annualized CPI seasonal log adjustments are divided by twelve for monthly factors, tenor conversion uses distinct source and target index curves, and accrued CDS premium continues across integration knots.
+- In the November OIS/3M benchmark, pricing a 96-trade book took about 29% longer than with the 6.x double implementation. A single caplet price query took 3.1–3.5 times as long. On a three-swap book with 40 quotes, aggregate AAD quote risk took 0.137 ms on an existing calibrated snapshot, or 27.2 ms including calibration and preparation. The 6.x central-difference calculation took 785 ms for 80 recalibrations. [Benchmark setup and results](https://github.com/finmath/finmath-lib/blob/main/docs/unified-marketdata-benchmarks.md)
+
+### Heston model
+
+- The Fourier characteristic function handles zero volatility of volatility, including the case of zero mean reversion. [PR #111](https://github.com/finmath/finmath-lib/pull/111)
+- The ADI finite-difference solver retains variance drift and discounting at the natural zero-variance boundary when the drift points inward. [PR #113](https://github.com/finmath/finmath-lib/pull/113)
+
+## 6.1.10 (02.11.2026)
 
 ### Parsers
 
