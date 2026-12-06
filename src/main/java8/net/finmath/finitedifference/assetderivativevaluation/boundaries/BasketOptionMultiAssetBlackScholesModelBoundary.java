@@ -410,26 +410,26 @@ public class BasketOptionMultiAssetBlackScholesModelBoundary implements FiniteDi
 	private double getRiskFreeRate(final double tau) {
 		final double safeTau = Math.max(tau, TIME_FLOOR);
 		final DiscountCurve curve = model.getRiskFreeCurve();
-		return -Math.log(curve.getDiscountFactor(safeTau)) / safeTau;
+		return -Math.log(curve.getDiscountFactorAsDouble(safeTau)) / safeTau;
 	}
 
 	private double getDividendYieldRate(final int assetIndex, final double tau) {
 		final double safeTau = Math.max(tau, TIME_FLOOR);
 		final DiscountCurve curve = model.getDividendYieldCurves()[assetIndex];
-		return -Math.log(curve.getDiscountFactor(safeTau)) / safeTau;
+		return -Math.log(curve.getDiscountFactorAsDouble(safeTau)) / safeTau;
 	}
 
 	private double getRiskFreeDiscountFactor(final double tau) {
 		if (tau <= 0.0) {
 			return 1.0;
 		}
-		return model.getRiskFreeCurve().getDiscountFactor(tau);
+		return model.getRiskFreeCurve().getDiscountFactorAsDouble(tau);
 	}
 
 	private double getDividendDiscountFactor(final int assetIndex, final double tau) {
 		if (tau <= 0.0) {
 			return 1.0;
 		}
-		return model.getDividendYieldCurves()[assetIndex].getDiscountFactor(tau);
+		return model.getDividendYieldCurves()[assetIndex].getDiscountFactorAsDouble(tau);
 	}
 }

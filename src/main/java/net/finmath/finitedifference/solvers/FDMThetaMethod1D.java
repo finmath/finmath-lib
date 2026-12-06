@@ -659,7 +659,7 @@ public class FDMThetaMethod1D implements FDMSolver {
 	private double getLocalShortRateAt(final double time, final double x) {
 		if (model instanceof FiniteDifferenceEquityModel) {
 			final double safeTime = time == 0.0 ? SAFE_TIME_EPSILON : Math.max(time, SAFE_TIME_EPSILON);
-			return -Math.log(((FiniteDifferenceEquityModel) model).getRiskFreeCurve().getDiscountFactor(safeTime)) / safeTime;
+			return -Math.log(((FiniteDifferenceEquityModel) model).getRiskFreeCurve().getDiscountFactorAsDouble(safeTime)) / safeTime;
 		} else if (model instanceof FiniteDifferenceInterestRateModel) {
 			final FiniteDifferenceInterestRateModel interestRateModel =
 					(FiniteDifferenceInterestRateModel) model;

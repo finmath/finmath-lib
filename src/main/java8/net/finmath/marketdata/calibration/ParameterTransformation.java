@@ -6,6 +6,9 @@
 
 package net.finmath.marketdata.calibration;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
 /**
  * Interface for parameter transformation. A parameter transformation can be used
  * to implement constrains.
@@ -14,6 +17,8 @@ package net.finmath.marketdata.calibration;
  * admissible values are searched in the range of {@link java.lang.Double#NEGATIVE_INFINITY} to {@link java.lang.Double#POSITIVE_INFINITY}.
  * If you like to constrain the first parameter to be &gt; 0, then you might use the parameter transformation where
  * getParameter is just Math:exp and getSolverParameter is Math:log.
+ * Implement either the double pair (legacy passive transformations) or the RV
+ * pair (including AAD/scenarios). The other pair supplies boundary adapters.
  *
  * @author Christian Fries
  * @version 1.0
@@ -26,7 +31,9 @@ public interface ParameterTransformation {
 	 * @param solverParameter The given solver parameter (unbounded).
 	 * @return The (possibly bounded) parameter.
 	 */
-	double[] getParameter(double[] solverParameter);
+	default double[] getParameter(final double[] solverParameter) {
+		return ScalarAdapter.toDoubleArray(getParameter(ScalarAdapter.toRandomVariableArray(solverParameter)));
+	}
 
 	/**
 	 * Return the (unbounded) solver parameter for the given original parameter.
@@ -34,5 +41,26 @@ public interface ParameterTransformation {
 	 * @param parameter The parameter.
 	 * @return The corresponding unbounded solver parameter.
 	 */
-	double[] getSolverParameter(double[] parameter);
+	default double[] getSolverParameter(final double[] parameter) {
+		return ScalarAdapter.toDoubleArray(getSolverParameter(ScalarAdapter.toRandomVariableArray(parameter)));
+	}
+
+	/**
+	 * Transforms RV solver coordinates into model parameters. Override this method
+	 * to preserve active dependencies or scenarios; the legacy fallback is passive.
+	 * @param solverParameter Solver coordinates.
+	 * @return Model parameters.
+	 */
+	default RandomVariable[] getParameter(final RandomVariable[] solverParameter) {
+		return ScalarAdapter.toRandomVariableArray(getParameter(ScalarAdapter.toDoubleArray(solverParameter)));
+	}
+
+	/**
+	 * Transforms RV model parameters into solver coordinates.
+	 * @param parameter Model parameters.
+	 * @return Solver coordinates.
+	 */
+	default RandomVariable[] getSolverParameter(final RandomVariable[] parameter) {
+		return ScalarAdapter.toRandomVariableArray(getSolverParameter(ScalarAdapter.toDoubleArray(parameter)));
+	}
 }

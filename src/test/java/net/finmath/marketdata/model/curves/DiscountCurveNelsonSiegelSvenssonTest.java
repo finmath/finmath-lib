@@ -16,7 +16,7 @@ public class DiscountCurveNelsonSiegelSvenssonTest {
 
 		final DiscountCurve discountCurve = new DiscountCurveNelsonSiegelSvensson("EUR CurveFromInterpolationPoints", referenceDate, nssParameters, 1.0);
 
-		final double df = discountCurve.getDiscountFactor(10.0);
+		final double df = discountCurve.getDiscountFactorAsDouble(10.0);
 
 		Assert.assertEquals("Discount factor", 0.847664288, df, 1E-8);
 	}

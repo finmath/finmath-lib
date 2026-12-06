@@ -107,7 +107,7 @@ public class BlackScholesModelWithCurves extends AbstractProcessModel {
 		final double time = process.getTime(timeIndex);
 		final double timeNext = process.getTime(timeIndex+1);
 
-		final double rate = Math.log(discountCurveForForwardRate.getDiscountFactor(time) / discountCurveForForwardRate.getDiscountFactor(timeNext)) / (timeNext-time);
+		final double rate = Math.log(discountCurveForForwardRate.getDiscountFactorAsDouble(time) / discountCurveForForwardRate.getDiscountFactorAsDouble(timeNext)) / (timeNext-time);
 
 		return new RandomVariable[] { driftAdjustment.add(rate) };
 	}
@@ -129,7 +129,7 @@ public class BlackScholesModelWithCurves extends AbstractProcessModel {
 
 	@Override
 	public RandomVariable getNumeraire(MonteCarloProcess process, final double time) {
-		final double discounFactorForDiscounting = discountCurveForDiscountRate.getDiscountFactor(time);
+		final double discounFactorForDiscounting = discountCurveForDiscountRate.getDiscountFactorAsDouble(time);
 
 		return randomVariableFactory.createRandomVariable(1.0/discounFactorForDiscounting);
 	}

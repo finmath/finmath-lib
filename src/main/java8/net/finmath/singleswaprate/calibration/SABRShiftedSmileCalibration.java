@@ -370,11 +370,11 @@ public class SABRShiftedSmileCalibration {
 				final LocalDate terminationDate = maturityDate.plusMonths(termination);
 
 				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
-				final double annuity = SwapAnnuity.getSwapAnnuity(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
+				final double annuity = SwapAnnuity.getSwapAnnuityAsDouble(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
 				final double swapRate = swapRateTable.getValue(maturity, termination);
 
 				volatilitiesArray[index++] = AnalyticFormulas.bachelierOptionImpliedVolatility(swapRate, fixSchedule.getFixing(0), swapRate, annuity,
-						physicalPremiumsATM.getValue(maturity, termination, 0));
+						physicalPremiumsATM.getValueAsDouble(maturity, termination, 0));
 			}
 		}
 
@@ -470,7 +470,7 @@ public class SABRShiftedSmileCalibration {
 						maturities.add(maturity);
 						terminations.add(termination);
 						values.add(AnalyticFormulas.bachelierOptionImpliedVolatility(swapRate, fixSchedule.getFixing(0), swapRate + moneyness /10000.0,
-								cashAnnuity, cashPayerPremiums.getValue(maturity, termination, moneyness)));
+								cashAnnuity, cashPayerPremiums.getValueAsDouble(maturity, termination, moneyness)));
 					}
 				}
 			}
@@ -507,7 +507,7 @@ public class SABRShiftedSmileCalibration {
 						maturities.add(maturity);
 						terminations.add(termination);
 						values.add(AnalyticFormulas.bachelierOptionImpliedVolatility(swapRate, fixSchedule.getFixing(0), swapRate-moneyness/10000.0,
-								cashAnnuity, cashReceiverPremiums.getValue(maturity, termination, moneyness) + moneyness/10000.0 * cashAnnuity));
+								cashAnnuity, cashReceiverPremiums.getValueAsDouble(maturity, termination, moneyness) + moneyness/10000.0 * cashAnnuity));
 					}
 				}
 			}
@@ -536,7 +536,7 @@ public class SABRShiftedSmileCalibration {
 
 				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
-				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 
 				swapRateArray[index++] = swapRate;
 			}

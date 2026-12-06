@@ -5,9 +5,13 @@
  */
 package net.finmath.marketdata.products;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.ForwardCurve;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * Implements the valuation of a market forward rate agreement using curves
@@ -37,7 +41,7 @@ public class MarketForwardRateAgreement extends AbstractAnalyticProduct implemen
 	private final double						maturity;
 	private final double						paymentOffset;
 	private final String						forwardCurveName;
-	private final double						spread;
+	private final RandomVariable						spread;
 	private final String						discountCurveName;
 
 	/**
@@ -50,6 +54,11 @@ public class MarketForwardRateAgreement extends AbstractAnalyticProduct implemen
 	 * @param discountCurveName Name of the discount curve for the forward.
 	 */
 	public MarketForwardRateAgreement(final double maturity, final double paymentOffset, final String forwardCurveName, final double spread, final String discountCurveName) {
+		this(maturity, paymentOffset, forwardCurveName, new Scalar(spread), discountCurveName);
+	}
+
+	/** Creates the product with a selected RV contractual input. */
+	public MarketForwardRateAgreement(final double maturity, final double paymentOffset, final String forwardCurveName, final RandomVariable spread, final String discountCurveName) {
 		super();
 		this.maturity = maturity;
 		this.paymentOffset = paymentOffset;
@@ -59,7 +68,7 @@ public class MarketForwardRateAgreement extends AbstractAnalyticProduct implemen
 	}
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 		final ForwardCurve	forwardCurve	= model.getForwardCurve(forwardCurveName);
 		final DiscountCurve	discountCurve	= model.getDiscountCurve(discountCurveName);
 
@@ -74,18 +83,22 @@ public class MarketForwardRateAgreement extends AbstractAnalyticProduct implemen
 			}
 		}
 
-		double forward		= -spread;
+		RandomVariable forward		= model.getRandomVariableForConstant(0);
 		if(forwardCurve != null) {
-			forward			+= forwardCurve.getForward(model, maturity);
+			forward = forward.add(forwardCurve.getForward(model, maturity));
 		}
 		else if(discountCurveForForward != null) {
-			forward			+= (discountCurveForForward.getDiscountFactor(maturity) / discountCurveForForward.getDiscountFactor(maturity+paymentOffset) - 1.0) / paymentOffset;
+			forward = forward.add(discountCurveForForward.getDiscountFactor(model, maturity).div(discountCurveForForward.getDiscountFactor(model, maturity+paymentOffset)).sub(1.0).div(paymentOffset));
 		}
 
-		final double payoff = forward / (1 + forward * paymentOffset);
+		// Settlement discounts the contractual difference by the underlying rate, not by F-K.
+		final RandomVariable payoff = forward.sub(spread).discount(forward, paymentOffset);
 
-		final double discountFactor	= maturity > evaluationTime ? discountCurve.getDiscountFactor(model, maturity) : 0.0;
+		final RandomVariable discountFactor	= maturity > evaluationTime ? discountCurve.getDiscountFactor(model, maturity) : model.getRandomVariableForConstant(0.0);
 
-		return payoff * discountFactor / discountCurve.getDiscountFactor(model, evaluationTime);
+		return payoff.mult(discountFactor).div(discountCurve.getDiscountFactor(model, evaluationTime));
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
+
 }

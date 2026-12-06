@@ -119,8 +119,8 @@ public class TouchOptionSabrModelBoundary implements FiniteDifferenceBoundary {
 			return option.getPayoffAmount();
 		}
 
-		final double dfTime = model.getRiskFreeCurve().getDiscountFactor(evaluationTime);
-		final double dfMat = model.getRiskFreeCurve().getDiscountFactor(option.getMaturity());
+		final double dfTime = model.getRiskFreeCurve().getDiscountFactorAsDouble(evaluationTime);
+		final double dfMat = model.getRiskFreeCurve().getDiscountFactorAsDouble(option.getMaturity());
 
 		return option.getPayoffAmount() * dfMat / dfTime;
 	}

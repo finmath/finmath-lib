@@ -6,11 +6,16 @@
 
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 import net.finmath.marketdata.model.curves.CurveInterpolation.ExtrapolationMethod;
 import net.finmath.marketdata.model.curves.CurveInterpolation.InterpolationEntity;
@@ -21,6 +26,10 @@ import net.finmath.time.daycount.DayCountConvention_ACT_365;
 
 /**
  * A collection of convenient methods constructing some more specialized curves.
+ *
+ * <p>Economic fixing, rate and seasonal inputs retain their RV dependencies.
+ * Supplied seasonality adjustments are annualized log rates and are divided
+ * by twelve before exponentiation, matching the documented unit convention.
  *
  * @author Christian Fries
  * @version 1.0
@@ -47,27 +56,27 @@ public class CurveFactory {
 	 *
 	 * @param name The name of the curve.
 	 * @param referenceDate The reference date of the curve.
-	 * @param indexFixings A Map&lt;LocalDate, Double&gt; of past fixings.
-	 * @param seasonalityAdjustments A Map&lt;String, Double&gt; of seasonality adjustments (annualized continuously compounded rates for the given month, i.e., the seasonality factor is exp(seasonalityAdjustment/12)), where the String keys are "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december".
+	 * @param indexFixings A Map&lt;LocalDate, RandomVariable&gt; of past fixings.
+	 * @param seasonalityAdjustments A Map&lt;String, RandomVariable&gt; of seasonality adjustments (annualized continuously compounded rates for the given month, i.e., the seasonality factor is exp(seasonalityAdjustment/12)), where the String keys are "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december".
 	 * @param seasonalAveragingNumberOfYears If seasonalityAdjustments is null you may provide an integer representing a number of years to have the seasonality estimated from the past fixings in <code>indexFixings</code>.
-	 * @param annualizedZeroRates Map&lt;LocalDate, Double&gt; of annualized zero rates for given maturities.
+	 * @param annualizedZeroRates Map&lt;LocalDate, RandomVariable&gt; of annualized zero rates for given maturities.
 	 * @param forwardsFixingLag The fixing lag (e.g. "-3M" for -3 month)
 	 * @param forwardsFixingType The fixing type (e.g. "endOfMonth")
 	 * @return An index curve.
 	 */
-	public static Curve createIndexCurveWithSeasonality(final String name, final LocalDate referenceDate, final Map<LocalDate, Double> indexFixings, final Map<String, Double> seasonalityAdjustments, final Integer seasonalAveragingNumberOfYears, final Map<LocalDate, Double> annualizedZeroRates, final String forwardsFixingLag, final String forwardsFixingType) {
+	public static Curve createIndexCurveWithSeasonality(final String name, final LocalDate referenceDate, final Map<LocalDate, ?> indexFixings, final Map<String, ?> seasonalityAdjustments, final Integer seasonalAveragingNumberOfYears, final Map<LocalDate, ?> annualizedZeroRates, final String forwardsFixingLag, final String forwardsFixingType) {
 
 		/*
 		 * Create a curve containing past fixings (using picewise constant interpolation)
 		 */
 		final double[] fixingTimes = new double[indexFixings.size()];
-		final double[] fixingValue = new double[indexFixings.size()];
+		final RandomVariable[] fixingValue = new RandomVariable[indexFixings.size()];
 		int i = 0;
 		final List<LocalDate> fixingDates = new ArrayList<>(indexFixings.keySet());
 		Collections.sort(fixingDates);
 		for(final LocalDate fixingDate : fixingDates) {
 			fixingTimes[i] = modelDcc.getDaycountFraction(referenceDate, fixingDate);
-			fixingValue[i] = indexFixings.get(fixingDate).doubleValue();
+			fixingValue[i] = ScalarAdapter.toRandomVariable(indexFixings.get(fixingDate));
 			i++;
 		}
 		final Curve curveOfFixings = new CurveInterpolation(name, referenceDate, InterpolationMethod.PIECEWISE_CONSTANT_RIGHTPOINT, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE, fixingTimes, fixingValue);
@@ -79,10 +88,10 @@ public class CurveFactory {
 		if(seasonalityAdjustments != null && seasonalityAdjustments.size() > 0 && seasonalAveragingNumberOfYears == null) {
 			final String[] monthList = { "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december" };
 			final double[] seasonTimes = new double[12];
-			final double[] seasonValue = new double[12];
-			double seasonValueCummulated = 1.0;
+			final RandomVariable[] seasonValue = new RandomVariable[12];
+			RandomVariable seasonValueCummulated = new Scalar(1.0);
 			for(int j=0; j<12; j++) {
-				seasonValueCummulated *= Math.exp(seasonalityAdjustments.get(monthList[j]));
+				seasonValueCummulated = seasonValueCummulated.mult(ScalarAdapter.toRandomVariable(seasonalityAdjustments.get(monthList[j])).div(12.0).exp());
 				seasonTimes[j] = j/12.0;
 				seasonValue[j] = seasonValueCummulated;
 			}
@@ -99,7 +108,7 @@ public class CurveFactory {
 		 * Create the index curve from annualized zero rates.
 		 */
 		final double[] times = new double[annualizedZeroRates.size()];
-		final double[] givenDiscountFactors = new double[annualizedZeroRates.size()];
+		final RandomVariable[] givenDiscountFactors = new RandomVariable[annualizedZeroRates.size()];
 
 
 		int index = 0;
@@ -126,8 +135,8 @@ public class CurveFactory {
 				}
 			}
 			times[index] = modelDcc.getDaycountFraction(referenceDate, cpiDate);
-			final double rate = annualizedZeroRates.get(forwardDate).doubleValue();
-			givenDiscountFactors[index] = 1.0/Math.pow(1 + rate, (new DayCountConvention_30E_360()).getDaycountFraction(referenceDate, forwardDate));
+			final RandomVariable rate = ScalarAdapter.toRandomVariable(annualizedZeroRates.get(forwardDate));
+			givenDiscountFactors[index] = rate.add(1).pow(-(new DayCountConvention_30E_360()).getDaycountFraction(referenceDate, forwardDate));
 			index++;
 		}
 		final DiscountCurve discountCurve = DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors(name, referenceDate, times, givenDiscountFactors, null, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.LOG_OF_VALUE);
@@ -150,7 +159,7 @@ public class CurveFactory {
 		/*
 		 * Index base value
 		 */
-		final Double baseValue	= indexFixings.get(baseDate);
+		final RandomVariable baseValue	= ScalarAdapter.toRandomVariable(indexFixings.get(baseDate));
 		if(baseValue == null) {
 			throw new IllegalArgumentException("CurveFromInterpolationPoints " + name + " has missing index value for base date " + baseDate);
 		}
@@ -159,10 +168,10 @@ public class CurveFactory {
 		/*
 		 * Combine all three curves.
 		 */
-		double currentProjectedIndexValue = baseValue;
+		RandomVariable currentProjectedIndexValue = baseValue;
 		if(seasonCurve != null) {
 			// Rescale initial value of with seasonality
-			currentProjectedIndexValue /= seasonCurve.getValue(baseTime);
+			currentProjectedIndexValue = currentProjectedIndexValue.div(seasonCurve.getValue(baseTime));
 
 			final Curve indexCurve = new IndexCurveFromDiscountCurve(name, currentProjectedIndexValue, discountCurve);
 			final Curve indexCurveWithSeason = new CurveFromProductOfCurves(name, referenceDate, indexCurve, seasonCurve);

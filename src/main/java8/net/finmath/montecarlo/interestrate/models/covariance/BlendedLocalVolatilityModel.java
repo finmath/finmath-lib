@@ -269,7 +269,7 @@ public class BlendedLocalVolatilityModel extends AbstractLIBORCovarianceModelPar
 		if(forwardCurve != null) {
 			final double timeToMaturity = getLiborPeriodDiscretization().getTime(component) - getTimeDiscretization().getTime(timeIndex);
 			// @TODO Consider using a model context here
-			forward = forwardCurve.getForward(null, Math.max(timeToMaturity, 0.0));
+			forward = forwardCurve.getForwardAsDouble(null, Math.max(timeToMaturity, 0.0));
 		}
 
 		if(realizationAtTimeIndex != null && realizationAtTimeIndex[component] != null) {

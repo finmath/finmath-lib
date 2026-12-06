@@ -58,9 +58,9 @@ public class SimplifiedLinearAnnuityMapping implements AnnuityMapping {
 				model.getDiscountCurve(discountCurveName).getReferenceDate() == null ?  fixSchedule.getReferenceDate() :
 					model.getDiscountCurve(discountCurveName).getReferenceDate(), "6M");
 
-		final double initialAnnuity		= SwapAnnuity.getSwapAnnuity(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
+		final double initialAnnuity		= SwapAnnuity.getSwapAnnuityAsDouble(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
 		//		double initialSwapRate		= Swap.getForwardSwapRate(schedule, schedule, model.getForwardCurve(forwardCurveName), model);
-		final double initialSwapRate		= Swap.getForwardSwapRate(fixSchedule, floatSchedule, forwardCurve, model);
+		final double initialSwapRate		= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, forwardCurve, model);
 
 		double slope = 1 /initialAnnuity -intercept; //model.getDiscountCurve(discountCurveName).getValue(schedule.getPeriodStart(0)) /model.getDiscountCurve(discountCurveName).getValue(schedule.getFixing(0))
 		slope /=initialSwapRate;

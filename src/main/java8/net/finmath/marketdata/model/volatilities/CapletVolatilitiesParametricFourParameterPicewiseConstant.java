@@ -6,10 +6,14 @@
 
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.time.TimeDiscretization;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * A parametric caplet volatility surface created form the
@@ -20,13 +24,15 @@ import net.finmath.time.TimeDiscretization;
  * In other words, the Black volatility for maturity T is given by
  * \[ \sqrt{ \frac{1}{t_{n}} \sum_{i=0}^{n-1} ((a + b t_{i}) \exp(- c t_{i}) + d)^2 (t_{i+1}-t_{i}) } \],
  * where \( t_{i} \) is given time discretization.
+ * The zero integrated shape uses the zero subgradient convention per path;
+ * negative or nonfinite computed variance is diagnosed explicitly.
  *
  * @author Christian Fries
  * @version 1.0
  */
 public class CapletVolatilitiesParametricFourParameterPicewiseConstant extends AbstractVolatilitySurfaceParametric {
 
-	private final double a,b,c,d;
+	private final RandomVariable a,b,c,d;
 	private final TimeDiscretization timeDiscretization;
 
 	/**
@@ -40,7 +46,7 @@ public class CapletVolatilitiesParametricFourParameterPicewiseConstant extends A
 	 * @param d The parameter d
 	 * @param timeDiscretization The timeDiscretizationFromArray used in numerical integration.
 	 */
-	public CapletVolatilitiesParametricFourParameterPicewiseConstant(final String name, final LocalDate referenceDate, final double a, final double b, final double c, final double d, final TimeDiscretization timeDiscretization) {
+	public CapletVolatilitiesParametricFourParameterPicewiseConstant(final String name, final LocalDate referenceDate, final RandomVariable a, final RandomVariable b, final RandomVariable c, final RandomVariable d, final TimeDiscretization timeDiscretization) {
 		super(name, referenceDate, null, null, QuotingConvention.VOLATILITYLOGNORMAL, null);
 		this.a = a;
 		this.b = b;
@@ -53,7 +59,7 @@ public class CapletVolatilitiesParametricFourParameterPicewiseConstant extends A
 	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValue(double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
 	 */
 	@Override
-	public double getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+	public RandomVariable getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
 		return getValue(null, maturity, strike, quotingConvention);
 	}
 
@@ -61,16 +67,21 @@ public class CapletVolatilitiesParametricFourParameterPicewiseConstant extends A
 	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValue(net.finmath.marketdata.model.AnalyticModelInterface, double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
 	 */
 	@Override
-	public double getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
-		if(maturity == 0) {
-			return 0;
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return getValue(model, maturity, new Scalar(strike), quotingConvention);
+	}
+
+	@Override
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention quotingConvention) {
+		if(maturity <= 0) {
+			return new Scalar(0);
 		}
 
 		/*
 		 * Integral of the square of the instantaneous volatility function
 		 * ((a + b * T) * Math.exp(- c * T) + d);
 		 */
-		double integratedVariance = 0.0;
+		RandomVariable integratedVariance = new Scalar(0);
 		for(int timeIndex = 0; timeIndex < timeDiscretization.getNumberOfTimeSteps(); timeIndex++) {
 			final double time = timeDiscretization.getTime(timeIndex);
 			if(time > maturity) {
@@ -78,18 +89,18 @@ public class CapletVolatilitiesParametricFourParameterPicewiseConstant extends A
 			}
 
 			final double timeStep = timeDiscretization.getTimeStep(timeIndex);
-			final double instantaneousVolatility = (a + b * (maturity-time)) * Math.exp(-c * (maturity-time)) + d;
+			final RandomVariable instantaneousVolatility = a.add(b.mult(maturity-time)).mult(c.mult(-(maturity-time)).exp()).add(d);
 
-			integratedVariance += instantaneousVolatility*instantaneousVolatility * Math.min(maturity-time, timeStep);
+			integratedVariance = integratedVariance.add(instantaneousVolatility.squared().mult(Math.min(maturity-time, timeStep)));
 		}
 
-		final double value = Math.sqrt(integratedVariance/maturity);
+		final RandomVariable value = CapletVolatilitiesParametric.sqrtIntegratedVariance(integratedVariance.div(maturity));
 		return convertFromTo(model, maturity, strike, value, this.getQuotingConvention(), quotingConvention);
 	}
 
 	@Override
-	public double[] getParameter() {
-		final double[] parameter = new double[4];
+	public RandomVariable[] getParameter() {
+		final RandomVariable[] parameter = new RandomVariable[4];
 		parameter[0] = a;
 		parameter[1] = b;
 		parameter[2] = c;
@@ -99,12 +110,43 @@ public class CapletVolatilitiesParametricFourParameterPicewiseConstant extends A
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
+	public void setParameter(final RandomVariable[] parameter) {
 		throw new UnsupportedOperationException("This class is immutable.");
 	}
 
 	@Override
-	public AbstractVolatilitySurfaceParametric getCloneForParameter(final double[] value) throws CloneNotSupportedException {
+	public AbstractVolatilitySurfaceParametric getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException {
+		if(value.length != 4) { throw new IllegalArgumentException("Four parameters required."); }
 		return new CapletVolatilitiesParametricFourParameterPicewiseConstant(getName(), getReferenceDate(), value[0], value[1], value[2], value[3], timeDiscretization);
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public CapletVolatilitiesParametricFourParameterPicewiseConstant(final String name, final LocalDate referenceDate, final double a, final double b, final double c, final double d, final TimeDiscretization timeDiscretization) {
+		this(name, referenceDate, ScalarAdapter.toRandomVariable(a), ScalarAdapter.toRandomVariable(b), ScalarAdapter.toRandomVariable(c), ScalarAdapter.toRandomVariable(d), timeDiscretization);
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[] getParameterAsDouble() {
+		return ScalarAdapter.toDoubleArray(getParameter());
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public void setParameter(final double[] parameter) {
+		setParameter(ScalarAdapter.toRandomVariableArray(parameter));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public AbstractVolatilitySurfaceParametric getCloneForParameter(final double[] value) throws CloneNotSupportedException {
+		return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value));
 	}
 }

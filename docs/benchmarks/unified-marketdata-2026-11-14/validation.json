@@ -1,0 +1,2414 @@
+{
+  "java11": {
+    "scope": "full library",
+    "full_run_completed": true,
+    "totals": {
+      "tests": 990,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5
+    },
+    "affected_totals": {
+      "tests": 215,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "source_note": "Before the mathematically identical allocation-free MarketInput.hashCode rewrite; final focused checks recorded separately.",
+    "classes": [
+      {
+        "class": "net.finmath.analytic.model.curves.test.CalibrationTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.176,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.analytic.model.curves.test.TestCurvesFromLIBORModel",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.5,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.climate.models.dice.DICEModelTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.065,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.convexityadjustment.CMSOptionTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.366,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.equities.AffineDividendStreamTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.017,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.equities.AnalyticOptionValuationTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.075,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.equities.Black76ModelTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.023,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.equities.PdeOptionPricerTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.621,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.equities.SviVolatiltitySurfaceTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.072,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.finitedifference.assetderivativevaluation.products.FiniteDifferenceVersusMonteCarloEuropeanOptionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 153.006,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.fouriermethod.BlackScholesCallOptionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.169,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.fouriermethod.HestonModelCallOptionTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.141,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.fouriermethod.HestonModelGreeksTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.213,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.fouriermethod.HestonModelZeroVolOfVolTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.142,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.fouriermethod.MertonJumpDiffusionCallOptionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 12.226,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.fouriermethod.VarianceGammaCallOptionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 9.27,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.fouriermethod.calibration.HestonDaxCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 4.015,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.fouriermethod.calibration.VarianceGammaDaxCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 2.137,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.fouriermethod.products.TestCarrMadan",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.042,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.functions.AnalyticFormulasTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 15.174,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.functions.BachelierModelTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.062,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.functions.BarrierOptionsTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.029,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.functions.JarqueBeraTestTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.038,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.functions.LinearAlgebraTest",
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.259,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.functions.NormalDistributionTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.102,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.information.LibraryTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.006,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.integration.MonteCarloIntegratorTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.274,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.integration.PiecewiseContantDoubleUnaryOperatorTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.01,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.integration.SimpsonRealIntegratorTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.022,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.integration.TrapezoidalRealIntegratorTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.012,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.interpolation.BiLinearInterpolationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.086,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.interpolation.RationalFunctionInterpolationTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.035,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.calibration.HybridCalibrationContractTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.054,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.calibration.UnifiedOIS3MExampleTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 9.663,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.internal.SwapLegCashflowsTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.044,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.MarketDefinitionTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.107,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.cds.CDSTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.179,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.CalibrationMultiCurveTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.763,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.CalibrationTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.352,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.CurveTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.032,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.DiscountCurveNelsonSiegelSvenssonTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.006,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.DiscountCurveSerializationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.037,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.ForwardCurveNelsonSiegelSvenssonTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.016,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.NelsonSiegelSvenssonBondCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.068,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.NelsonSiegelSvenssonCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.258,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.locallinearregression.CurveEstimationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.046,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.volatilities.CapletVolatilitiesParametricCalibrationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 164.25,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.volatilities.CapletVolatilitiesParametricTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.094,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.model.volatilities.CapletVolatilitiesTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.078,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.products.DepositTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.017,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.products.ProductDefinitionsTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.068,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.products.SwapTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 5.535,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata.sensitivity.SensitivityMigrationTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.039,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.ActiveContractInputsTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.043,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.CalibrationSensitivityTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.045,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.ModelAndSolverRegressionTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.05,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.MultiCurveSwapAADExampleTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.173,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.OIS3MCurveAADExampleTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 7.247,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.OptionQuoteConversionTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.039,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.ParametricSurfaceCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.096,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.ParametricVolatilityAADTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.054,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.SensitivityResultTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.036,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.interpolation.RandomVariableGridInterpolationAADTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.146,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.interpolation.RationalFunctionInterpolationAADTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.199,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.ModelAndAggregationContractTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.035,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.bond.BondAADTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.044,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.cds.CDSAADTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.053,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.curves.CurveApiParityAADTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.042,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.curves.DerivedBackendPreservationTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.073,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.curves.DerivedCurvesAADTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.056,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.curves.RegressionAndFactoryAADTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.1,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.CapAndSmileAADTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.255,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.CapletStoredStrikeAADTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.042,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.OptionAndLocalVolatilityAADTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.152,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.ParametricNativePriceAADTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.071,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.ParametricZeroVolatilityAADTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.042,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.StoredOptionStrikeAADTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.063,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.SurfaceBackendPreservationTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.065,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatility.caplet.CapletBootstrapAADTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.163,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatility.caplet.tenorconversion.CapletCorrelationIntegrationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.097,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatility.caplet.tenorconversion.CapletTenorAADTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.08,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.marketdata2.products.SwapLegAADTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.06,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.modelling.LIBORMarketModelHierarchyTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 2.141,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.AssetBlackScholesModelDescriptorTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 2.062,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.HestonModelDescriptorTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 2.374,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.InterestRateSwapLegDescriptorTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 3.275,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.MertonModelDescriptorTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 32.417,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.VarianceGammaModelDescriptorTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 31.528,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.xmlparser.FIPXMLParserTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.024,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.xmlparser.FPMLParserTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.037,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.modelling.productfactory.ModelWithProductFactoryTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 4.913,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.BrownianMotionTest",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 126.402,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.GammaProcessTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 4.129,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.RandomVariableFromDoubleArrayTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.02,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.RandomVariableTest",
+        "tests": 55,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 25.799,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.VarianceGammaTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 1.261,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.BachelierModelMonteCarloValuationTest",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 4,
+        "seconds": 2.064,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.BlackScholesMonteCarloValuationTest",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 10.93,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.DisplacedLognomalModelTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 1.176,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.HestonModelTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 7.606,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.InhomogenousBachelierModelMonteCarloValuationTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 1,
+        "seconds": 0.689,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.MertonModelTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 6.869,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.MonteCarloBlackScholesModelAsianOptionSensitivitiesTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.201,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.MonteCarloBlackScholesModelBermudanOptionSensitivitiesTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.455,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.MonteCarloBlackScholesModelDigitalOptionSensitivitiesTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 20.208,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.MonteCarloBlackScholesModelEuropeanOptionSensitivitiesTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.216,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.MonteCarloBlackScholesModelSensitivitiesTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 5.173,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.MonteCarloBlackScholesModelTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.139,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.VarianceGammaModelTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 2.224,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.models.MultiAssetBlackScholesModelTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 14.012,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.products.BlackScholesDeltaHedgedPortfolioTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 2.376,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.products.DeltaHedgedPortfolioWithAADTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 14.48,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.products.EuropeanOptionVegaPathwiseTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 1.871,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.assetderivativevaluation.products.ForwardAgreementWithFundingRequirementTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.296,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.automaticdifferentiation.MonteCarloBlackScholesModelDigitalOptionAADRegressionSensitivitiesTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.642,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiableArithmeticTest",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.021,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiableTest",
+        "tests": 52,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 147.739,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiableTypePriorityTest",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.045,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.automaticdifferentiation.backward.RandomVariableDifferentiableAADPerformanceTest",
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 268.488,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.automaticdifferentiation.backward.RandomVariableDifferentiableAADTest",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.019,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.automaticdifferentiation.forwardsensitivities.ForwardSensitivitiesTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.051,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.hybridassetinterestrate.CrossCurrencyLIBORMarketModelFromModelsTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 53.941,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.hybridassetinterestrate.HybridAssetLIBORModelMonteCarloSimulationFromModelsTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 1.628,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.CapValuationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 4.489,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.FundingCapacityTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 92.603,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.HullWhiteModelCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.741,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.HullWhiteModelTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 21.06,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.LIBORMarketModelCalibrationAADTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 81.307,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.LIBORMarketModelCalibrationSmileTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 19.967,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.LIBORMarketModelCalibrationTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 141.86,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.LIBORMarketModelInterpolationTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 35.142,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.LIBORMarketModelMultiCurveValuationTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 86.22,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.LIBORMarketModelNormalAADSensitivitiesTest",
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 35.388,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.LIBORMarketModelValuationTest",
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 80.367,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.LIBORMarketModelWithTenorRefinementCalibrationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 581.029,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.modelplugins.LIBORVolatilityModelFourParameterExponentialFormIntegratedTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 2.207,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.products.ForwardSensitivityDeltaHedgedPortfolioTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.067,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.products.InterestRateProductTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 3.733,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.products.SimpleCappedFlooredFloatingRateBondTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 7.871,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.products.SwapAnnuityTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.016,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.products.SwapLegTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 7.267,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.products.SwaptionAnalyticApproximationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 1.642,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.products.SwaptionNormalTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.758,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.products.components.ExposureTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 21.533,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.products.components.FundingCapacityTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.02,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.products.indices.LIBORIndexMultiCurveTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 27.518,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.products.indices.LIBORIndexTest",
+        "tests": 60,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 102.778,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.optimizer.LevenbergMarquardtTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.055,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.optimizer.OptimizerFactoryTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.055,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.optimizer.StochasticLevenbergMarquardtTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.075,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.optimizer.StochasticPathwiseLevenbergMarquardtTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.042,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.optimizer.StochasticPathwiseOptimizerFactoryRegressionTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.035,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.parser.CSVSwaptionParserTest",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.083,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.randomnumbers.AcceptanceRejectionRandomNumberGeneratorTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.657,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.randomnumbers.HighEntropyRandomNumberGeneratorTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.082,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.rootfinder.RootFindersTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.016,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.annuitymapping.AnnuityMappingTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.268,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.annuitymapping.NormalizingFunctionTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.253,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.calibration.SABRCubeCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 24.308,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.calibration.SABRCubeParallelCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 14.689,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.calibration.SABRShiftedSmileCalibrationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 7.841,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.calibration.StaticCubeCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 12.797,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.data.DataTablesTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.08,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.model.volatilities.SABRVolatilityCubeSharedParametersTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.371,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.model.volatilities.SABRVolatilityCubeTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.342,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.products.AnnuityDummyTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.383,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.products.CashSettledSwaptionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 9.579,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.singleswaprate.products.ConstantMaturitySwapTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 18.49,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.stochastic.ScalarTest",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.011,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.time.DayCountConventionTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.014,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.time.FloatingpointDateTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.779,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.time.ScheduleGeneratorTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.034,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.time.TimeDiscretizationTest",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.019,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.time.businessdaycalendar.BusinessdayCalendarAdjustmentTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.011,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.time.businessdaycalendar.BusinessdayCalendarTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.031,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.time.daycount.DayCountConvention_30E_360Test",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.012,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.time.daycount.DayCountConvention_30E_360_ISDATest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.02,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.tree.EuropeanAndAmericanOptionPricingTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.103,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.tree.PathDependentOptionTreeTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.581,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.util.CollectionsTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.011,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.util.FileUtilitiesTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.028,
+        "java_version": "11.0.21"
+      },
+      {
+        "class": "net.finmath.util.config.ConfigTreeTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.028,
+        "java_version": "11.0.21"
+      }
+    ],
+    "maven_summary": {
+      "tests": 987,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    "reporting_note": "Surefire summary counts987tests/2skips; per-class XML enumerates990cases/5skips because of the parameterized Bachelier skipped cases. Both report zero failures/errors; raw per-class counts are retained."
+  },
+  "java8": {
+    "scope": "partial full run; affected suites completed; remaining unrelated Monte Carlo tests intentionally terminated",
+    "full_run_completed": false,
+    "totals": {
+      "tests": 361,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "affected_totals": {
+      "tests": 215,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "source_note": "Before the mathematically identical allocation-free MarketInput.hashCode rewrite; final focused checks recorded separately.",
+    "classes": [
+      {
+        "class": "net.finmath.finitedifference.assetderivativevaluation.products.FiniteDifferenceVersusMonteCarloEuropeanOptionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 421.289,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.information.LibraryTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.031,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.integration.MonteCarloIntegratorTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.836,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.integration.PiecewiseContantDoubleUnaryOperatorTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.05,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.integration.SimpsonRealIntegratorTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.235,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.integration.TrapezoidalRealIntegratorTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.136,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.calibration.HybridCalibrationContractTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.134,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.calibration.UnifiedOIS3MExampleTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 48.011,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.internal.SwapLegCashflowsTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.258,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.MarketDefinitionTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.491,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.cds.CDSTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.635,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.CalibrationMultiCurveTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 1.432,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.CalibrationTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.509,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.CurveTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.085,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.DiscountCurveNelsonSiegelSvenssonTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.028,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.DiscountCurveSerializationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.069,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.ForwardCurveNelsonSiegelSvenssonTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.142,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.NelsonSiegelSvenssonBondCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.276,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.NelsonSiegelSvenssonCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 1.278,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.curves.locallinearregression.CurveEstimationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 2.292,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.volatilities.CapletVolatilitiesParametricCalibrationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 739.448,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.volatilities.CapletVolatilitiesParametricTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.449,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.model.volatilities.CapletVolatilitiesTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.297,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.products.DepositTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.065,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.products.ProductDefinitionsTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.437,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.products.SwapTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 18.928,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata.sensitivity.SensitivityMigrationTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.082,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.ActiveContractInputsTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.151,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.CalibrationSensitivityTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.159,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.ModelAndSolverRegressionTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.2,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.MultiCurveSwapAADExampleTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.723,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.OIS3MCurveAADExampleTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 16.447,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.OptionQuoteConversionTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.148,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.ParametricSurfaceCalibrationTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.372,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.ParametricVolatilityAADTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.29,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.calibration.SensitivityResultTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.121,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.interpolation.RandomVariableGridInterpolationAADTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.904,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.interpolation.RationalFunctionInterpolationAADTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.869,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.ModelAndAggregationContractTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.277,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.bond.BondAADTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.238,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.cds.CDSAADTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.434,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.curves.CurveApiParityAADTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.708,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.curves.DerivedBackendPreservationTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.26,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.curves.DerivedCurvesAADTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.299,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.curves.RegressionAndFactoryAADTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.693,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.CapAndSmileAADTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 1.062,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.CapletStoredStrikeAADTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.264,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.OptionAndLocalVolatilityAADTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.81,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.ParametricNativePriceAADTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.318,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.ParametricZeroVolatilityAADTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.306,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.StoredOptionStrikeAADTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.235,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatilities.SurfaceBackendPreservationTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 1.16,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatility.caplet.CapletBootstrapAADTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 1.617,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatility.caplet.tenorconversion.CapletCorrelationIntegrationTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.447,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.model.volatility.caplet.tenorconversion.CapletTenorAADTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.665,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.marketdata2.products.SwapLegAADTest",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.253,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.modelling.LIBORMarketModelHierarchyTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 7.221,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.AssetBlackScholesModelDescriptorTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 10.765,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.HestonModelDescriptorTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 10.306,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.InterestRateSwapLegDescriptorTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 19.338,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.MertonModelDescriptorTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 137.659,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.VarianceGammaModelDescriptorTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 48.421,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.xmlparser.FIPXMLParserTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.073,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.modelling.descriptor.xmlparser.FPMLParserTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.073,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.modelling.productfactory.ModelWithProductFactoryTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 18.454,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.montecarlo.RandomVariableFromDoubleArrayTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.152,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.LIBORMarketModelCalibrationAADTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 104.418,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.LIBORMarketModelMultiCurveValuationTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 370.341,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.montecarlo.interestrate.LIBORMarketModelValuationTest",
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 384.692,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.optimizer.LevenbergMarquardtTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.181,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.optimizer.OptimizerFactoryTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.205,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.optimizer.StochasticLevenbergMarquardtTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.25,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.optimizer.StochasticPathwiseLevenbergMarquardtTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.121,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.optimizer.StochasticPathwiseOptimizerFactoryRegressionTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.16,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.parser.CSVSwaptionParserTest",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.223,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.stochastic.ScalarTest",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.042,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.tree.EuropeanAndAmericanOptionPricingTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.354,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.tree.PathDependentOptionTreeTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 2.061,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.util.CollectionsTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.04,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.util.FileUtilitiesTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.116,
+        "java_version": "1.8.0_181"
+      },
+      {
+        "class": "net.finmath.util.config.ConfigTreeTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 0.097,
+        "java_version": "1.8.0_181"
+      }
+    ]
+  }
+}

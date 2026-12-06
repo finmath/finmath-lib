@@ -1,0 +1,31 @@
+probe=MarketdataMemoryProbe java=25.0.3+9-LTS-195 vm=Java HotSpot(TM) 64-Bit Server VM args=[-Xms512m, -Xmx512m, -XX:-DisableExplicitGC]
+units=bytes retained=post_gc_heap_delta pools=individual_peak_used rss=not_measured allocation=not_measured
+gc=requested_collection_count_observed_not_full_gc_guarantee baseline=validated_fixture_including_prebuilt_graph
+stage=existingSnapshotQuoteRisk warmup=200 iterations=2000 heap_baseline_after_gc=2628880 heap_before_final_gc=205096928 heap_after_gc=2631688 retained_heap_delta=2808 baseline_gc_observed=true final_gc_observed=true
+stage=existingSnapshotQuoteRisk pool=CodeHeap 'non-nmethods' type=Non-heap memory peak_used=1373120
+stage=existingSnapshotQuoteRisk pool=Metaspace type=Non-heap memory peak_used=2901600
+stage=existingSnapshotQuoteRisk pool=CodeHeap 'profiled nmethods' type=Non-heap memory peak_used=1843520
+stage=existingSnapshotQuoteRisk pool=Compressed Class Space type=Non-heap memory peak_used=261296
+stage=existingSnapshotQuoteRisk pool=G1 Eden Space type=Heap memory peak_used=321912832
+stage=existingSnapshotQuoteRisk pool=G1 Old Gen type=Heap memory peak_used=2628880
+stage=existingSnapshotQuoteRisk pool=G1 Survivor Space type=Heap memory peak_used=92880
+stage=existingSnapshotQuoteRisk pool=CodeHeap 'non-profiled nmethods' type=Non-heap memory peak_used=1154496
+stage=freshSnapshotQuoteRisk warmup=20 iterations=200 heap_baseline_after_gc=2651336 heap_before_final_gc=284571048 heap_after_gc=2651720 retained_heap_delta=384 baseline_gc_observed=true final_gc_observed=true
+stage=freshSnapshotQuoteRisk pool=CodeHeap 'non-nmethods' type=Non-heap memory peak_used=1375680
+stage=freshSnapshotQuoteRisk pool=Metaspace type=Non-heap memory peak_used=3008552
+stage=freshSnapshotQuoteRisk pool=CodeHeap 'profiled nmethods' type=Non-heap memory peak_used=1193472
+stage=freshSnapshotQuoteRisk pool=Compressed Class Space type=Non-heap memory peak_used=269312
+stage=freshSnapshotQuoteRisk pool=G1 Eden Space type=Heap memory peak_used=321912832
+stage=freshSnapshotQuoteRisk pool=G1 Old Gen type=Heap memory peak_used=2651336
+stage=freshSnapshotQuoteRisk pool=G1 Survivor Space type=Heap memory peak_used=901344
+stage=freshSnapshotQuoteRisk pool=CodeHeap 'non-profiled nmethods' type=Non-heap memory peak_used=973056
+stage=calibrateAndQuoteRisk warmup=3 iterations=25 heap_baseline_after_gc=2652568 heap_before_final_gc=213516424 heap_after_gc=2652808 retained_heap_delta=240 baseline_gc_observed=true final_gc_observed=true
+stage=calibrateAndQuoteRisk pool=CodeHeap 'non-nmethods' type=Non-heap memory peak_used=1504960
+stage=calibrateAndQuoteRisk pool=Metaspace type=Non-heap memory peak_used=3026824
+stage=calibrateAndQuoteRisk pool=CodeHeap 'profiled nmethods' type=Non-heap memory peak_used=1168896
+stage=calibrateAndQuoteRisk pool=Compressed Class Space type=Non-heap memory peak_used=269872
+stage=calibrateAndQuoteRisk pool=G1 Eden Space type=Heap memory peak_used=321912832
+stage=calibrateAndQuoteRisk pool=G1 Old Gen type=Heap memory peak_used=2652568
+stage=calibrateAndQuoteRisk pool=G1 Survivor Space type=Heap memory peak_used=120840
+stage=calibrateAndQuoteRisk pool=CodeHeap 'non-profiled nmethods' type=Non-heap memory peak_used=1205504
+consumed_checksum=25935.84438063528

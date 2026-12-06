@@ -124,9 +124,9 @@ public class DoubleBarrierBinaryOptionBlackScholesModelBoundary implements Finit
 		}
 
 		final double discountFactorAtTime =
-				model.getRiskFreeCurve().getDiscountFactor(effectiveTime);
+				model.getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime);
 		final double discountFactorAtMaturity =
-				model.getRiskFreeCurve().getDiscountFactor(option.getMaturity());
+				model.getRiskFreeCurve().getDiscountFactorAsDouble(option.getMaturity());
 
 		return option.getCashPayoff() * discountFactorAtMaturity / discountFactorAtTime;
 	}

@@ -401,7 +401,7 @@ public abstract class AbstractADI3D implements FDMSolver {
 		final double[] out = new double[getN()];
 
 		final double tSafe = Math.max(time, 1E-10);
-		final double discountFactor = getModel().getRiskFreeCurve().getDiscountFactor(tSafe);
+		final double discountFactor = getModel().getRiskFreeCurve().getDiscountFactorAsDouble(tSafe);
 		final double r = -Math.log(discountFactor) / tSafe;
 
 		for (int k2 = 1; k2 < getN2() - 1; k2++) {

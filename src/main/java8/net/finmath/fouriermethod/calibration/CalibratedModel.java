@@ -100,7 +100,7 @@ public class CalibratedModel {
 
 				for(int t = 0; t<numberOfMaturities; t++) {
 
-					final double[] currentStrikes = surface.getSmile(mats[t]).getStrikes();
+					final double[] currentStrikes = surface.getSmile(mats[t]).getStrikesAsDouble();
 
 					final EuropeanOptionSmile newPricer = pricer.getCloneWithModifiedParameters(mats[t],currentStrikes);
 
@@ -111,20 +111,20 @@ public class CalibratedModel {
 
 							if(targetConvention.equals(QuotingConvention.VOLATILITYLOGNORMAL)) {
 								//we convert prices into lognormal volatilities
-								final double forward = surface.getEquityForwardCurve().getDiscountFactor(mats[t]);
+								final double forward = surface.getEquityForwardCurve().getDiscountFactorAsDouble(mats[t]);
 								final double optionMaturity =mats[t];
 								final double optionStrike = currentStrikes[i];
-								final double payoffUnit = surface.getDiscountCurve().getDiscountFactor(mats[t]);
+								final double payoffUnit = surface.getDiscountCurve().getDiscountFactorAsDouble(mats[t]);
 								final double optionValue = currentModelPrices.get("valuePerStrike").apply(optionStrike);
 								vals.add(net.finmath.functions.AnalyticFormulas.blackScholesOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue));
 
 
 							}else if(targetConvention.equals(QuotingConvention.VOLATILITYNORMAL)) {
 								//we convert prices into normal volatilities
-								final double forward = surface.getEquityForwardCurve().getDiscountFactor(mats[t]);
+								final double forward = surface.getEquityForwardCurve().getDiscountFactorAsDouble(mats[t]);
 								final double optionMaturity =mats[t];
 								final double optionStrike = currentStrikes[i];
-								final double payoffUnit = surface.getDiscountCurve().getDiscountFactor(mats[t]);
+								final double payoffUnit = surface.getDiscountCurve().getDiscountFactorAsDouble(mats[t]);
 								final double optionValue = currentModelPrices.get("valuePerStrike").apply(optionStrike);
 								vals.add(net.finmath.functions.AnalyticFormulas.bachelierOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue));
 							}else {
@@ -173,12 +173,12 @@ public class CalibratedModel {
 
 		for(int t = 0; t<numberOfMaturities; t++) {
 			final double mat = mats[t];
-			final double[] myStrikes = surface.getSurface().get(mat).getStrikes();
+			final double[] myStrikes = surface.getSurface().get(mat).getStrikesAsDouble();
 
 			final OptionSmileData smileOfInterest = surface.getSurface().get(mat);
 
 			for(int k = 0; k < myStrikes.length; k++) {
-				vals.add(smileOfInterest.getSmile().get(myStrikes[k]).getValue());
+				vals.add(smileOfInterest.getSmile().get(myStrikes[k]).getValueAsDouble());
 			}
 
 		}
@@ -214,7 +214,7 @@ public class CalibratedModel {
 		for(int t = 0; t<numberOfMaturities; t++) {
 			T = mats[t];
 			final OptionSmileData currentSmile = surface.getSmile(mats[t]);
-			final double[] currentStrikes = currentSmile.getStrikes();
+			final double[] currentStrikes = currentSmile.getStrikesAsDouble();
 
 			final EuropeanOptionSmile newPricer = pricer.getCloneWithModifiedParameters(mats[t],currentStrikes);
 
@@ -223,24 +223,24 @@ public class CalibratedModel {
 
 				for(int i = 0; i<currentStrikes.length;i++) {
 					K = currentStrikes[i];
-					targetValue = currentSmile.getOption(currentStrikes[i]).getValue();
+					targetValue = currentSmile.getOption(currentStrikes[i]).getValueAsDouble();
 
 					if(targetConvention.equals(QuotingConvention.VOLATILITYLOGNORMAL)) {
 						//we convert prices into lognormal volatilities
-						final double forward = surface.getEquityForwardCurve().getDiscountFactor(mats[t]);
+						final double forward = surface.getEquityForwardCurve().getDiscountFactorAsDouble(mats[t]);
 						final double optionMaturity =mats[t];
 						final double optionStrike = currentStrikes[i];
-						final double payoffUnit = surface.getDiscountCurve().getDiscountFactor(mats[t]);
+						final double payoffUnit = surface.getDiscountCurve().getDiscountFactorAsDouble(mats[t]);
 						final double optionValue = currentModelPrices.get("valuePerStrike").apply(optionStrike);//currentModelPrices.get(currentStrikes[i]);
 						value = net.finmath.functions.AnalyticFormulas.blackScholesOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue);
 
 
 					}else if(targetConvention.equals(QuotingConvention.VOLATILITYNORMAL)) {
 						//we convert prices into normal volatilities
-						final double forward = surface.getEquityForwardCurve().getDiscountFactor(mats[t]);
+						final double forward = surface.getEquityForwardCurve().getDiscountFactorAsDouble(mats[t]);
 						final double optionMaturity =mats[t];
 						final double optionStrike = currentStrikes[i];
-						final double payoffUnit = surface.getDiscountCurve().getDiscountFactor(mats[t]);
+						final double payoffUnit = surface.getDiscountCurve().getDiscountFactorAsDouble(mats[t]);
 						final double optionValue = currentModelPrices.get("valuePerStrike").apply(optionStrike);//currentModelPrices.get(currentStrikes[i]);
 						value = net.finmath.functions.AnalyticFormulas.bachelierOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue);
 					}else {

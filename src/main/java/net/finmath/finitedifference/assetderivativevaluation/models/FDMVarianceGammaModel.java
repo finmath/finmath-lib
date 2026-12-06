@@ -520,10 +520,10 @@ public class FDMVarianceGammaModel implements FiniteDifferenceEquityModel {
 
 		final double[] result = new double[1];
 
-		final double rF = getRiskFreeCurve().getDiscountFactor(effectiveTime);
+		final double rF = getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime);
 		final double riskFreeRate = -Math.log(rF) / effectiveTime;
 
-		final double dY = getDividendYieldCurve().getDiscountFactor(effectiveTime);
+		final double dY = getDividendYieldCurve().getDiscountFactorAsDouble(effectiveTime);
 		final double dividendYieldRate = -Math.log(dY) / effectiveTime;
 
 		result[0] = (riskFreeRate - dividendYieldRate) * stateVariables[0];

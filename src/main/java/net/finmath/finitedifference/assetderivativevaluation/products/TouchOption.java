@@ -1238,9 +1238,9 @@ FiniteDifferenceOneDimensionalKnockInProduct {
 		final double runningTime = Math.max(maturity - tau, 0.0);
 
 		final double discountFactorAtTime =
-				model.getRiskFreeCurve().getDiscountFactor(runningTime);
+				model.getRiskFreeCurve().getDiscountFactorAsDouble(runningTime);
 		final double discountFactorAtMaturity =
-				model.getRiskFreeCurve().getDiscountFactor(maturity);
+				model.getRiskFreeCurve().getDiscountFactorAsDouble(maturity);
 
 		return payoffAmount * discountFactorAtMaturity / discountFactorAtTime;
 	}
@@ -1419,8 +1419,8 @@ FiniteDifferenceOneDimensionalKnockInProduct {
 		}
 
 		final double safeTime = Math.max(time, 1E-12);
-		final double dfTime = model.getRiskFreeCurve().getDiscountFactor(safeTime);
-		final double dfMat = model.getRiskFreeCurve().getDiscountFactor(maturity);
+		final double dfTime = model.getRiskFreeCurve().getDiscountFactorAsDouble(safeTime);
+		final double dfMat = model.getRiskFreeCurve().getDiscountFactorAsDouble(maturity);
 
 		return payoffAmount * dfMat / dfTime;
 	}
@@ -1630,9 +1630,9 @@ FiniteDifferenceOneDimensionalKnockInProduct {
 			}
 
 			final double discountFactorAtTime =
-					model.getRiskFreeCurve().getDiscountFactor(effectiveTime);
+					model.getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime);
 			final double discountFactorAtMaturity =
-					model.getRiskFreeCurve().getDiscountFactor(maturity);
+					model.getRiskFreeCurve().getDiscountFactorAsDouble(maturity);
 
 			return payoffAmount * discountFactorAtMaturity / discountFactorAtTime;
 		}

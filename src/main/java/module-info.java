@@ -31,6 +31,8 @@ module net.finmath.lib {
 	exports net.finmath.interpolation;
 	//	exports net.finmath.marketdata;
 	exports net.finmath.marketdata.calibration;
+	exports net.finmath.marketdata.interpolation;
+	exports net.finmath.marketdata.model.cds;
 	exports net.finmath.marketdata.model;
 	exports net.finmath.marketdata.model.bond;
 	exports net.finmath.marketdata.model.curves;
@@ -40,13 +42,7 @@ module net.finmath.lib {
 	exports net.finmath.marketdata.model.volatility.caplet.smile;
 	exports net.finmath.marketdata.model.volatility.caplet.tenorconversion;
 	exports net.finmath.marketdata.products;
-	//	exports net.finmath.marketdata2;
-	exports net.finmath.marketdata2.calibration;
-	exports net.finmath.marketdata2.interpolation;
-	exports net.finmath.marketdata2.model;
-	exports net.finmath.marketdata2.model.curves;
-	exports net.finmath.marketdata2.model.volatilities;
-	exports net.finmath.marketdata2.products;
+	exports net.finmath.marketdata.sensitivity;
 	exports net.finmath.modelling;
 	exports net.finmath.modelling.descriptor;
 	exports net.finmath.modelling.descriptor.xmlparser;

@@ -37,7 +37,7 @@ public class ForwardCurveIndex extends AbstractIndex {
 
 	@Override
 	public RandomVariable getValue(final double evaluationTime, final TermStructureMonteCarloSimulationModel model) {
-		return new RandomVariableFromDoubleArray(forwardCurve.getForward(null,  evaluationTime));
+		return new RandomVariableFromDoubleArray(forwardCurve.getForwardAsDouble(null,  evaluationTime));
 	}
 
 	@Override

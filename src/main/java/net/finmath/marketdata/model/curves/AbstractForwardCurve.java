@@ -6,11 +6,14 @@
 
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 import net.finmath.time.FloatingpointDate;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendar;
 
@@ -48,11 +51,16 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 	 * @param interpolationEntity The entity interpolated/extrapolated.
 	 * @param discountCurveName The name of the discount curve associated with this forward curve (e.g. OIS for collateralized forwards).
 	 */
-	public AbstractForwardCurve(final String name, final LocalDate referenceDate, final String paymentOffsetCode,
+	public AbstractForwardCurve(final String name,
+			final LocalDate referenceDate,
+			final String paymentOffsetCode,
 			final BusinessdayCalendar paymentBusinessdayCalendar,
 			final BusinessdayCalendar.DateRollConvention paymentDateRollConvention,
-			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod,
-			final InterpolationEntity interpolationEntity, final String discountCurveName) {
+			final InterpolationMethod interpolationMethod,
+			final ExtrapolationMethod extrapolationMethod,
+			final InterpolationEntity interpolationEntity,
+			final String discountCurveName) {
+
 		super(name, referenceDate, interpolationMethod, extrapolationMethod, interpolationEntity);
 		this.paymentOffsetCode = paymentOffsetCode;
 		this.paymentBusinessdayCalendar = paymentBusinessdayCalendar;
@@ -73,7 +81,12 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 	 * @param paymentDateRollConvention The date roll convention used for adjusting the payment date.
 	 * @param discountCurveName The name of the discount curve associated with this forward curve (e.g. OIS for collateralized forwards).
 	 */
-	public AbstractForwardCurve(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final String discountCurveName) {
+	public AbstractForwardCurve(final String name,
+			final LocalDate referenceDate,
+			final String paymentOffsetCode,
+			final BusinessdayCalendar paymentBusinessdayCalendar,
+			final BusinessdayCalendar.DateRollConvention paymentDateRollConvention,
+			final String discountCurveName) {
 		this(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE, discountCurveName);
 	}
 
@@ -95,11 +108,17 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 		paymentDateRollConvention = null;
 	}
 
+	/* (non-Javadoc)
+	 * @see net.finmath.marketdata.model.curves.ForwardCurve#getDiscountCurveName()
+	 */
 	@Override
 	public String getDiscountCurveName() {
 		return discountCurveName;
 	}
 
+	/* (non-Javadoc)
+	 * @see net.finmath.marketdata.model.curves.ForwardCurve#getPaymentOffset(double)
+	 */
 	@Override
 	public double getPaymentOffset(final double fixingTime) {
 		if(getPaymentOffsetCode() == null) {
@@ -131,9 +150,9 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 	 * @param fixingTimes The given fixing times.
 	 * @return The forward rates.
 	 */
-	public double[] getForwards(final AnalyticModel model, final double[] fixingTimes)
+	public RandomVariable[] getForwards(final AnalyticModel model, final double[] fixingTimes)
 	{
-		final double[] values = new double[fixingTimes.length];
+		final RandomVariable[] values = new RandomVariable[fixingTimes.length];
 
 		for(int i=0; i<fixingTimes.length; i++) {
 			values[i] = getForward(model, fixingTimes[i]);
@@ -158,4 +177,7 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 	public BusinessdayCalendar.DateRollConvention getPaymentDateRollConvention() {
 		return paymentDateRollConvention;
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double[] getForwardsAsDouble(final AnalyticModel model, final double[] fixingTimes) { return ScalarAdapter.toDoubleArray(getForwards(model, fixingTimes)); }
 }

@@ -36,10 +36,10 @@ public class SwaptionATM extends AbstractTermStructureMonteCarloProduct implemen
 		final DiscountCurve discountCurve = model.getModel().getAnalyticModel() != null ? model.getModel().getAnalyticModel().getDiscountCurve(forwardCurve.getDiscountCurveName()) : null;
 
 		final double optionMaturity = tenor.getTime(0);
-		final double swapAnnuity = discountCurve != null ? SwapAnnuity.getSwapAnnuity(tenor, discountCurve) : SwapAnnuity.getSwapAnnuity(tenor, forwardCurve);
+		final double swapAnnuity = discountCurve != null ? SwapAnnuity.getSwapAnnuityAsDouble(tenor, discountCurve) : SwapAnnuity.getSwapAnnuityAsDouble(tenor, forwardCurve);
 
 		// Swaption is per definition at the money in this class
-		final double parSwapRate = Swap.getForwardSwapRate(new RegularSchedule(tenor), new RegularSchedule(tenor), forwardCurve, model.getModel().getAnalyticModel());
+		final double parSwapRate = Swap.getForwardSwapRateAsDouble(new RegularSchedule(tenor), new RegularSchedule(tenor), forwardCurve, model.getModel().getAnalyticModel());
 
 		// define an atm swaption
 		final TermStructureMonteCarloProduct swaption = new Swaption(tenor.getTime(0), tenor, parSwapRate);

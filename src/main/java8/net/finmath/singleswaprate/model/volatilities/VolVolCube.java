@@ -76,7 +76,7 @@ public class VolVolCube implements VolatilityCube {
 		final ExponentialCorrelationCurve correlation = new ExponentialCorrelationCurve(name, referenceDate, baseTermination, cube.getCorrelationDecay());
 
 		double value = cube.getValue(model, termination, maturity, strike, quotingConvention);
-		value *= correlation.getValue(termination);
+		value *= correlation.getValueAsDouble(termination);
 		value *= periodLength /(1.0 +periodLength *rateInterpolator.getValue(termination));
 
 		return value;

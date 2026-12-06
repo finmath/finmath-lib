@@ -79,7 +79,7 @@ public class CurveTest {
 
 		// Define the objective function
 		final Optimizer optimizer = new LevenbergMarquardt(
-				curve.getParameter()	/* initial parameters */,
+				curve.getParameterAsDouble()	/* initial parameters */,
 				givenValues				/* target values */,
 				100,					/* max iterations */
 				Runtime.getRuntime().availableProcessors() /* max number of threads */
@@ -98,7 +98,7 @@ public class CurveTest {
 				}
 
 				for(int valueIndex=0; valueIndex<values.length; valueIndex++) {
-					values[valueIndex] = curveGuess.getValue(givenTimes[valueIndex]);
+					values[valueIndex] = curveGuess.getValueAsDouble(givenTimes[valueIndex]);
 				}
 			}
 		};
@@ -110,13 +110,13 @@ public class CurveTest {
 
 		// Print out fitted curve
 		for(double time = -2.0; time < 5.0; time += 0.1) {
-			System.out.println(numberFormat.format(time) + "\t" + numberFormat.format(fittedCurve.getValue(time)));
+			System.out.println(numberFormat.format(time) + "\t" + numberFormat.format(fittedCurve.getValueAsDouble(time)));
 		}
 
 		// Check fitted curve
 		double errorSum = 0.0;
 		for(int pointIndex = 0; pointIndex<givenTimes.length; pointIndex++) {
-			errorSum += fittedCurve.getValue(givenTimes[pointIndex]) - givenValues[pointIndex];
+			errorSum += fittedCurve.getValueAsDouble(givenTimes[pointIndex]) - givenValues[pointIndex];
 		}
 		System.out.println("Mean deviation: " + errorSum);
 

@@ -51,13 +51,13 @@ public class DepositTest {
 		Deposit depo = new Deposit(sched, 0.01, dcName);
 
 		// determine market rate for this deposit
-		final double rate = depo.getRate(model);
+		final double rate = depo.getRateAsDouble(model);
 
 		// setup depo as market deposit
 		depo = new Deposit(sched, rate, dcName);
 
 		// check that value of depo is zero
-		Assert.assertEquals("Price deviation", 0., depo.getValue(model), accuracy);
+		Assert.assertEquals("Price deviation", 0., depo.getValueAsDouble(model), accuracy);
 
 	}
 
@@ -78,7 +78,7 @@ public class DepositTest {
 				sched.getPeriodEnd(0), false, dcName);
 
 		Assert.assertEquals("Value deviation between depo and its cashflows", 0.,
-				depo.getValue(model) - payout.getValue(model) - payback.getValue(model), accuracy);
+				depo.getValueAsDouble(model) - payout.getValueAsDouble(model) - payback.getValueAsDouble(model), accuracy);
 	}
 
 	/**
@@ -89,18 +89,18 @@ public class DepositTest {
 
 		// set up deposit
 		Deposit depo = new Deposit(sched, 0.1, dcName);
-		final double rate = depo.getRate(model);
+		final double rate = depo.getRateAsDouble(model);
 		depo =  new Deposit(sched, rate, dcName);
 
 		// deposit has been fixed at market conditions => value 0
 		Assert.assertEquals("Value today", 0.,
-				depo.getValue(0., model), accuracy);
+				depo.getValueAsDouble(0., model), accuracy);
 		// after maturity deposit has value 0
 		Assert.assertEquals("Value after maturity", 0.,
-				depo.getValue(1., model), accuracy);
+				depo.getValueAsDouble(1., model), accuracy);
 		// after payout only the payback is expected and rate > 0 => value > 0
 		Assert.assertTrue("Value after payout must be positive",
-				depo.getValue(5 / 360., model)>0.);
+				depo.getValueAsDouble(5 / 360., model)>0.);
 
 	}
 }

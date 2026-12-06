@@ -6,9 +6,12 @@
 
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * A piecewise curve. The curve consists of a base curve and a second curve.
@@ -53,7 +56,12 @@ public class PiecewiseCurve extends AbstractCurve implements Curve {
 
 		@Override
 		public Curve build() throws CloneNotSupportedException {
-			final PiecewiseCurve buildCurve = curve.clone();
+			final PiecewiseCurve buildCurve;
+			try {
+				buildCurve = curve.clone();
+			} catch(final CloneNotSupportedException exception) {
+				throw new IllegalStateException("Base curve cannot be cloned.", exception);
+			}
 			buildCurve.baseCurve = super.build();
 			curve = null;
 			return buildCurve;
@@ -71,12 +79,12 @@ public class PiecewiseCurve extends AbstractCurve implements Curve {
 	}
 
 	@Override
-	public double[] getParameter() {
+	public RandomVariable[] getParameter() {
 		return baseCurve.getParameter();
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
+	public void setParameter(final RandomVariable[] parameter) {
 		baseCurve.setParameter(parameter);
 	}
 
@@ -119,12 +127,12 @@ public class PiecewiseCurve extends AbstractCurve implements Curve {
 	}
 
 	@Override
-	public double getValue(final double time) {
+	public RandomVariable getValue(final double time) {
 		return getValue(null, time);
 	}
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
 		if(time >fixedPartStartTime && time < fixedPartEndTime) {
 			return fixedPartCurve.getValue(model, time);
 		}
@@ -134,7 +142,7 @@ public class PiecewiseCurve extends AbstractCurve implements Curve {
 	}
 
 	@Override
-	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException {
+	public Curve getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException {
 		final PiecewiseCurve newCurve = clone();
 		newCurve.baseCurve = baseCurve.getCloneForParameter(value);
 
@@ -159,4 +167,19 @@ public class PiecewiseCurve extends AbstractCurve implements Curve {
 		+ ", getFixedPartEndTime()=" + getFixedPartEndTime()
 		+ ", toString()=" + super.toString() + "]";
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value)); }
 }

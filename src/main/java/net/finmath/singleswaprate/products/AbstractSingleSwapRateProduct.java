@@ -129,7 +129,7 @@ public abstract class AbstractSingleSwapRateProduct extends AbstractAnalyticVola
 		} else {
 			forwardCurve = model.getForwardCurve(getForwardCurveName());
 		}
-		forwardSwapRate	= Swap.getForwardSwapRate(getFixSchedule(), getFloatSchedule(), forwardCurve, model);
+		forwardSwapRate	= Swap.getForwardSwapRateAsDouble(getFixSchedule(), getFloatSchedule(), forwardCurve, model);
 
 		// check if there is an annuity mapping provided, otherwise get new one.
 		final AnnuityMapping internalAnnuityMapping = annuityMapping == null ? buildAnnuityMapping(model) : annuityMapping;
@@ -154,8 +154,8 @@ public abstract class AbstractSingleSwapRateProduct extends AbstractAnalyticVola
 		double value = ((payoffFunction(forwardSwapRate, internalAnnuityMapping, model)) + receiverLeg + payerLeg
 				+ singularAddon(forwardSwapRate, internalAnnuityMapping, model));
 		if(evaluationTime != getFixSchedule().getPeriodStart(0)) {
-			value *= model.getDiscountCurve(getDiscountCurveName()).getDiscountFactor(model, getFixSchedule().getPeriodStart(0))
-					/ model.getDiscountCurve(getDiscountCurveName()).getDiscountFactor(model, evaluationTime);
+			value *= model.getDiscountCurve(getDiscountCurveName()).getDiscountFactorAsDouble(model, getFixSchedule().getPeriodStart(0))
+					/ model.getDiscountCurve(getDiscountCurveName()).getDiscountFactorAsDouble(model, evaluationTime);
 		}
 		return value;
 	}

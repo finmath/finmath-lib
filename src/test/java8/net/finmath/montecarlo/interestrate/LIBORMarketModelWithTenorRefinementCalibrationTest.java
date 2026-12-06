@@ -1013,14 +1013,14 @@ public class LIBORMarketModelWithTenorRefinementCalibrationTest {
 		Assert.assertEquals("Calibration accurarcy", 0.0, solver.getAccuracy(), 1E-3);
 
 		// Get best parameters
-		final double[] parametersBest = calibratedModel.getDiscountCurve(discountCurveInterpolation.getName()).getParameter();
+		final double[] parametersBest = calibratedModel.getDiscountCurve(discountCurveInterpolation.getName()).getParameterAsDouble();
 
 		// Test calibration
 		model			= calibratedModel;
 
 		double squaredErrorSum = 0.0;
 		for(final AnalyticProduct c : calibrationProducts) {
-			final double value = c.getValue(0.0, model);
+			final double value = c.getValueAsDouble(0.0, model);
 			final double valueTaget = 0.0;
 			final double error = value - valueTaget;
 			squaredErrorSum += error*error;
@@ -1032,12 +1032,12 @@ public class LIBORMarketModelWithTenorRefinementCalibrationTest {
 		System.out.println("Calibrated discount curve: ");
 		for(int i=0; i<curveMaturities.length; i++) {
 			final double maturity = curveMaturities[i];
-			System.out.println(maturity + "\t" + calibratedModel.getDiscountCurve(discountCurveInterpolation.getName()).getDiscountFactor(maturity));
+			System.out.println(maturity + "\t" + calibratedModel.getDiscountCurve(discountCurveInterpolation.getName()).getDiscountFactorAsDouble(maturity));
 		}
 		return model;
 	}
 
 	private static double getParSwaprate(final ForwardCurve forwardCurve, final DiscountCurve discountCurve, final double[] swapTenor) {
-		return net.finmath.marketdata.products.Swap.getForwardSwapRate(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurve, discountCurve);
+		return net.finmath.marketdata.products.Swap.getForwardSwapRateAsDouble(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurve, discountCurve);
 	}
 }

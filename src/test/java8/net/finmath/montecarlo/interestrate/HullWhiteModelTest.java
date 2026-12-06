@@ -301,7 +301,7 @@ public class HullWhiteModelTest {
 			if(discountCurve == null) {
 				discountCurve = new DiscountCurveFromForwardCurve(hullWhiteModelSimulation.getModel().getForwardRateCurve());
 			}
-			final double valueAnalytic = discountCurve.getDiscountFactor(maturity);
+			final double valueAnalytic = discountCurve.getDiscountFactorAsDouble(maturity);
 			System.out.print(formatterValue.format(valueAnalytic) + "          ");
 
 			// Absolute deviation
@@ -380,7 +380,7 @@ public class HullWhiteModelTest {
 			final AnalyticModel model = hullWhiteModelSimulation.getModel().getAnalyticModel();
 
 			// Par swap rate
-			final double swaprate = net.finmath.marketdata.products.Swap.getForwardSwapRate(fixLegSchedule, floatLegSchedule, forwardCurve, model);
+			final double swaprate = net.finmath.marketdata.products.Swap.getForwardSwapRateAsDouble(fixLegSchedule, floatLegSchedule, forwardCurve, model);
 
 			//Create libor index for Monte-Carlo swap
 			final AbstractIndex libor = new LIBORIndex(forwardCurve.getName(), "EUR", "6M", floatMetaSchedule.getBusinessdayCalendar(), floatMetaSchedule.getDateRollConvention());
@@ -934,14 +934,14 @@ public class HullWhiteModelTest {
 	private static double getParSwaprate(final LIBORModelMonteCarloSimulationModel liborMarketModel, final Schedule fixLeg, final Schedule floatLeg, final String tenorCode) {
 		final ForwardCurve forwardCurve = liborMarketModel.getModel().getForwardRateCurve();
 		final AnalyticModel analyticModel = liborMarketModel.getModel().getAnalyticModel();
-		return net.finmath.marketdata.products.Swap.getForwardSwapRate(fixLeg, floatLeg, forwardCurve, analyticModel);
+		return net.finmath.marketdata.products.Swap.getForwardSwapRateAsDouble(fixLeg, floatLeg, forwardCurve, analyticModel);
 	}
 
 	private static double getParSwaprate(final LIBORModelMonteCarloSimulationModel liborMarketModel, final double[] swapTenor, final String tenorCode) {
 		final DiscountCurve discountCurve = liborMarketModel.getModel().getDiscountCurve();
 		final ForwardCurve forwardCurve = liborMarketModel.getModel().getForwardRateCurve();
 		final AnalyticModel analyticModel = liborMarketModel.getModel().getAnalyticModel();
-		return net.finmath.marketdata.products.Swap.getForwardSwapRate(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor),
+		return net.finmath.marketdata.products.Swap.getForwardSwapRateAsDouble(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor),
 				forwardCurve,
 				discountCurve);
 	}
@@ -951,6 +951,6 @@ public class HullWhiteModelTest {
 		if(discountCurve == null) {
 			discountCurve = new DiscountCurveFromForwardCurve(liborMarketModel.getModel().getForwardRateCurve());
 		}
-		return net.finmath.marketdata.products.SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor), discountCurve);
+		return net.finmath.marketdata.products.SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor), discountCurve);
 	}
 }

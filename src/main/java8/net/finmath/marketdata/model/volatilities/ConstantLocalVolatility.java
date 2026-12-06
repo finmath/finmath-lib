@@ -1,5 +1,9 @@
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+
 /**
  * Constant local volatility, representing the classical Black-Scholes case.
  *
@@ -10,15 +14,15 @@ public class ConstantLocalVolatility implements LocalVolatility {
 	/**
 	 * The volatility.
 	 */
-	private final double volatility;
+	private final RandomVariable volatility;
 
 	/**
 	 * Creates a constant local volatility.
 	 *
 	 * @param volatility The volatility.
 	 */
-	public ConstantLocalVolatility(final double volatility) {
-		if (volatility < 0.0 || Double.isNaN(volatility) || Double.isInfinite(volatility)) {
+	public ConstantLocalVolatility(final RandomVariable volatility) {
+		if (volatility.getMin() < 0.0 || !Double.isFinite(volatility.getMax()) || volatility.isNaN().getMax() > 0) {
 			throw new IllegalArgumentException("Volatility must be non-negative and finite.");
 		}
 
@@ -26,7 +30,7 @@ public class ConstantLocalVolatility implements LocalVolatility {
 	}
 
 	@Override
-	public double getValue(final double time, final double assetValue) {
+	public RandomVariable getValue(final double time, final double assetValue) {
 		return volatility;
 	}
 
@@ -35,7 +39,27 @@ public class ConstantLocalVolatility implements LocalVolatility {
 	 *
 	 * @return The volatility.
 	 */
-	public double getVolatility() {
+	public RandomVariable getVolatility() {
 		return volatility;
+	}
+	@Override
+	public RandomVariable getValue(final double time, final RandomVariable assetValue) {
+		return getValue(time, 0.0);
+	}
+
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public ConstantLocalVolatility(final double volatility) {
+		this(ScalarAdapter.toRandomVariable(volatility));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double time, final double assetValue) {
+		return ScalarAdapter.toDouble(getValue(time, assetValue));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getVolatilityAsDouble() {
+		return ScalarAdapter.toDouble(getVolatility());
 	}
 }

@@ -283,7 +283,7 @@ public class CalibrationMultiCurveTest {
 		double sumOfSquaredErrors = 0.0;
 		for(final CalibrationSpec calibratedSpec : calibrationSpecs) {
 			final AnalyticProduct product = calibratedCurves.getCalibrationProductForSpec(calibratedSpec);
-			final double value = product.getValue(0.0, calibratedModel);
+			final double value = product.getValueAsDouble(0.0, calibratedModel);
 			sumOfSquaredErrors += value*value;
 		}
 

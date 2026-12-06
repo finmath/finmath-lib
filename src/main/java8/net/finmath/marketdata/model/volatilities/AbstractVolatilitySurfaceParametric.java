@@ -6,7 +6,10 @@
 
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
+import net.finmath.stochastic.RandomVariable;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -24,7 +27,8 @@ import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.ForwardCurve;
 import net.finmath.marketdata.products.AnalyticProduct;
-import net.finmath.optimizer.OptimizerFactory;
+import net.finmath.optimizer.StochasticOptimizerFactory;
+import net.finmath.optimizer.StochasticPathwiseOptimizerFactoryLevenbergMarquardt;
 import net.finmath.optimizer.SolverException;
 import net.finmath.time.daycount.DayCountConvention;
 
@@ -55,14 +59,14 @@ public abstract class AbstractVolatilitySurfaceParametric extends AbstractVolati
 	 * @throws CloneNotSupportedException Thrown if this object cannot be cloned.
 	 */
 	@Override
-	public abstract AbstractVolatilitySurfaceParametric getCloneForParameter(double[] value) throws CloneNotSupportedException;
+	public abstract AbstractVolatilitySurfaceParametric getCloneForParameter(RandomVariable[] value) throws CloneNotSupportedException;
 
 	public AbstractVolatilitySurfaceParametric getCloneCalibrated(final AnalyticModel calibrationModel, final Vector<AnalyticProduct> calibrationProducts, final List<Double> calibrationTargetValues, final Map<String,Object> calibrationParameters) throws CalculationException, SolverException {
 		return getCloneCalibrated(calibrationModel, calibrationProducts, calibrationTargetValues, calibrationParameters, null);
 	}
 
 	public AbstractVolatilitySurfaceParametric getCloneCalibrated(final AnalyticModel calibrationModel, final Vector<AnalyticProduct> calibrationProducts, final List<Double> calibrationTargetValues, final Map<String,Object> calibrationParameters, final ParameterTransformation parameterTransformation) throws CalculationException, SolverException {
-		return getCloneCalibrated(calibrationModel, calibrationProducts, calibrationTargetValues, calibrationParameters, parameterTransformation, null);
+		return getCloneCalibratedWithStochasticOptimizer(calibrationModel, calibrationProducts, calibrationTargetValues, calibrationParameters, parameterTransformation, null);
 	}
 
 	/**
@@ -78,7 +82,7 @@ public abstract class AbstractVolatilitySurfaceParametric extends AbstractVolati
 	 * @return An object having the same type as this one, using (hopefully) calibrated parameters.
 	 * @throws SolverException Exception thrown when solver fails.
 	 */
-	public AbstractVolatilitySurfaceParametric getCloneCalibrated(final AnalyticModel calibrationModel, final Vector<AnalyticProduct> calibrationProducts, final List<Double> calibrationTargetValues, Map<String,Object> calibrationParameters, final ParameterTransformation parameterTransformation, final OptimizerFactory optimizerFactory) throws SolverException {
+	public AbstractVolatilitySurfaceParametric getCloneCalibratedWithStochasticOptimizer(final AnalyticModel calibrationModel, final Vector<AnalyticProduct> calibrationProducts, final List<Double> calibrationTargetValues, Map<String,Object> calibrationParameters, final ParameterTransformation parameterTransformation, final StochasticOptimizerFactory optimizerFactory) throws SolverException {
 		if(calibrationParameters == null) {
 			calibrationParameters = new HashMap<>();
 		}
@@ -86,13 +90,15 @@ public abstract class AbstractVolatilitySurfaceParametric extends AbstractVolati
 		final Double	accuracyParameter		= (Double)calibrationParameters.get("accuracy");
 		final Double	evaluationTimeParameter		= (Double)calibrationParameters.get("evaluationTime");
 
-		// @TODO currently ignored, we use the setting form the OptimizerFactory
 		final int maxIterations		= maxIterationsParameter != null ? maxIterationsParameter.intValue() : 600;
 		final double accuracy			= accuracyParameter != null ? accuracyParameter.doubleValue() : 1E-8;
 		final double evaluationTime	= evaluationTimeParameter != null ? evaluationTimeParameter.doubleValue() : 0.0;
 
 		final AnalyticModel model = calibrationModel.addVolatilitySurfaces(this);
-		final Solver solver = new Solver(model, calibrationProducts, calibrationTargetValues, parameterTransformation, evaluationTime, optimizerFactory);
+		final int maxThreads=Math.min(2*Math.max(Runtime.getRuntime().availableProcessors(),1),getParameter().length);
+		final StochasticOptimizerFactory selectedFactory=optimizerFactory==null
+				? new StochasticPathwiseOptimizerFactoryLevenbergMarquardt(maxIterations,accuracy,maxThreads) : optimizerFactory;
+		final Solver solver = Solver.withStochasticOptimizer(model, calibrationProducts, calibrationTargetValues, parameterTransformation, evaluationTime, selectedFactory);
 
 		final Set<ParameterObject> objectsToCalibrate = new HashSet<>();
 		objectsToCalibrate.add(this);
@@ -107,5 +113,15 @@ public abstract class AbstractVolatilitySurfaceParametric extends AbstractVolati
 		}
 
 		return (AbstractVolatilitySurfaceParametric)modelCalibrated.getVolatilitySurface(this.getName());
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public AbstractVolatilitySurfaceParametric getCloneForParameter(double[] value) throws CloneNotSupportedException {
+		return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value));
+	}
+
+	/** Calibrate through the legacy scalar optimizer API using the same RV valuation equations. */
+	public AbstractVolatilitySurfaceParametric getCloneCalibrated(final AnalyticModel calibrationModel, final Vector<AnalyticProduct> calibrationProducts, final List<Double> calibrationTargetValues, final Map<String,Object> calibrationParameters, final ParameterTransformation parameterTransformation, final net.finmath.optimizer.OptimizerFactory optimizerFactory) throws SolverException {
+		return getCloneCalibratedWithStochasticOptimizer(calibrationModel, calibrationProducts, calibrationTargetValues, calibrationParameters, parameterTransformation, optimizerFactory == null ? null : net.finmath.marketdata.internal.ScalarOptimizerAdapter.of(optimizerFactory));
 	}
 }

@@ -36,7 +36,7 @@ public class CapletVolatilitiesParametricTest {
 
 		final double maturity	= 2.0;
 		final double strike	= 0.03;
-		final double volatility = volatilityModel.getValue(maturity, strike, QuotingConvention.VOLATILITYLOGNORMAL);
+		final double volatility = volatilityModel.getValueAsDouble(maturity, strike, QuotingConvention.VOLATILITYLOGNORMAL);
 
 		assertTrue(volatility - d < 1E-15);
 	}
@@ -49,7 +49,7 @@ public class CapletVolatilitiesParametricTest {
 
 		final double maturity	= 2.0;
 		final double strike	= 0.03;
-		final double volatility = volatilityModel.getValue(maturity, strike, QuotingConvention.VOLATILITYLOGNORMAL);
+		final double volatility = volatilityModel.getValueAsDouble(maturity, strike, QuotingConvention.VOLATILITYLOGNORMAL);
 
 		assertTrue(volatility - a < 1E-15);
 	}
@@ -62,7 +62,7 @@ public class CapletVolatilitiesParametricTest {
 
 		final double maturity	= 2.0;
 		final double strike	= 0.03;
-		final double volatility = volatilityModel.getValue(maturity, strike, QuotingConvention.VOLATILITYLOGNORMAL);
+		final double volatility = volatilityModel.getValueAsDouble(maturity, strike, QuotingConvention.VOLATILITYLOGNORMAL);
 
 		assertTrue(volatility - a * Math.sqrt((1-Math.exp(- 2 * c * maturity)) / (2 * c * maturity)) < 1E-15);
 	}
@@ -100,8 +100,8 @@ public class CapletVolatilitiesParametricTest {
 		double maxAbsDeviation = 0.0;
 		for(double t=0.01; t<=10; t += 0.01) {
 
-			final double volatilityUp = volatilityModel.getValue(t+eps, 0.0, QuotingConvention.VOLATILITYLOGNORMAL);
-			final double volatilityDn = volatilityModel.getValue(t-eps, 0.0, QuotingConvention.VOLATILITYLOGNORMAL);
+			final double volatilityUp = volatilityModel.getValueAsDouble(t+eps, 0.0, QuotingConvention.VOLATILITYLOGNORMAL);
+			final double volatilityDn = volatilityModel.getValueAsDouble(t-eps, 0.0, QuotingConvention.VOLATILITYLOGNORMAL);
 			final double integratedVarianceUp = volatilityUp*volatilityUp*(t+eps);
 			final double integratedVarianceDn = volatilityDn*volatilityDn*(t-eps);
 

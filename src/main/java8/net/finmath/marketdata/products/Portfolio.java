@@ -6,13 +6,16 @@
 
 package net.finmath.marketdata.products;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.IntToDoubleFunction;
-import java.util.stream.IntStream;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * Implements the valuation of a portfolio of products implementing
@@ -104,19 +107,29 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	 * @param products Array of products implementing <code>AnalyticProductInterface</code>.
 	 */
 	public Portfolio(final List<AnalyticProduct> products) {
-		this(products, Collections.nCopies(products.size(), new Double(1.0)));
+		this(products, Collections.nCopies(products.size(), Double.valueOf(1.0)));
 	}
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
-		return IntStream.range(0, products.size()).parallel().mapToDouble(
-				new IntToDoubleFunction() {
-					@Override
-					public double applyAsDouble(final int i) {
-						return weights.get(i) * products.get(i).getValue(evaluationTime, model);
-					}
-				}
-				).sum();
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
+		RandomVariable value = model.getRandomVariableForConstant(0.0);
+
+		final List<RandomVariable> productValues	= products.parallelStream().map(new Function<AnalyticProduct, RandomVariable>() {
+			@Override
+			public RandomVariable apply(final AnalyticProduct product) {
+				return product.getValue(evaluationTime, model);
+			}
+		}).collect(Collectors.toList());
+		final List<RandomVariable> weightsRandomVariables = weights.parallelStream().map(new Function<Double, RandomVariable>() {
+			@Override
+			public RandomVariable apply(final Double weight) {
+				return model.getRandomVariableForConstant(weight);
+			}
+		}).collect(Collectors.toList());
+
+		value = value.addSumProduct(productValues, weightsRandomVariables);
+
+		return value;
 	}
 
 	/**
@@ -138,4 +151,7 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	public List<Double> getWeights() {
 		return Collections.unmodifiableList(weights);
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
+
 }

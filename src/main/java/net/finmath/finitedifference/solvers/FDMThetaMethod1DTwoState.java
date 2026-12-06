@@ -617,8 +617,8 @@ public class FDMThetaMethod1DTwoState implements FDMSolver {
 			return product.getInactiveValueAtMaturity();
 		}
 
-		final double discountFactorAtCurrentTime = model.getRiskFreeCurve().getDiscountFactor(t);
-		final double discountFactorAtMaturity = model.getRiskFreeCurve().getDiscountFactor(maturity);
+		final double discountFactorAtCurrentTime = model.getRiskFreeCurve().getDiscountFactorAsDouble(t);
+		final double discountFactorAtMaturity = model.getRiskFreeCurve().getDiscountFactorAsDouble(maturity);
 
 		return product.getInactiveValueAtMaturity() * discountFactorAtMaturity / discountFactorAtCurrentTime;
 	}

@@ -119,7 +119,7 @@ public class FDMAsianADI2D extends AbstractADI2D {
 		final double[] out = new double[getN()];
 
 		final double tSafe = Math.max(time, 1E-10);
-		final double discountFactor = getModel().getRiskFreeCurve().getDiscountFactor(tSafe);
+		final double discountFactor = getModel().getRiskFreeCurve().getDiscountFactorAsDouble(tSafe);
 		final double r = -Math.log(discountFactor) / tSafe;
 
 		for (int j = 0; j < getN1(); j++) {

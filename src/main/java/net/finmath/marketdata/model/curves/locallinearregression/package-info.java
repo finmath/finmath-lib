@@ -1,7 +1,5 @@
 /**
- * Provided classes implementing the local linear regression method, see see https://ssrn.com/abstract=3073942
- *
- * @author Christian Fries
- * @author Moritz Scherrmann
+ * Local linear curve estimation with RV-valued observations and passive regression geometry.
+ * Fitted curves preserve observation dependencies through the normal-system solve.
  */
 package net.finmath.marketdata.model.curves.locallinearregression;

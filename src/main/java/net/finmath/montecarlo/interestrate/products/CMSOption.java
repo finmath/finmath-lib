@@ -136,9 +136,9 @@ public class CMSOption extends AbstractTermStructureMonteCarloProduct {
 
 		final TimeDiscretization fixTenor	= new TimeDiscretizationFromArray(swapTenor);
 		final TimeDiscretization floatTenor	= new TimeDiscretizationFromArray(swapTenor);
-		final double forwardSwapRate = Swap.getForwardSwapRate(fixTenor, floatTenor, forwardCurve);
-		final double swapAnnuity = SwapAnnuity.getSwapAnnuity(fixTenor, forwardCurve);
-		final double payoffUnit = SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor[0], swapTenor[1]), forwardCurve) / (swapTenor[1] - swapTenor[0]);
+		final double forwardSwapRate = Swap.getForwardSwapRateAsDouble(fixTenor, floatTenor, forwardCurve);
+		final double swapAnnuity = SwapAnnuity.getSwapAnnuityAsDouble(fixTenor, forwardCurve);
+		final double payoffUnit = SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor[0], swapTenor[1]), forwardCurve) / (swapTenor[1] - swapTenor[0]);
 		return AnalyticFormulas.huntKennedyCMSOptionValue(forwardSwapRate, swaprateVolatility, swapAnnuity, exerciseDate, swapTenor[swapTenor.length-1]-swapTenor[0], payoffUnit, strike) * (swapTenor[1] - swapTenor[0]);
 	}
 }

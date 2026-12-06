@@ -5,11 +5,14 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.IOException;
 import java.io.Serializable;
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 import net.finmath.time.FloatingpointDate;
 
 /**
@@ -50,12 +53,12 @@ public class DiscountCurveRenormalized implements DiscountCurve, Serializable {
 	}
 
 	@Override
-	public double getValue(final double time) {
+	public RandomVariable getValue(final double time) {
 		return getDiscountFactor(time);
 	}
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
 		return getDiscountFactor(model, time);
 	}
 
@@ -65,29 +68,29 @@ public class DiscountCurveRenormalized implements DiscountCurve, Serializable {
 	}
 
 	@Override
-	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException {
+	public Curve getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException {
 		throw new UnsupportedOperationException("Method not supported.");
 	}
 
 	@Override
-	public double[] getParameter() {
+	public RandomVariable[] getParameter() {
 		throw new UnsupportedOperationException("Method not supported.");
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
+	public void setParameter(final RandomVariable[] parameter) {
 		throw new UnsupportedOperationException("Method not supported.");
 	}
 
 	@Override
-	public double getDiscountFactor(final double maturity) {
+	public RandomVariable getDiscountFactor(final double maturity) {
 		return getDiscountFactor(null, maturity);
 	}
 
 	@Override
-	public double getDiscountFactor(final AnalyticModel model, final double maturity) {
+	public RandomVariable getDiscountFactor(final AnalyticModel model, final double maturity) {
 		return model.getDiscountCurve(baseCurveName).getDiscountFactor(model, maturity)
-				/ model.getDiscountCurve(baseCurveName).getDiscountFactor(model, spotOffset);
+				.div(model.getDiscountCurve(baseCurveName).getDiscountFactor(model, spotOffset));
 	}
 
 	@Override
@@ -100,4 +103,25 @@ public class DiscountCurveRenormalized implements DiscountCurve, Serializable {
 		// initialization of transients
 		spotOffset = FloatingpointDate.getFloatingPointDateFromDate(referenceDate, spotDate);
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getDiscountFactorAsDouble(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(maturity)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getDiscountFactorAsDouble(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(model, maturity)); }
 }

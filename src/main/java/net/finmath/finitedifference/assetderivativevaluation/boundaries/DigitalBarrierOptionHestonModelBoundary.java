@@ -109,7 +109,7 @@ public class DigitalBarrierOptionHestonModelBoundary implements FiniteDifference
 	private double getDiscountedCashValue(final DigitalBarrierOption option, final double evaluationTime) {
 		final double maturity = option.getMaturity();
 		final double tau = Math.max(maturity - evaluationTime, 0.0);
-		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(tau);
+		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(tau);
 		return option.getCashPayoff() * discountFactorRiskFree;
 	}
 
@@ -120,7 +120,7 @@ public class DigitalBarrierOptionHestonModelBoundary implements FiniteDifference
 
 		final double maturity = option.getMaturity();
 		final double tau = Math.max(maturity - evaluationTime, 0.0);
-		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactor(tau);
+		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactorAsDouble(tau);
 		return stock * discountFactorDividend;
 	}
 }

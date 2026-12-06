@@ -170,8 +170,8 @@ public class Swaption extends AbstractTermStructureMonteCarloProduct implements 
 				final DiscountCurve discountCurveFromForwardCurve = new DiscountCurveFromForwardCurve(forwardCurve);
 
 				// @TODO Need to add functional dependency for ADD on discounting adjustment
-				final double forwardBondOnForwardCurve = discountCurveFromForwardCurve.getDiscountFactor(analyticModel, discountingDate) / discountCurveFromForwardCurve.getDiscountFactor(analyticModel, paymentDate);
-				final double forwardBondOnDiscountCurve = discountCurve.getDiscountFactor(analyticModel, discountingDate) / discountCurve.getDiscountFactor(analyticModel, paymentDate);
+				final double forwardBondOnForwardCurve = discountCurveFromForwardCurve.getDiscountFactorAsDouble(analyticModel, discountingDate) / discountCurveFromForwardCurve.getDiscountFactorAsDouble(analyticModel, paymentDate);
+				final double forwardBondOnDiscountCurve = discountCurve.getDiscountFactorAsDouble(analyticModel, discountingDate) / discountCurve.getDiscountFactorAsDouble(analyticModel, paymentDate);
 				discountingAdjustment = forwardBondOnForwardCurve / forwardBondOnDiscountCurve;
 			}
 
@@ -218,8 +218,8 @@ public class Swaption extends AbstractTermStructureMonteCarloProduct implements 
 		System.arraycopy(fixingDates, 0, swapTenor, 0, fixingDates.length);
 		swapTenor[swapTenor.length-1] = paymentDates[paymentDates.length-1];
 
-		final double forwardSwapRate = Swap.getForwardSwapRate(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurve);
-		final double swapAnnuity = SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor), forwardCurve);
+		final double forwardSwapRate = Swap.getForwardSwapRateAsDouble(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurve);
+		final double swapAnnuity = SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor), forwardCurve);
 
 		return AnalyticFormulas.blackModelSwaptionValue(forwardSwapRate, swaprateVolatility, exerciseDate, swaprate, swapAnnuity);
 	}

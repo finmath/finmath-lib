@@ -108,9 +108,9 @@ public class DoubleBarrierOptionSabrModelBoundary implements FiniteDifferenceBou
 		final double tau = Math.max(maturity - evaluationTime, 0.0);
 
 		final double discountFactorRiskFree =
-				model.getRiskFreeCurve().getDiscountFactor(tau);
+				model.getRiskFreeCurve().getDiscountFactorAsDouble(tau);
 		final double discountFactorDividend =
-				model.getDividendYieldCurve().getDiscountFactor(tau);
+				model.getDividendYieldCurve().getDiscountFactorAsDouble(tau);
 
 		final double discountedForwardLikeSpot = stock * discountFactorDividend;
 		final double discountedStrike = option.getStrike() * discountFactorRiskFree;

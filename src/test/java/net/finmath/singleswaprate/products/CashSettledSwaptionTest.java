@@ -193,8 +193,8 @@ public class CashSettledSwaptionTest {
 		model										= buildCube(type);
 		final String forwardCurveName						= forwardCurveSingleName;
 
-		swapAnnuity		= SwapAnnuity.getSwapAnnuity(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
-		baseSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+		swapAnnuity		= SwapAnnuity.getSwapAnnuityAsDouble(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
+		baseSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 		cashAnnuity		= cashFunction(baseSwapRate);
 
 		CashSettledPayerSwaption cashPayer;
@@ -224,8 +224,8 @@ public class CashSettledSwaptionTest {
 		model										= buildCube(type);
 		final String forwardCurveName						= forwardCurveSingleName;
 
-		swapAnnuity		= SwapAnnuity.getSwapAnnuity(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
-		baseSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+		swapAnnuity		= SwapAnnuity.getSwapAnnuityAsDouble(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
+		baseSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 		cashAnnuity		= cashFunction(baseSwapRate);
 
 		CashSettledPayerSwaption cashPayer;
@@ -255,8 +255,8 @@ public class CashSettledSwaptionTest {
 		model										= buildCube(type);
 		final String forwardCurveName						= forwardCurveMarketName;
 
-		swapAnnuity		= SwapAnnuity.getSwapAnnuity(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
-		baseSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+		swapAnnuity		= SwapAnnuity.getSwapAnnuityAsDouble(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
+		baseSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 		cashAnnuity		= cashFunction(baseSwapRate);
 
 		CashSettledPayerSwaption cashPayer;

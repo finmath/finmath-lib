@@ -92,7 +92,7 @@ public class SwapTest {
 
 			AnalyticProduct swap = new Swap(new RegularSchedule(new TimeDiscretizationFromArray(0.0, 10, 0.5)), null, 0.04, "discountCurve", new RegularSchedule(new TimeDiscretizationFromArray(0.0, 10, 0.5)), "forwardCurve", 0.0, "discountCurve");
 
-			double value = swap.getValue(0, curveModel);
+			double value = swap.getValueAsDouble(0, curveModel);
 
 			// Use the value to avoid optimization
 			sum += value;
@@ -155,7 +155,7 @@ public class SwapTest {
 
 			AnalyticProduct swap = new Swap(schedule2, null, 0.04, "discountCurve", schedule2, "forwardCurve", 0.0, "discountCurve");
 
-			double value = swap.getValue(0, curveModel);
+			double value = swap.getValueAsDouble(0, curveModel);
 
 			// Use the value to avoid optimization
 			sum += value;

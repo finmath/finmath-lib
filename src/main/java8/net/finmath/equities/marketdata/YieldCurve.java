@@ -85,16 +85,16 @@ public class YieldCurve {
 
 	public double getRate(double maturity) {
 		assert maturity >= 0.0 : "maturity must be positive";
-		return baseCurve.getZeroRate(maturity);
+		return baseCurve.getZeroRateAsDouble(maturity);
 	}
 
 	public double getRate(LocalDate date) {
-		return baseCurve.getZeroRate(dayCounter.getDaycountFraction(referenceDate, date));
+		return baseCurve.getZeroRateAsDouble(dayCounter.getDaycountFraction(referenceDate, date));
 	}
 
 	public double getDiscountFactor(double maturity) {
 		assert maturity >= 0.0 : "maturity must be positive";
-		return baseCurve.getDiscountFactor(maturity);
+		return baseCurve.getDiscountFactorAsDouble(maturity);
 	}
 
 	public double getForwardDiscountFactor(double start, double expiry) {
@@ -104,7 +104,7 @@ public class YieldCurve {
 	}
 
 	public double getDiscountFactor(LocalDate date) {
-		return baseCurve.getDiscountFactor(dayCounter.getDaycountFraction(referenceDate, date));
+		return baseCurve.getDiscountFactorAsDouble(dayCounter.getDaycountFraction(referenceDate, date));
 	}
 
 	public double getForwardDiscountFactor(LocalDate startDate, LocalDate endDate) {

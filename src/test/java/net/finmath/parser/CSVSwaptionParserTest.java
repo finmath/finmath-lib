@@ -64,8 +64,8 @@ public class CSVSwaptionParserTest {
 	@Test
 	public void maturityAndTenorFiltersIncludeOnlyMatchingQuotes() throws IOException {
 		final SwaptionDataLattice data = parse(new CSVSwaptionParser(new String[] { "1Y" }, new String[] { "5Y" }, null, null));
-		assertEquals(0.20, data.getValue("1Y5Y", 0), 1E-12);
-		assertEquals(0.21, data.getValue("1Y5Y", 100), 1E-12);
+		assertEquals(0.20, data.getValueAsDouble("1Y5Y", 0), 1E-12);
+		assertEquals(0.21, data.getValueAsDouble("1Y5Y", 100), 1E-12);
 		assertFalse(data.containsEntryFor(12, 120, 100));
 		assertFalse(data.containsEntryFor(24, 60, 100));
 	}
@@ -123,8 +123,8 @@ public class CSVSwaptionParserTest {
 
 		assertArrayEquals(new LocalDate[] { LocalDate.of(2026, 1, 5), REFERENCE_DATE }, CSVSwaptionParser.getReferenceDates(lattices));
 		assertUnfilteredQuotes(lattices[0]);
-		assertEquals(0.30, lattices[1].getValue("1Y5Y", 0), 1E-12);
-		assertEquals(0.31, lattices[1].getValue("1Y5Y", 100), 1E-12);
+		assertEquals(0.30, lattices[1].getValueAsDouble("1Y5Y", 0), 1E-12);
+		assertEquals(0.31, lattices[1].getValueAsDouble("1Y5Y", 100), 1E-12);
 	}
 
 	@Test
@@ -149,8 +149,8 @@ public class CSVSwaptionParserTest {
 
 		assertEquals(1, lattices.length);
 		assertEquals(REFERENCE_DATE, lattices[0].getReferenceDate());
-		assertEquals(0.30, lattices[0].getValue("1Y5Y", 0), 1E-12);
-		assertEquals(0.31, lattices[0].getValue("1Y5Y", 100), 1E-12);
+		assertEquals(0.30, lattices[0].getValueAsDouble("1Y5Y", 0), 1E-12);
+		assertEquals(0.31, lattices[0].getValueAsDouble("1Y5Y", 100), 1E-12);
 	}
 
 	@Test
@@ -209,17 +209,17 @@ public class CSVSwaptionParserTest {
 	}
 
 	private void assertUnfilteredQuotes(final SwaptionDataLattice data) {
-		assertEquals(0.20, data.getValue("1Y5Y", 0), 1E-12);
-		assertEquals(0.21, data.getValue("1Y5Y", 100), 1E-12);
-		assertEquals(0.22, data.getValue("1Y10Y", 100), 1E-12);
-		assertEquals(0.23, data.getValue("2Y5Y", 100), 1E-12);
+		assertEquals(0.20, data.getValueAsDouble("1Y5Y", 0), 1E-12);
+		assertEquals(0.21, data.getValueAsDouble("1Y5Y", 100), 1E-12);
+		assertEquals(0.22, data.getValueAsDouble("1Y10Y", 100), 1E-12);
+		assertEquals(0.23, data.getValueAsDouble("2Y5Y", 100), 1E-12);
 	}
 
 	private void assertCustomQuotes(final SwaptionDataLattice data, final QuotingConvention convention, final double displacement) {
 		assertEquals(convention, data.getQuotingConvention());
-		assertEquals(displacement, data.getDisplacement(), 1E-12);
-		assertEquals(0.020, data.getValue("1Y5Y", 0), 1E-12);
-		assertEquals(0.021, data.getValue("1Y5Y", 100), 1E-12);
+		assertEquals(displacement, data.getDisplacementAsDouble(), 1E-12);
+		assertEquals(0.020, data.getValueAsDouble("1Y5Y", 0), 1E-12);
+		assertEquals(0.021, data.getValueAsDouble("1Y5Y", 100), 1E-12);
 	}
 
 	private File createZip(final String name, final String data) throws IOException {

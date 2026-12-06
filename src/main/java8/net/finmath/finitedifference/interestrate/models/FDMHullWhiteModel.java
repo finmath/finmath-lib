@@ -344,7 +344,7 @@ public class FDMHullWhiteModel implements FiniteDifferenceInterestRateModel {
 			return discountCurveForwardRate;
 		}
 
-		final double initialForwardRate = forwardCurve.getForward(analyticModel, periodStart);
+		final double initialForwardRate = forwardCurve.getForwardAsDouble(analyticModel, periodStart);
 		final double initialDiscountForwardRate = getInitialDiscountForwardRate(periodStart, periodEnd);
 
 		final double multiplicativeSpreadFactor =
@@ -380,8 +380,8 @@ public class FDMHullWhiteModel implements FiniteDifferenceInterestRateModel {
 			return 1.0;
 		}
 
-		final double discountFactorAtTime = discountCurve.getDiscountFactor(analyticModel, time);
-		final double discountFactorAtMaturity = discountCurve.getDiscountFactor(analyticModel, maturity);
+		final double discountFactorAtTime = discountCurve.getDiscountFactorAsDouble(analyticModel, time);
+		final double discountFactorAtMaturity = discountCurve.getDiscountFactorAsDouble(analyticModel, maturity);
 		final double instantaneousForwardRate = getInitialInstantaneousForwardRate(time);
 		final double b = getB(time, maturity);
 
@@ -566,8 +566,8 @@ public class FDMHullWhiteModel implements FiniteDifferenceInterestRateModel {
 
 	private double getInitialDiscountForwardRate(final double periodStart, final double periodEnd) {
 		final double accrualPeriod = periodEnd - periodStart;
-		final double discountFactorAtStart = discountCurve.getDiscountFactor(analyticModel, periodStart);
-		final double discountFactorAtEnd = discountCurve.getDiscountFactor(analyticModel, periodEnd);
+		final double discountFactorAtStart = discountCurve.getDiscountFactorAsDouble(analyticModel, periodStart);
+		final double discountFactorAtEnd = discountCurve.getDiscountFactorAsDouble(analyticModel, periodEnd);
 
 		return (discountFactorAtStart / discountFactorAtEnd - 1.0) / accrualPeriod;
 	}
@@ -576,8 +576,8 @@ public class FDMHullWhiteModel implements FiniteDifferenceInterestRateModel {
 		final double leftTime = Math.max(time - FORWARD_DIFFERENCE_STEP, 0.0);
 		final double rightTime = Math.max(time + FORWARD_DIFFERENCE_STEP, FORWARD_DIFFERENCE_STEP);
 
-		final double discountFactorAtLeft = discountCurve.getDiscountFactor(analyticModel, leftTime);
-		final double discountFactorAtRight = discountCurve.getDiscountFactor(analyticModel, rightTime);
+		final double discountFactorAtLeft = discountCurve.getDiscountFactorAsDouble(analyticModel, leftTime);
+		final double discountFactorAtRight = discountCurve.getDiscountFactorAsDouble(analyticModel, rightTime);
 
 		return -(Math.log(discountFactorAtRight) - Math.log(discountFactorAtLeft)) / (rightTime - leftTime);
 	}

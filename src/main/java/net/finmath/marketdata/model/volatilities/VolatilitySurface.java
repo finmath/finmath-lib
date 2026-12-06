@@ -6,6 +6,9 @@
 
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
@@ -54,7 +57,9 @@ public interface VolatilitySurface {
 	 * @param quotingConvention The quoting convention to be used for the return value.
 	 * @return The price or implied volatility depending on the quoting convention.
 	 */
-	double getValue(double maturity, double strike, QuotingConvention quotingConvention);
+	default RandomVariable getValue(double maturity, double strike, QuotingConvention quotingConvention) {
+		return getValue(null, maturity, strike, quotingConvention);
+	}
 
 	/**
 	 * Returns the price or implied volatility for the corresponding maturity and strike.
@@ -65,7 +70,7 @@ public interface VolatilitySurface {
 	 * @param quotingConvention The quoting convention to be used for the return value.
 	 * @return The price or implied volatility depending on the quoting convention.
 	 */
-	double getValue(AnalyticModel model, double maturity, double strike, QuotingConvention quotingConvention);
+	RandomVariable getValue(AnalyticModel model, double maturity, double strike, QuotingConvention quotingConvention);
 
 	/**
 	 * Return the default quoting convention of this surface.
@@ -73,4 +78,19 @@ public interface VolatilitySurface {
 	 * @return the quotingConvention
 	 */
 	QuotingConvention getQuotingConvention();
+
+	/** Convenience method for passive deterministic values. */
+	default double getValueAsDouble(double maturity, double strike, QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));
+	}
+
+	/** Convenience method for passive deterministic values. */
+	default double getValueAsDouble(AnalyticModel model, double maturity, double strike, QuotingConvention quotingConvention) {
+		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));
+	}
+
+	/** Evaluate a selected strike, rejecting unsupported active or scenario coordinates. */
+	default RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
+		return getValue(model, maturity, ScalarAdapter.toDouble(strike), convention);
+	}
 }

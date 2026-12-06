@@ -1,0 +1,185 @@
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/Users/fries/.m2/repository/org/openjdk/jmh/jmh-core/1.37/jmh-core-1.37.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# JMH version: 1.37
+# VM version: JDK 25.0.3, Java HotSpot(TM) 64-Bit Server VM, 25.0.3+9-LTS-195
+# VM invoker: /Library/Java/JavaVirtualMachines/jdk-25.jdk/Contents/Home/bin/java
+# VM options: -Xms512m -Xmx512m
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 4 threads, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: net.finmath.marketdata.calibration.OIS3MCurveJmhBenchmark.existingSnapshotQuoteRisk
+
+# Run progress: 0.00% complete, ETA 00:00:24
+# Fork: 1 of 3
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/Users/fries/.m2/repository/org/openjdk/jmh/jmh-core/1.37/jmh-core-1.37.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: 192.693 ±(99.9%) 13.487 us/op
+# Warmup Iteration   2: 187.652 ±(99.9%) 12.516 us/op
+# Warmup Iteration   3: 173.347 ±(99.9%) 3.456 us/op
+Iteration   1: 169.414 ±(99.9%) 11.995 us/op
+                 gc.alloc.rate:      5856.630 MB/sec
+                 gc.alloc.rate.norm: 260360.393 B/op
+                 gc.count:           19.000 counts
+                 gc.time:            14.000 ms
+
+Iteration   2: 165.878 ±(99.9%) 5.782 us/op
+                 gc.alloc.rate:      5985.329 MB/sec
+                 gc.alloc.rate.norm: 260360.389 B/op
+                 gc.count:           20.000 counts
+                 gc.time:            15.000 ms
+
+Iteration   3: 165.041 ±(99.9%) 6.104 us/op
+                 gc.alloc.rate:      6015.783 MB/sec
+                 gc.alloc.rate.norm: 260360.382 B/op
+                 gc.count:           20.000 counts
+                 gc.time:            15.000 ms
+
+Iteration   4: 164.416 ±(99.9%) 9.848 us/op
+                 gc.alloc.rate:      6038.696 MB/sec
+                 gc.alloc.rate.norm: 260360.379 B/op
+                 gc.count:           20.000 counts
+                 gc.time:            14.000 ms
+
+Iteration   5: 163.359 ±(99.9%) 9.544 us/op
+                 gc.alloc.rate:      6077.456 MB/sec
+                 gc.alloc.rate.norm: 260360.378 B/op
+                 gc.count:           20.000 counts
+                 gc.time:            14.000 ms
+
+
+# Run progress: 33.33% complete, ETA 00:00:26
+# Fork: 2 of 3
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/Users/fries/.m2/repository/org/openjdk/jmh/jmh-core/1.37/jmh-core-1.37.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: 177.065 ±(99.9%) 6.529 us/op
+# Warmup Iteration   2: 177.523 ±(99.9%) 11.282 us/op
+# Warmup Iteration   3: 195.388 ±(99.9%) 13.162 us/op
+Iteration   1: 177.604 ±(99.9%) 26.208 us/op
+                 gc.alloc.rate:      5589.674 MB/sec
+                 gc.alloc.rate.norm: 260360.416 B/op
+                 gc.count:           19.000 counts
+                 gc.time:            15.000 ms
+
+Iteration   2: 167.688 ±(99.9%) 9.914 us/op
+                 gc.alloc.rate:      5918.316 MB/sec
+                 gc.alloc.rate.norm: 260360.393 B/op
+                 gc.count:           19.000 counts
+                 gc.time:            14.000 ms
+
+Iteration   3: 166.458 ±(99.9%) 9.236 us/op
+                 gc.alloc.rate:      5964.328 MB/sec
+                 gc.alloc.rate.norm: 260360.385 B/op
+                 gc.count:           20.000 counts
+                 gc.time:            15.000 ms
+
+Iteration   4: 166.355 ±(99.9%) 8.248 us/op
+                 gc.alloc.rate:      5966.766 MB/sec
+                 gc.alloc.rate.norm: 260360.389 B/op
+                 gc.count:           20.000 counts
+                 gc.time:            14.000 ms
+
+Iteration   5: 167.810 ±(99.9%) 7.672 us/op
+                 gc.alloc.rate:      5916.327 MB/sec
+                 gc.alloc.rate.norm: 260360.391 B/op
+                 gc.count:           19.000 counts
+                 gc.time:            15.000 ms
+
+
+# Run progress: 66.67% complete, ETA 00:00:13
+# Fork: 3 of 3
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/Users/fries/.m2/repository/org/openjdk/jmh/jmh-core/1.37/jmh-core-1.37.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: 176.563 ±(99.9%) 5.868 us/op
+# Warmup Iteration   2: 167.454 ±(99.9%) 4.618 us/op
+# Warmup Iteration   3: 166.392 ±(99.9%) 8.680 us/op
+Iteration   1: 166.624 ±(99.9%) 1.844 us/op
+                 gc.alloc.rate:      5958.736 MB/sec
+                 gc.alloc.rate.norm: 260360.388 B/op
+                 gc.count:           20.000 counts
+                 gc.time:            15.000 ms
+
+Iteration   2: 174.339 ±(99.9%) 12.036 us/op
+                 gc.alloc.rate:      5694.699 MB/sec
+                 gc.alloc.rate.norm: 260360.408 B/op
+                 gc.count:           19.000 counts
+                 gc.time:            15.000 ms
+
+Iteration   3: 171.949 ±(99.9%) 7.489 us/op
+                 gc.alloc.rate:      5773.723 MB/sec
+                 gc.alloc.rate.norm: 260360.398 B/op
+                 gc.count:           19.000 counts
+                 gc.time:            14.000 ms
+
+Iteration   4: 168.617 ±(99.9%) 7.114 us/op
+                 gc.alloc.rate:      5888.233 MB/sec
+                 gc.alloc.rate.norm: 260360.392 B/op
+                 gc.count:           19.000 counts
+                 gc.time:            15.000 ms
+
+Iteration   5: 169.374 ±(99.9%) 3.938 us/op
+                 gc.alloc.rate:      5862.065 MB/sec
+                 gc.alloc.rate.norm: 260360.392 B/op
+                 gc.count:           20.000 counts
+                 gc.time:            14.000 ms
+
+
+
+Result "net.finmath.marketdata.calibration.OIS3MCurveJmhBenchmark.existingSnapshotQuoteRisk":
+  168.328 ±(99.9%) 4.095 us/op [Average]
+  (min, avg, max) = (163.359, 168.328, 177.604), stdev = 3.831
+  CI (99.9%): [164.233, 172.423] (assumes normal distribution)
+
+Secondary result "net.finmath.marketdata.calibration.OIS3MCurveJmhBenchmark.existingSnapshotQuoteRisk:gc.alloc.rate":
+  5900.451 ±(99.9%) 140.530 MB/sec [Average]
+  (min, avg, max) = (5589.674, 5900.451, 6077.456), stdev = 131.452
+  CI (99.9%): [5759.921, 6040.981] (assumes normal distribution)
+
+Secondary result "net.finmath.marketdata.calibration.OIS3MCurveJmhBenchmark.existingSnapshotQuoteRisk:gc.alloc.rate.norm":
+  260360.391 ±(99.9%) 0.011 B/op [Average]
+  (min, avg, max) = (260360.378, 260360.391, 260360.416), stdev = 0.010
+  CI (99.9%): [260360.381, 260360.402] (assumes normal distribution)
+
+Secondary result "net.finmath.marketdata.calibration.OIS3MCurveJmhBenchmark.existingSnapshotQuoteRisk:gc.count":
+  293.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (19.000, 19.533, 20.000), stdev = 0.516
+  CI (99.9%): [293.000, 293.000] (assumes normal distribution)
+
+Secondary result "net.finmath.marketdata.calibration.OIS3MCurveJmhBenchmark.existingSnapshotQuoteRisk:gc.time":
+  218.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (14.000, 14.533, 15.000), stdev = 0.516
+  CI (99.9%): [218.000, 218.000] (assumes normal distribution)
+
+
+# Run complete. Total time: 00:00:39
+
+REMEMBER: The numbers below are just data. To gain reusable insights, you need to follow up on
+why the numbers are the way they are. Use profilers (see -prof, -lprof), design factorial
+experiments, perform baseline and negative tests that provide experimental control, make sure
+the benchmarking environment is safe on JVM/OS/HW level, ask for reviews from the domain experts.
+Do not assume the numbers tell you what you want them to tell.
+
+NOTE: Current JVM experimentally supports Compiler Blackholes, and they are in use. Please exercise
+extra caution when trusting the results, look into the generated code to check the benchmark still
+works, and factor in a small probability of new VM bugs. Additionally, while comparisons between
+different JVMs are already problematic, the performance difference caused by different Blackhole
+modes can be very significant. Please make sure you use the consistent Blackhole mode for comparisons.
+
+Benchmark                                                            Mode  Cnt       Score     Error   Units
+OIS3MCurveJmhBenchmark.existingSnapshotQuoteRisk                     avgt   15     168.328 ±   4.095   us/op
+OIS3MCurveJmhBenchmark.existingSnapshotQuoteRisk:gc.alloc.rate       avgt   15    5900.451 ± 140.530  MB/sec
+OIS3MCurveJmhBenchmark.existingSnapshotQuoteRisk:gc.alloc.rate.norm  avgt   15  260360.391 ±   0.011    B/op
+OIS3MCurveJmhBenchmark.existingSnapshotQuoteRisk:gc.count            avgt   15     293.000            counts
+OIS3MCurveJmhBenchmark.existingSnapshotQuoteRisk:gc.time             avgt   15     218.000                ms
+
+Benchmark result is saved to /Users/fries/git/finmath-lib/docs/benchmarks/marketdata-three-api-2026-11-14/current-risk-concurrent.json

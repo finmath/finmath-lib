@@ -5,6 +5,9 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
 import net.finmath.marketdata.model.AnalyticModel;
 
 /**
@@ -22,7 +25,7 @@ public interface ForwardCurve extends Curve {
 	 *
 	 * @return The forward.
 	 */
-	double getForward(AnalyticModel model, double fixingTime);
+	RandomVariable getForward(AnalyticModel model, double fixingTime);
 
 	/**
 	 * Returns the forward for the corresponding fixing time and paymentOffset.
@@ -32,7 +35,7 @@ public interface ForwardCurve extends Curve {
 	 *
 	 * @return The forward.
 	 */
-	double getForward(AnalyticModel model, double fixingTime, double paymentOffset);
+	RandomVariable getForward(AnalyticModel model, double fixingTime, double paymentOffset);
 
 	/**
 	 * @return The name of the discount curve associated with this forward curve (e.g. OIS for collateralized forwards)
@@ -46,4 +49,14 @@ public interface ForwardCurve extends Curve {
 	 * @return The payment offset associated with this forward curve.
 	 */
 	double getPaymentOffset(double fixingTime);
+
+	/** Convenience method for passive deterministic values. */
+	default double getForwardAsDouble(AnalyticModel model, double fixingTime) {
+		return ScalarAdapter.toDouble(getForward(model, fixingTime));
+	}
+
+	/** Convenience method for passive deterministic values. */
+	default double getForwardAsDouble(AnalyticModel model, double fixingTime, double paymentOffset) {
+		return ScalarAdapter.toDouble(getForward(model, fixingTime, paymentOffset));
+	}
 }

@@ -124,12 +124,12 @@ public class ErrorEstimation {
 
 				final double optionMaturity 	= fixSchedule.getFixing(0);
 				final double swapMaturity		= fixSchedule.getPayment(fixSchedule.getNumberOfPeriods()-1);
-				final double annuity = SwapAnnuity.getSwapAnnuity(optionMaturity, fixSchedule, model.getDiscountCurve(discountCurveName), model);
-				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+				final double annuity = SwapAnnuity.getSwapAnnuityAsDouble(optionMaturity, fixSchedule, model.getDiscountCurve(discountCurveName), model);
+				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 				final double volatility = model.getVolatilityCube(volatilityCubeName).getValue(model, swapMaturity, optionMaturity, swapRate,
 						QuotingConvention.VOLATILITYNORMAL);
 
-				marketPhysicalList.add(physicalPremiumsATM.getValue(0, maturity, termination));
+				marketPhysicalList.add(physicalPremiumsATM.getValueAsDouble(0, maturity, termination));
 				modelPhysicalList.add(AnalyticFormulas.bachelierOptionValue(swapRate, volatility, optionMaturity, swapRate, annuity));
 
 				for(final int moneyness : cashPayerPremiums.getMoneyness()) {
@@ -141,7 +141,7 @@ public class ErrorEstimation {
 								forwardCurveName, volatilityCubeName, annuityMappingType, replicationLowerBound, replicationUpperBound,
 								replicationNumberOfEvaluationPoints);
 
-						marketCashPayer.add(cashPayerPremiums.getValue(maturity, termination, moneyness));
+						marketCashPayer.add(cashPayerPremiums.getValueAsDouble(maturity, termination, moneyness));
 						modelCashPayer.add(payer.getValue(optionMaturity, model));
 					}
 
@@ -152,7 +152,7 @@ public class ErrorEstimation {
 								forwardCurveName, volatilityCubeName, annuityMappingType, replicationLowerBound, replicationUpperBound,
 								replicationNumberOfEvaluationPoints);
 
-						marketCashReceiver.add(cashReceiverPremiums.getValue(maturity, termination, moneyness));
+						marketCashReceiver.add(cashReceiverPremiums.getValueAsDouble(maturity, termination, moneyness));
 						modelCashReceiver.add(receiver.getValue(optionMaturity, model));
 					}
 				}
@@ -188,7 +188,7 @@ public class ErrorEstimation {
 		final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturity, termination);
 
 		final double optionMaturity 	= fixSchedule.getFixing(0);
-		final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+		final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 
 		for(final int moneyness : cashPayerPremiums.getMoneyness()) {
 			if(cashPayerPremiums.containsEntryFor(maturity, termination, moneyness)) {
@@ -198,7 +198,7 @@ public class ErrorEstimation {
 						forwardCurveName, volatilityCubeName, annuityMappingType, replicationLowerBound, replicationUpperBound,
 						replicationNumberOfEvaluationPoints);
 
-				marketCashPayer.add(cashPayerPremiums.getValue(maturity, termination, moneyness));
+				marketCashPayer.add(cashPayerPremiums.getValueAsDouble(maturity, termination, moneyness));
 				modelCashPayer.add(payer.getValue(optionMaturity, model));
 			}
 		}
@@ -211,7 +211,7 @@ public class ErrorEstimation {
 						forwardCurveName, volatilityCubeName, annuityMappingType, replicationLowerBound, replicationUpperBound,
 						replicationNumberOfEvaluationPoints);
 
-				marketCashReceiver.add(cashReceiverPremiums.getValue(maturity, termination, moneyness));
+				marketCashReceiver.add(cashReceiverPremiums.getValueAsDouble(maturity, termination, moneyness));
 				modelCashReceiver.add(receiver.getValue(optionMaturity, model));
 			}
 		}

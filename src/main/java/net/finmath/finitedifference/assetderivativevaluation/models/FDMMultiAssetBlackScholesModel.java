@@ -457,7 +457,7 @@ public class FDMMultiAssetBlackScholesModel implements FiniteDifferenceEquityMod
 
 	private static double getAnnualizedZeroRate(final DiscountCurve curve, final double time) {
 		final double safeTime = Math.max(time, TIME_FLOOR);
-		final double discountFactor = curve.getDiscountFactor(safeTime);
+		final double discountFactor = curve.getDiscountFactorAsDouble(safeTime);
 		return -Math.log(discountFactor) / safeTime;
 	}
 

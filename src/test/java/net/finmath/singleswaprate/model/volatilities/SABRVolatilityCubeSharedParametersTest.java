@@ -141,7 +141,7 @@ public class SABRVolatilityCubeSharedParametersTest {
 
 				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
-				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 
 				try {
 					final double volatility = cube.getValue(model, fixSchedule.getPayment(fixSchedule.getNumberOfPeriods()-1), fixSchedule.getFixing(0), swapRate,
@@ -149,12 +149,12 @@ public class SABRVolatilityCubeSharedParametersTest {
 					maturities.add(maturity);
 					terminations.add(termination);
 					volatilitiesModel.add(volatility);
-					volatilitiesMarket.add(physicalVolatilities.getValue(maturity, termination, 0));
+					volatilitiesMarket.add(physicalVolatilities.getValueAsDouble(maturity, termination, 0));
 				} catch (final Exception e) {
 					maturities.add(maturity);
 					terminations.add(termination);
 					volatilitiesModel.add(0.0);
-					volatilitiesMarket.add(physicalVolatilities.getValue(maturity, termination, 0));
+					volatilitiesMarket.add(physicalVolatilities.getValueAsDouble(maturity, termination, 0));
 				}
 			}
 		}
@@ -189,7 +189,7 @@ public class SABRVolatilityCubeSharedParametersTest {
 
 					final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 					final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
-					final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+					final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 
 					double volatilityModel	= 0;
 					double volatilityMarket	= 0;
@@ -206,7 +206,7 @@ public class SABRVolatilityCubeSharedParametersTest {
 					}
 
 					try{
-						volatilityMarket = physicalVolatilities.getValue(maturity, termination, moneyness);
+						volatilityMarket = physicalVolatilities.getValueAsDouble(maturity, termination, moneyness);
 						marketMaturities.add(maturity);
 						marketTerminations.add(termination);
 						marketVolatilities.add(volatilityMarket);

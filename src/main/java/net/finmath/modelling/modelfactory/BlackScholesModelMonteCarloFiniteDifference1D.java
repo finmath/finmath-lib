@@ -49,7 +49,7 @@ public class BlackScholesModelMonteCarloFiniteDifference1D implements ModelFacto
 
 		// @TODO The model does not support a curve for the forward.
 		final double riskFreeRate =
-				-Math.log(modelDescriptor.getDiscountCurveForForwardRate().getDiscountFactor(1.0));
+				-Math.log(modelDescriptor.getDiscountCurveForForwardRate().getDiscountFactorAsDouble(1.0));
 
 		final double volatility = modelDescriptor.getVolatility();
 

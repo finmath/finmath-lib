@@ -781,7 +781,7 @@ public class LIBORMarketModelFromCovarianceModel extends AbstractProcessModel im
 
 		final TimeDiscretization	optionMaturities		= swaptionMarketData.getOptionMaturities();
 		final TimeDiscretization	tenor					= swaptionMarketData.getTenor();
-		final double						swapPeriodLength		= swaptionMarketData.getSwapPeriodLength();
+		final double						swapPeriodLength		= swaptionMarketData.getSwapPeriodLengthAsDouble();
 
 		final ArrayList<CalibrationProduct> calibrationProducts = new ArrayList<>();
 		for(int exerciseIndex=0; exerciseIndex<=optionMaturities.getNumberOfTimeSteps(); exerciseIndex++) {
@@ -811,7 +811,7 @@ public class LIBORMarketModelFromCovarianceModel extends AbstractProcessModel im
 
 				// Swaptions swap rate
 				final Schedule swapTenor = new RegularSchedule(new TimeDiscretizationFromArray(swapTenorTimes));
-				final double swaprate = Swap.getForwardSwapRate(swapTenor, swapTenor, forwardCurve, null);
+				final double swaprate = Swap.getForwardSwapRateAsDouble(swapTenor, swapTenor, forwardCurve, null);
 
 				// Set swap rates for each period
 				final double[] swaprates        = new double[numberOfPeriods];
@@ -821,16 +821,16 @@ public class LIBORMarketModelFromCovarianceModel extends AbstractProcessModel im
 
 				if(isUseAnalyticApproximation) {
 					final AbstractTermStructureMonteCarloProduct swaption = new SwaptionAnalyticApproximation(swaprate, swapTenorTimes, SwaptionAnalyticApproximation.ValueUnit.VOLATILITYLOGNORMAL);
-					final double impliedVolatility = swaptionMarketData.getVolatility(exerciseDate, swapLength, swaptionMarketData.getSwapPeriodLength(), swaprate);
+					final double impliedVolatility = swaptionMarketData.getVolatilityAsDouble(exerciseDate, swapLength, swaptionMarketData.getSwapPeriodLengthAsDouble(), swaprate);
 
 					calibrationProducts.add(new CalibrationProduct(swaption, impliedVolatility, 1.0));
 				}
 				else {
 					final AbstractTermStructureMonteCarloProduct swaption = new SwaptionSimple(swaprate, swapTenorTimes, SwaptionSimple.ValueUnit.VALUE);
 
-					final double forwardSwaprate		= Swap.getForwardSwapRate(swapTenor, swapTenor, forwardCurve);
-					final double swapAnnuity 			= SwapAnnuity.getSwapAnnuity(swapTenor, forwardCurve);
-					final double impliedVolatility	= swaptionMarketData.getVolatility(exerciseDate, swapLength, swaptionMarketData.getSwapPeriodLength(), swaprate);
+					final double forwardSwaprate		= Swap.getForwardSwapRateAsDouble(swapTenor, swapTenor, forwardCurve);
+					final double swapAnnuity 			= SwapAnnuity.getSwapAnnuityAsDouble(swapTenor, forwardCurve);
+					final double impliedVolatility	= swaptionMarketData.getVolatilityAsDouble(exerciseDate, swapLength, swaptionMarketData.getSwapPeriodLengthAsDouble(), swaprate);
 
 					final double targetValue = AnalyticFormulas.blackModelSwaptionValue(forwardSwaprate, impliedVolatility, exerciseDate, swaprate, swapAnnuity);
 
@@ -861,7 +861,7 @@ public class LIBORMarketModelFromCovarianceModel extends AbstractProcessModel im
 	@Override
 	public RandomVariable getNumeraire(final MonteCarloProcess process, double time) throws CalculationException {
 		if(time < 0) {
-			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactor(curveModel, time));
+			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactorAsDouble(curveModel, time));
 		}
 
 		RandomVariable numeraire = getNumerairetUnAdjusted(process, time);
@@ -925,13 +925,13 @@ public class LIBORMarketModelFromCovarianceModel extends AbstractProcessModel im
 
 			RandomVariable deterministicNumeraireAdjustment = numeraireDiscountFactors.get(time);
 			if(deterministicNumeraireAdjustment == null) {
-				final double dfInitial = discountCurve.getDiscountFactor(curveModel, timeDiscretizationForCurves.getTime(0));
+				final double dfInitial = discountCurve.getDiscountFactorAsDouble(curveModel, timeDiscretizationForCurves.getTime(0));
 				deterministicNumeraireAdjustment = randomVariableFactory.createRandomVariable(dfInitial);
 				numeraireDiscountFactors.put(timeDiscretizationForCurves.getTime(0), deterministicNumeraireAdjustment);
 
 				for(int i=0; i<timeDiscretizationForCurves.getNumberOfTimeSteps(); i++) {
-					final double dfPrev = discountCurve.getDiscountFactor(curveModel, timeDiscretizationForCurves.getTime(i));
-					final double dfNext = discountCurve.getDiscountFactor(curveModel, timeDiscretizationForCurves.getTime(i+1));
+					final double dfPrev = discountCurve.getDiscountFactorAsDouble(curveModel, timeDiscretizationForCurves.getTime(i));
+					final double dfNext = discountCurve.getDiscountFactorAsDouble(curveModel, timeDiscretizationForCurves.getTime(i+1));
 					final double timeStep = timeDiscretizationForCurves.getTimeStep(i);
 					final double timeNext = timeDiscretizationForCurves.getTime(i+1);
 					final RandomVariable forwardRate = randomVariableFactory.createRandomVariable((dfPrev / dfNext - 1.0) / timeStep);
@@ -1083,7 +1083,7 @@ public class LIBORMarketModelFromCovarianceModel extends AbstractProcessModel im
 	public RandomVariable[] getInitialState(MonteCarloProcess process) {
 		final double[] liborInitialStates = new double[liborPeriodDiscretization.getNumberOfTimeSteps()];
 		for(int timeIndex=0; timeIndex<liborPeriodDiscretization.getNumberOfTimeSteps(); timeIndex++) {
-			final double rate = forwardRateCurve.getForward(curveModel, liborPeriodDiscretization.getTime(timeIndex), liborPeriodDiscretization.getTimeStep(timeIndex));
+			final double rate = forwardRateCurve.getForwardAsDouble(curveModel, liborPeriodDiscretization.getTime(timeIndex), liborPeriodDiscretization.getTimeStep(timeIndex));
 			liborInitialStates[timeIndex] = (stateSpace == StateSpace.LOGNORMAL) ? Math.log(Math.max(rate,0)) : rate;
 		}
 
@@ -1362,8 +1362,8 @@ public class LIBORMarketModelFromCovarianceModel extends AbstractProcessModel im
 		// Analytic adjustment for the interpolation
 		// @TODO reference to AnalyticModelFromCuvesAndVols must not be null
 		// @TODO This adjustment only applies if the corresponding adjustment in getNumeraire is enabled
-		final double analyticOnePlusLongLIBORDt   = 1 + getForwardRateCurve().getForward(getAnalyticModel(), tenorPeriodStartTime, tenorDt) * tenorDt;
-		final double analyticOnePlusShortLIBORDt	= 1 + getForwardRateCurve().getForward(getAnalyticModel(), periodStartTime, smallDt) * smallDt;
+		final double analyticOnePlusLongLIBORDt   = 1 + getForwardRateCurve().getForwardAsDouble(getAnalyticModel(), tenorPeriodStartTime, tenorDt) * tenorDt;
+		final double analyticOnePlusShortLIBORDt	= 1 + getForwardRateCurve().getForwardAsDouble(getAnalyticModel(), periodStartTime, smallDt) * smallDt;
 
 		double analyticOnePlusInterpolatedLIBORDt;
 		switch(interpolationMethod)
@@ -1680,7 +1680,7 @@ public class LIBORMarketModelFromCovarianceModel extends AbstractProcessModel im
 
 			if(dataModified.containsKey("forwardRateShift")) {
 				try {
-					final double[] forwardCurveValues = getForwardRateCurve().getParameter();
+					final double[] forwardCurveValues = getForwardRateCurve().getParameterAsDouble();
 					final double[] forwardCurveValuesShift = (double[])dataModified.get("forwardRateShift");
 					final double[] forwardCurveValuesShifted = new double[forwardCurveValues.length];
 					for(int i=0; i<forwardCurveValues.length; i++) {

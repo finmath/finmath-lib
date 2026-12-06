@@ -204,7 +204,7 @@ public class HullWhiteModelWithShiftExtension extends AbstractProcessModel imple
 	@Override
 	public RandomVariable getNumeraire(MonteCarloProcess process, final double time) throws CalculationException {
 		if(time < 0) {
-			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactor(analyticModel, time));
+			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactorAsDouble(analyticModel, time));
 		}
 
 		if(time == process.getTime(0)) {
@@ -271,7 +271,7 @@ public class HullWhiteModelWithShiftExtension extends AbstractProcessModel imple
 		 */
 		if(discountCurve != null) {
 			// This includes a control for zero bonds
-			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactor(analyticModel, time);
+			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactorAsDouble(analyticModel, time);
 			numeraire = numeraire.mult(deterministicNumeraireAdjustment);
 		}
 
@@ -374,7 +374,7 @@ public class HullWhiteModelWithShiftExtension extends AbstractProcessModel imple
 
 		RandomVariable value = process.getProcessValue(timeIndex, 0);
 		final double dt = process.getTimeDiscretization().getTimeStep(timeIndex);
-		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactor(time+dt)/discountCurveFromForwardCurve.getDiscountFactor(time)) / dt;
+		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(time+dt)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(time)) / dt;
 
 		double alpha = zeroRate;
 
@@ -450,11 +450,11 @@ public class HullWhiteModelWithShiftExtension extends AbstractProcessModel imple
 		final double timeStep = process.getTimeDiscretization().getTimeStep(timeIndex);
 
 		final double dt = timeStep;
-		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactor(time+dt)/discountCurveFromForwardCurve.getDiscountFactor(time)) / dt;
+		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(time+dt)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(time)) / dt;
 
 		final double B = getB(time,maturity);
 
-		final double lnA = Math.log(discountCurveFromForwardCurve.getDiscountFactor(maturity)/discountCurveFromForwardCurve.getDiscountFactor(time))
+		final double lnA = Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(maturity)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(time))
 				+ B * zeroRate - 0.5 * getShortRateConditionalVariance(0,time) * B * B;
 
 		return Math.exp(lnA);

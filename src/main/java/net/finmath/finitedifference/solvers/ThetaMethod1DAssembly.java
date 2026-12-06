@@ -186,7 +186,7 @@ public final class ThetaMethod1DAssembly {
 	 */
 	public static double getShortRate(final FiniteDifferenceEquityModel model, final double time) {
 		final double safeTime = time == 0.0 ? SAFE_TIME_EPSILON : Math.max(time, SAFE_TIME_EPSILON);
-		return -Math.log(model.getRiskFreeCurve().getDiscountFactor(safeTime)) / safeTime;
+		return -Math.log(model.getRiskFreeCurve().getDiscountFactorAsDouble(safeTime)) / safeTime;
 	}
 
 	/**

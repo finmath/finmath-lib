@@ -305,7 +305,7 @@ public class HullWhiteModel extends AbstractProcessModel implements ShortRateMod
 	@Override
 	public RandomVariable getNumeraire(MonteCarloProcess process, final double time) throws CalculationException {
 		if(time < 0) {
-			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactor(analyticModel, time));
+			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactorAsDouble(analyticModel, time));
 		}
 
 		if(time == process.getTime(0)) {
@@ -865,14 +865,14 @@ public class HullWhiteModel extends AbstractProcessModel implements ShortRateMod
 
 		synchronized(numeraireDiscountFactorForwardRates) {
 			if(numeraireDiscountFactors.size() == 0) {
-				final double dfInitial = discountCurve.getDiscountFactor(analyticModel, timeDiscretizationForCurves.getTime(0));
+				final double dfInitial = discountCurve.getDiscountFactorAsDouble(analyticModel, timeDiscretizationForCurves.getTime(0));
 				RandomVariable deterministicNumeraireAdjustment
 				= randomVariableFactory.createRandomVariable(dfInitial);
 				numeraireDiscountFactors.add(0, deterministicNumeraireAdjustment);
 
 				for(int i=0; i<timeDiscretizationForCurves.getNumberOfTimeSteps(); i++) {
-					final double dfPrev = discountCurve.getDiscountFactor(analyticModel, timeDiscretizationForCurves.getTime(i));
-					final double dfNext = discountCurve.getDiscountFactor(analyticModel, timeDiscretizationForCurves.getTime(i+1));
+					final double dfPrev = discountCurve.getDiscountFactorAsDouble(analyticModel, timeDiscretizationForCurves.getTime(i));
+					final double dfNext = discountCurve.getDiscountFactorAsDouble(analyticModel, timeDiscretizationForCurves.getTime(i+1));
 					final double timeStep = timeDiscretizationForCurves.getTimeStep(i);
 					final double timeNext = timeDiscretizationForCurves.getTime(i+1);
 					final RandomVariable forwardRate = randomVariableFactory.createRandomVariable((dfPrev / dfNext - 1.0) / timeStep);
@@ -923,7 +923,7 @@ public class HullWhiteModel extends AbstractProcessModel implements ShortRateMod
 				for(int i=discountFactorFromForwardCurveCache.size(); i<=timeIndex; i++) {
 					RandomVariable dfAsRandomVariable;
 					if(i == 0) {
-						final double df = discountCurveFromForwardCurve.getDiscountFactor(analyticModel, timeDiscretizationForCurves.getTime(i));
+						final double df = discountCurveFromForwardCurve.getDiscountFactorAsDouble(analyticModel, timeDiscretizationForCurves.getTime(i));
 						dfAsRandomVariable = randomVariableFactory.createRandomVariable(df);
 					}
 					else {
@@ -945,8 +945,8 @@ public class HullWhiteModel extends AbstractProcessModel implements ShortRateMod
 				// Initialize cache
 				final TimeDiscretization timeDiscretizationForCurves = isInterpolateDiscountFactorsOnLiborPeriodDiscretization ? liborPeriodDiscretization : process.getTimeDiscretization();
 				for(int i=forwardRateCache.size(); i<=timeIndex; i++) {
-					final double dfPrev = discountCurveFromForwardCurve.getDiscountFactor(analyticModel, timeDiscretizationForCurves.getTime(i));
-					final double dfNext = discountCurveFromForwardCurve.getDiscountFactor(analyticModel, timeDiscretizationForCurves.getTime(i+1));
+					final double dfPrev = discountCurveFromForwardCurve.getDiscountFactorAsDouble(analyticModel, timeDiscretizationForCurves.getTime(i));
+					final double dfNext = discountCurveFromForwardCurve.getDiscountFactorAsDouble(analyticModel, timeDiscretizationForCurves.getTime(i+1));
 					final RandomVariable forwardRate = randomVariableFactory.createRandomVariable((dfPrev / dfNext - 1.0) / timeDiscretizationForCurves.getTimeStep(i));
 					forwardRateCache.add(forwardRate);
 				}

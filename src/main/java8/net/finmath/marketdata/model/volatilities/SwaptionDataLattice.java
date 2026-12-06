@@ -1,5 +1,13 @@
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import java.io.IOException;
+import java.io.NotSerializableException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.ObjectStreamField;
+import net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiable;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -17,7 +25,8 @@ import java.util.stream.IntStream;
 
 import org.apache.commons.math3.util.Pair;
 
-import net.finmath.functions.AnalyticFormulas;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.products.Swap;
 import net.finmath.marketdata.products.SwapAnnuity;
@@ -25,7 +34,13 @@ import net.finmath.time.Schedule;
 import net.finmath.time.SchedulePrototype;
 
 /**
- * Saves market data of swaption on a lattice of option maturity x swap tenor x option moneyness.
+ * Saves selected RV swaption quotes on an option maturity x tenor x moneyness lattice.
+ * Quotes and displacement retain their first-order identities through conversion
+ * and append. Moneyness grid keys are passive basis-point coordinates. Economic
+ * query strikes follow the active par swap rate plus that fixed offset. Metadata
+ * maps are defensive copies and contain no cached valuation graph. Legacy scalar
+ * serialized snapshots remain readable. Serialization rejects selected AAD inputs;
+ * extract a passive snapshot first. Passive scenario-valued snapshots are supported.
  * Moneyness in terms of basispoints relative to par swap rate.
  * Access to the tenor grid is given via a variety of options:
  * <ul>
@@ -44,6 +59,21 @@ public class SwaptionDataLattice implements Serializable {
 
 	private static final long serialVersionUID = 5041960065072626043L;
 
+	/* Keep the legacy stream layout readable. Additional passive scenario state
+	 * is explicit; selected AAD graphs are calculation-local and are not archived. */
+	private static final ObjectStreamField[] serialPersistentFields = {
+		new ObjectStreamField("referenceDate", LocalDate.class),
+		new ObjectStreamField("quotingConvention", QuotingConvention.class),
+		new ObjectStreamField("displacement", double.class),
+		new ObjectStreamField("displacementValue", RandomVariable.class),
+		new ObjectStreamField("forwardCurveName", String.class),
+		new ObjectStreamField("discountCurveName", String.class),
+		new ObjectStreamField("floatMetaSchedule", SchedulePrototype.class),
+		new ObjectStreamField("fixMetaSchedule", SchedulePrototype.class),
+		new ObjectStreamField("entryMap", Map.class)
+	};
+
+
 	/**
 	 * Quoting convention for swaption data in a lattice.
 	 *
@@ -58,19 +88,19 @@ public class SwaptionDataLattice implements Serializable {
 		RECEIVERPRICE
 	}
 
-	private final LocalDate							referenceDate;
-	private final QuotingConvention					quotingConvention;
-	private final double							displacement;
+	private LocalDate							referenceDate;
+	private QuotingConvention					quotingConvention;
+	private RandomVariable							displacement;
 
-	private final String							forwardCurveName;
-	private final String							discountCurveName;
+	private String							forwardCurveName;
+	private String							discountCurveName;
 
-	private final SchedulePrototype					floatMetaSchedule;
-	private final SchedulePrototype 					fixMetaSchedule;
+	private SchedulePrototype					floatMetaSchedule;
+	private SchedulePrototype 					fixMetaSchedule;
 
-	private final		Map<DataKey, Double>		entryMap = new HashMap<>();
-	private transient	Map<Integer, int[][]>		keyMap;
-	private transient	Map<Pair<Integer, Integer>, int[]>		reverseKeyMap;
+	private		Map<DataKey, RandomVariable>		entryMap = new HashMap<>();
+	private transient volatile	Map<Integer, int[][]>		keyMap;
+	private transient volatile	Map<Pair<Integer, Integer>, int[]>		reverseKeyMap;
 
 	/**
 	 * Create the lattice.
@@ -88,8 +118,8 @@ public class SwaptionDataLattice implements Serializable {
 	 */
 	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention,
 			final String forwardCurveName, final String discountCurveName, final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule,
-			final double[] maturities, final double[] tenors, final double[] moneynesss, final double[] values) {
-		this(referenceDate, quotingConvention, 0, forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule);
+			final double[] maturities, final double[] tenors, final double[] moneynesss, final RandomVariable[] values) {
+		this(referenceDate, quotingConvention, zero(), forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule);
 
 		for(int i = 0; i < maturities.length; i++) {
 			entryMap.put(new DataKey(maturities[i], tenors[i], moneynesss[i]), values[i]);
@@ -112,8 +142,8 @@ public class SwaptionDataLattice implements Serializable {
 	 */
 	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention,
 			final String forwardCurveName, final String discountCurveName, final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule,
-			final int[] maturitiesInMonths, final int[] tenorsInMonths, final int[] moneynessBP, final double[] values) {
-		this(referenceDate, quotingConvention, 0, forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule);
+			final int[] maturitiesInMonths, final int[] tenorsInMonths, final int[] moneynessBP, final RandomVariable[] values) {
+		this(referenceDate, quotingConvention, zero(), forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule);
 
 		for(int i = 0; i < maturitiesInMonths.length; i++) {
 			entryMap.put(new DataKey(maturitiesInMonths[i], tenorsInMonths[i], moneynessBP[i]), values[i]);
@@ -135,8 +165,8 @@ public class SwaptionDataLattice implements Serializable {
 	 */
 	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention,
 			final String forwardCurveName, final String discountCurveName, final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule,
-			final String[] tenorCodes, final int[] moneynessBP, final double[] values) {
-		this(referenceDate, quotingConvention, 0, forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule);
+			final String[] tenorCodes, final int[] moneynessBP, final RandomVariable[] values) {
+		this(referenceDate, quotingConvention, zero(), forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule);
 
 		for(int i = 0; i < tenorCodes.length; i++) {
 			entryMap.put(new DataKey(tenorCodes[i], moneynessBP[i]), values[i]);
@@ -158,8 +188,8 @@ public class SwaptionDataLattice implements Serializable {
 	 * @param moneynessBP The moneyness' in basis points on the par swap rate.
 	 * @param values The values to be stored.
 	 */
-	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention, final double displacement, final String forwardCurveName, final String discountCurveName,
-			final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule, final int[] maturitiesInMonths, final int[] tenorsInMonths, final int[] moneynessBP, final double[] values) {
+	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention, final RandomVariable displacement, final String forwardCurveName, final String discountCurveName,
+			final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule, final int[] maturitiesInMonths, final int[] tenorsInMonths, final int[] moneynessBP, final RandomVariable[] values) {
 		this(referenceDate, quotingConvention, displacement, forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule);
 
 		for(int i = 0; i < maturitiesInMonths.length; i++) {
@@ -182,8 +212,8 @@ public class SwaptionDataLattice implements Serializable {
 	 * @param moneynesss The moneyness' as actual difference of strike to par swap rate.
 	 * @param values The values to be stored.
 	 */
-	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention, final double displacement, final String forwardCurveName, final String discountCurveName,
-			final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule, final double[] maturities, final double[] tenors, final double[] moneynesss, final double[] values) {
+	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention, final RandomVariable displacement, final String forwardCurveName, final String discountCurveName,
+			final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule, final double[] maturities, final double[] tenors, final double[] moneynesss, final RandomVariable[] values) {
 		this(referenceDate, quotingConvention, displacement, forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule);
 
 		for(int i = 0; i < maturities.length; i++) {
@@ -205,8 +235,8 @@ public class SwaptionDataLattice implements Serializable {
 	 * @param moneynessBP The moneyness' in basis points on the par swap rate.
 	 * @param values The values to be stored.
 	 */
-	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention, final double displacement, final String forwardCurveName, final String discountCurveName,
-			final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule, final String[] tenorCodes, final int[] moneynessBP, final double[] values) {
+	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention, final RandomVariable displacement, final String forwardCurveName, final String discountCurveName,
+			final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule, final String[] tenorCodes, final int[] moneynessBP, final RandomVariable[] values) {
 		this(referenceDate, quotingConvention, displacement, forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule);
 
 		for(int i = 0; i < tenorCodes.length; i++) {
@@ -225,7 +255,7 @@ public class SwaptionDataLattice implements Serializable {
 	 * @param floatMetaSchedule The conventions used for the float leg of the swaptions.
 	 * @param fixMetaSchedule The conventions used for the fixed leg of the swaptions.
 	 */
-	private SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention, final double displacement,
+	private SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention, final RandomVariable displacement,
 			final String forwardCurveName, final String discountCurveName, final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule) {
 		super();
 		this.referenceDate		= referenceDate;
@@ -247,7 +277,7 @@ public class SwaptionDataLattice implements Serializable {
 	 * @return The converted lattice.
 	 */
 	public SwaptionDataLattice convertLattice(final QuotingConvention targetConvention, final AnalyticModel model) {
-		return convertLattice(targetConvention, 0, model);
+		return convertLattice(targetConvention, zero(), model);
 	}
 
 	/**
@@ -260,9 +290,9 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The converted lattice.
 	 */
-	public SwaptionDataLattice convertLattice(final QuotingConvention targetConvention, final double displacement, final AnalyticModel model) {
+	public SwaptionDataLattice convertLattice(final QuotingConvention targetConvention, final RandomVariable displacement, final AnalyticModel model) {
 
-		if(displacement != 0 && targetConvention != QuotingConvention.PAYERVOLATILITYLOGNORMAL) {
+		if((displacement.getMin() != 0 || displacement.getMax() != 0) && targetConvention != QuotingConvention.PAYERVOLATILITYLOGNORMAL) {
 			throw new IllegalArgumentException("SwaptionDataLattice only supports displacement, when using QuotingCOnvention.PAYERVOLATILITYLOGNORMAL.");
 		}
 
@@ -272,7 +302,7 @@ public class SwaptionDataLattice implements Serializable {
 		final List<Integer> maturities	= new ArrayList<>();
 		final List<Integer> tenors		= new ArrayList<>();
 		final List<Integer> moneynesss	= new ArrayList<>();
-		final List<Double> values		= new ArrayList<>();
+		final List<RandomVariable> values		= new ArrayList<>();
 
 		for(final DataKey key : entryMap.keySet()) {
 			maturities.add(key.maturity);
@@ -286,7 +316,7 @@ public class SwaptionDataLattice implements Serializable {
 				maturities.stream().mapToInt(Integer::intValue).toArray(),
 				tenors.stream().mapToInt(Integer::intValue).toArray(),
 				moneynesss.stream().mapToInt(Integer::intValue).toArray(),
-				values.stream().mapToDouble(Double::doubleValue).toArray());
+				values.toArray(new RandomVariable[0]));
 	}
 
 	/**
@@ -305,7 +335,7 @@ public class SwaptionDataLattice implements Serializable {
 				forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule);
 		combined.entryMap.putAll(entryMap);
 
-		if(quotingConvention == other.quotingConvention && displacement == other.displacement) {
+		if(quotingConvention == other.quotingConvention && sameDisplacement(displacement, other.displacement)) {
 			combined.entryMap.putAll(other.entryMap);
 		} else {
 			final SwaptionDataLattice converted = other.convertLattice(quotingConvention, displacement, model);
@@ -328,7 +358,7 @@ public class SwaptionDataLattice implements Serializable {
 
 		//See if the map has already been instantiated.
 		if(keyMap != null) {
-			return Collections.unmodifiableMap(keyMap);
+			return copyGrid(keyMap);
 		}
 
 		//Otherwise create the map and return it.
@@ -354,7 +384,7 @@ public class SwaptionDataLattice implements Serializable {
 			keyMap.put(moneyness, values);
 		}
 		this.keyMap = keyMap;
-		return Collections.unmodifiableMap(keyMap);
+		return copyGrid(keyMap);
 	}
 
 	/**
@@ -368,7 +398,7 @@ public class SwaptionDataLattice implements Serializable {
 
 		//See if the map has already been instantiated.
 		if(reverseKeyMap != null) {
-			return Collections.unmodifiableMap(reverseKeyMap);
+			return copyReverseGrid(reverseKeyMap);
 		}
 
 		//Otherwise create the map and return it.
@@ -382,14 +412,14 @@ public class SwaptionDataLattice implements Serializable {
 			newMap.get(maturityTenorPair).add(key.moneyness);
 		}
 
-		final Map<Pair<Integer, Integer>, int[]> reverseKeyMap = new TreeMap<>();
+		final Map<Pair<Integer, Integer>, int[]> reverseKeyMap = new TreeMap<>((a, b) -> { final int first = Integer.compare(a.getFirst(), b.getFirst()); return first != 0 ? first : Integer.compare(a.getSecond(), b.getSecond()); });
 		for(final Pair<Integer, Integer> maturityTenorPair : newMap.keySet()) {
 			final int[] values = newMap.get(maturityTenorPair).stream().sorted().mapToInt(Integer::intValue).toArray();
 
 			reverseKeyMap.put(maturityTenorPair, values);
 		}
 		this.reverseKeyMap = reverseKeyMap;
-		return Collections.unmodifiableMap(reverseKeyMap);
+		return copyReverseGrid(reverseKeyMap);
 	}
 
 	/**
@@ -595,7 +625,7 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value as stored in the lattice.
 	 */
-	public double getValue(final double maturity, final double tenor, final double moneyness) {
+	public RandomVariable getValue(final double maturity, final double tenor, final double moneyness) {
 		return getValue(new DataKey(maturity, tenor, moneyness));
 	}
 
@@ -608,7 +638,7 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value as stored in the lattice.
 	 */
-	public double getValue(final int maturityInMonths, final int tenorInMonths, final int moneynessBP) {
+	public RandomVariable getValue(final int maturityInMonths, final int tenorInMonths, final int moneynessBP) {
 		return getValue(new DataKey(maturityInMonths, tenorInMonths, moneynessBP));
 	}
 
@@ -620,7 +650,7 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value as stored in the lattice.
 	 */
-	public double getValue(final String tenorCode, final int moneynessBP) {
+	public RandomVariable getValue(final String tenorCode, final int moneynessBP) {
 		return getValue(new DataKey(tenorCode, moneynessBP));
 	}
 
@@ -630,8 +660,10 @@ public class SwaptionDataLattice implements Serializable {
 	 * @param key
 	 * @return The value as stored in the lattice.
 	 */
-	private double getValue(final DataKey key) {
-		return entryMap.get(key);
+	private RandomVariable getValue(final DataKey key) {
+		final RandomVariable value = entryMap.get(key);
+		if(value == null) { throw new IllegalArgumentException("No swaption quote for requested lattice node."); }
+		return value;
 	}
 
 	/**
@@ -647,7 +679,7 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value converted to the convention.
 	 */
-	public double getValue(final double maturity, final double tenor, final double moneyness, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
+	public RandomVariable getValue(final double maturity, final double tenor, final double moneyness, final QuotingConvention convention, final RandomVariable displacement, final AnalyticModel model) {
 		final DataKey key = new DataKey(maturity, tenor, moneyness);
 		return convertToConvention(getValue(key), key, convention, displacement, quotingConvention, this.displacement, model);
 	}
@@ -665,7 +697,7 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value converted to the convention.
 	 */
-	public double getValue(final int maturityInMonths, final int tenorInMonths, final int moneynessBP, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
+	public RandomVariable getValue(final int maturityInMonths, final int tenorInMonths, final int moneynessBP, final QuotingConvention convention, final RandomVariable displacement, final AnalyticModel model) {
 		final DataKey key = new DataKey(maturityInMonths, tenorInMonths, moneynessBP);
 		return convertToConvention(getValue(key), key, convention, displacement, quotingConvention, this.displacement, model);
 	}
@@ -682,7 +714,7 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The value converted to the convention.
 	 */
-	public double getValue(final String tenorCode, final int moneynessBP, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
+	public RandomVariable getValue(final String tenorCode, final int moneynessBP, final QuotingConvention convention, final RandomVariable displacement, final AnalyticModel model) {
 		final DataKey key = new DataKey(tenorCode, moneynessBP);
 		return convertToConvention(getValue(key), key, convention, displacement, quotingConvention, this.displacement, model);
 	}
@@ -701,54 +733,64 @@ public class SwaptionDataLattice implements Serializable {
 	 *
 	 * @return The converted value.
 	 */
-	private double convertToConvention(final double value, final DataKey key, final QuotingConvention toConvention, final double toDisplacement,
-			final QuotingConvention fromConvention, final double fromDisplacement, final AnalyticModel model) {
-
-		if(toConvention == fromConvention) {
-			if(toConvention != QuotingConvention.PAYERVOLATILITYLOGNORMAL) {
-				return value;
-			} else {
-				if(toDisplacement == fromDisplacement) {
-					return value;
-				} else {
-					return convertToConvention(convertToConvention(value, key, QuotingConvention.PAYERPRICE, 0, fromConvention, fromDisplacement, model),
-							key, toConvention, toDisplacement, QuotingConvention.PAYERPRICE, 0, model);
-				}
-			}
+	private RandomVariable convertToConvention(final RandomVariable value, final DataKey key, final QuotingConvention toConvention, final RandomVariable toDisplacement,
+			final QuotingConvention fromConvention, final RandomVariable fromDisplacement, final AnalyticModel model) {
+		if(toConvention == fromConvention && (toConvention != QuotingConvention.PAYERVOLATILITYLOGNORMAL || sameDisplacement(toDisplacement, fromDisplacement))) { return value; }
+		if(model == null || floatMetaSchedule == null || fixMetaSchedule == null) {
+			throw new IllegalArgumentException("Quote conversion requires a model and fixed/floating schedules when the convention or selected displacement changes.");
 		}
-
-		final Schedule floatSchedule	= floatMetaSchedule.generateSchedule(getReferenceDate(), key.maturity, key.tenor);
-		final Schedule fixSchedule	= fixMetaSchedule.generateSchedule(getReferenceDate(), key.maturity, key.tenor);
-
-		final double forward = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
-		final double optionMaturity = floatSchedule.getFixing(0);
-		final double offset = key.moneyness /10000.0;
-		final double optionStrike = forward + (quotingConvention == QuotingConvention.RECEIVERPRICE ? -offset : offset);
-		final double payoffUnit = SwapAnnuity.getSwapAnnuity(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);
-
-		if(toConvention.equals(QuotingConvention.PAYERPRICE) && fromConvention.equals(QuotingConvention.PAYERVOLATILITYLOGNORMAL)) {
-			return AnalyticFormulas.blackScholesGeneralizedOptionValue(forward + fromDisplacement, value, optionMaturity, optionStrike + fromDisplacement, payoffUnit);
+		final Schedule floating = floatMetaSchedule.generateSchedule(getReferenceDate(), key.maturity, key.tenor);
+		final Schedule fixed = fixMetaSchedule.generateSchedule(getReferenceDate(), key.maturity, key.tenor);
+		final RandomVariable forward = Swap.getForwardSwapRate(fixed, floating, model.getForwardCurve(forwardCurveName), model);
+		final double maturity = floating.getFixing(0);
+		final double offset = key.moneyness / 10000.0;
+		// Keys use the original lattice's payer/receiver moneyness convention.
+		final RandomVariable strike = forward.add(quotingConvention == QuotingConvention.RECEIVERPRICE ? -offset : offset);
+		final RandomVariable unit = SwapAnnuity.getSwapAnnuity(fixed.getFixing(0), fixed, model.getDiscountCurve(discountCurveName), model);
+		final RandomVariable payerPrice;
+		switch(fromConvention) {
+		case PAYERPRICE: payerPrice = value; break;
+		case RECEIVERPRICE: payerPrice = value.add(forward.sub(strike).mult(unit)); break;
+		case PAYERVOLATILITYNORMAL: payerPrice = OptionQuoteConversion.price(forward, value, maturity, strike, unit, false); break;
+		case PAYERVOLATILITYLOGNORMAL: payerPrice = OptionQuoteConversion.price(forward.add(fromDisplacement), value, maturity, strike.add(fromDisplacement), unit, true); break;
+		default: throw new IllegalArgumentException("Unsupported source convention.");
 		}
-		else if(toConvention.equals(QuotingConvention.PAYERPRICE) && fromConvention.equals(QuotingConvention.PAYERVOLATILITYNORMAL)) {
-			return AnalyticFormulas.bachelierOptionValue(forward, value, optionMaturity, optionStrike, payoffUnit);
-		}
-		else if(toConvention.equals(QuotingConvention.PAYERPRICE) && fromConvention.equals(QuotingConvention.RECEIVERPRICE)) {
-			return value + (forward - optionStrike) * payoffUnit;
-		}
-		else if(toConvention.equals(QuotingConvention.PAYERVOLATILITYLOGNORMAL) && fromConvention.equals(QuotingConvention.PAYERPRICE)) {
-			return AnalyticFormulas.blackScholesOptionImpliedVolatility(forward + toDisplacement, optionMaturity, optionStrike + toDisplacement, payoffUnit, value);
-		}
-		else if(toConvention.equals(QuotingConvention.PAYERVOLATILITYNORMAL) && fromConvention.equals(QuotingConvention.PAYERPRICE)) {
-			return AnalyticFormulas.bachelierOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, value);
-		}
-		else if(toConvention.equals(QuotingConvention.RECEIVERPRICE) && fromConvention.equals(QuotingConvention.PAYERPRICE)) {
-			return value - (forward - optionStrike) * payoffUnit;
-		}
-		else {
-			return convertToConvention(convertToConvention(value, key, QuotingConvention.PAYERPRICE, 0, fromConvention, fromDisplacement, model),
-					key, toConvention, toDisplacement, QuotingConvention.PAYERPRICE, 0, model);
+		switch(toConvention) {
+		case PAYERPRICE: return payerPrice;
+		case RECEIVERPRICE: return payerPrice.sub(forward.sub(strike).mult(unit));
+		case PAYERVOLATILITYNORMAL: return OptionQuoteConversion.impliedVolatility(forward, payerPrice, maturity, strike, unit, false);
+		case PAYERVOLATILITYLOGNORMAL: return OptionQuoteConversion.impliedVolatility(forward.add(toDisplacement), payerPrice, maturity, strike.add(toDisplacement), unit, true);
+		default: throw new IllegalArgumentException("Unsupported target convention.");
 		}
 	}
+
+	private static Map<Integer, int[][]> copyGrid(final Map<Integer, int[][]> source) {
+		final Map<Integer, int[][]> copy = new TreeMap<>();
+		for(final Map.Entry<Integer, int[][]> entry : source.entrySet()) {
+			copy.put(entry.getKey(), new int[][] {entry.getValue()[0].clone(), entry.getValue()[1].clone()});
+		}
+		return Collections.unmodifiableMap(copy);
+	}
+	private static Map<Pair<Integer, Integer>, int[]> copyReverseGrid(final Map<Pair<Integer, Integer>, int[]> source) {
+		final Map<Pair<Integer, Integer>, int[]> copy = new java.util.LinkedHashMap<>();
+		for(final Map.Entry<Pair<Integer, Integer>, int[]> entry : source.entrySet()) { copy.put(entry.getKey(), entry.getValue().clone()); }
+		return Collections.unmodifiableMap(copy);
+	}
+
+	private static boolean sameDisplacement(final RandomVariable first, final RandomVariable second) {
+		if(first == second) { return true; }
+		// Numeric equality is valid for passive quote conventions. Different active
+		// leaves at the same value are distinct dependencies and must be converted.
+		if(first instanceof RandomVariableDifferentiable || second instanceof RandomVariableDifferentiable) { return false; }
+		if(first.isDeterministic() && second.isDeterministic()) {
+			final double firstValue = first.doubleValue(), secondValue = second.doubleValue();
+			return firstValue == secondValue;
+		}
+		if(!first.isDeterministic() && !second.isDeterministic() && first.size() != second.size()) { return false; }
+		return first.sub(second).abs().getMax() == 0;
+	}
+
+	private static RandomVariable zero() { return new Scalar(0); }
 
 	/**
 	 * @return The number of entries in the lattice.
@@ -774,7 +816,7 @@ public class SwaptionDataLattice implements Serializable {
 	/**
 	 * @return The displacement, used in case of {@link QuotingConvention}{@code .PAYERVOLATILITYLOGNORMAL}.
 	 */
-	public double getDisplacement() {
+	public RandomVariable getDisplacement() {
 		return displacement;
 	}
 
@@ -874,6 +916,128 @@ public class SwaptionDataLattice implements Serializable {
 		@Override
 		public int hashCode() {
 			return maturity + 100* tenor + 10000* moneyness;
+		}
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention,
+			final String forwardCurveName, final String discountCurveName, final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule,
+			final double[] maturities, final double[] tenors, final double[] moneynesss, final double[] values) {
+		this(referenceDate, quotingConvention, forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule, maturities, tenors, moneynesss, ScalarAdapter.toRandomVariableArray(values));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention,
+			final String forwardCurveName, final String discountCurveName, final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule,
+			final int[] maturitiesInMonths, final int[] tenorsInMonths, final int[] moneynessBP, final double[] values) {
+		this(referenceDate, quotingConvention, forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule, maturitiesInMonths, tenorsInMonths, moneynessBP, ScalarAdapter.toRandomVariableArray(values));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention,
+			final String forwardCurveName, final String discountCurveName, final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule,
+			final String[] tenorCodes, final int[] moneynessBP, final double[] values) {
+		this(referenceDate, quotingConvention, forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule, tenorCodes, moneynessBP, ScalarAdapter.toRandomVariableArray(values));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention, final double displacement, final String forwardCurveName, final String discountCurveName,
+			final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule, final int[] maturitiesInMonths, final int[] tenorsInMonths, final int[] moneynessBP, final double[] values) {
+		this(referenceDate, quotingConvention, ScalarAdapter.toRandomVariable(displacement), forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule, maturitiesInMonths, tenorsInMonths, moneynessBP, ScalarAdapter.toRandomVariableArray(values));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention, final double displacement, final String forwardCurveName, final String discountCurveName,
+			final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule, final double[] maturities, final double[] tenors, final double[] moneynesss, final double[] values) {
+		this(referenceDate, quotingConvention, ScalarAdapter.toRandomVariable(displacement), forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule, maturities, tenors, moneynesss, ScalarAdapter.toRandomVariableArray(values));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public SwaptionDataLattice(final LocalDate referenceDate, final QuotingConvention quotingConvention, final double displacement, final String forwardCurveName, final String discountCurveName,
+			final SchedulePrototype floatMetaSchedule, final SchedulePrototype fixMetaSchedule, final String[] tenorCodes, final int[] moneynessBP, final double[] values) {
+		this(referenceDate, quotingConvention, ScalarAdapter.toRandomVariable(displacement), forwardCurveName, discountCurveName, floatMetaSchedule, fixMetaSchedule, tenorCodes, moneynessBP, ScalarAdapter.toRandomVariableArray(values));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public SwaptionDataLattice convertLattice(final QuotingConvention targetConvention, final double displacement, final AnalyticModel model) {
+		return convertLattice(targetConvention, ScalarAdapter.toRandomVariable(displacement), model);
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double maturity, final double tenor, final double moneyness) {
+		return ScalarAdapter.toDouble(getValue(maturity, tenor, moneyness));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final int maturityInMonths, final int tenorInMonths, final int moneynessBP) {
+		return ScalarAdapter.toDouble(getValue(maturityInMonths, tenorInMonths, moneynessBP));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final String tenorCode, final int moneynessBP) {
+		return ScalarAdapter.toDouble(getValue(tenorCode, moneynessBP));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double maturity, final double tenor, final double moneyness, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
+		return ScalarAdapter.toDouble(getValue(maturity, tenor, moneyness, convention, ScalarAdapter.toRandomVariable(displacement), model));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final int maturityInMonths, final int tenorInMonths, final int moneynessBP, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
+		return ScalarAdapter.toDouble(getValue(maturityInMonths, tenorInMonths, moneynessBP, convention, ScalarAdapter.toRandomVariable(displacement), model));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final String tenorCode, final int moneynessBP, final QuotingConvention convention, final double displacement, final AnalyticModel model) {
+		return ScalarAdapter.toDouble(getValue(tenorCode, moneynessBP, convention, ScalarAdapter.toRandomVariable(displacement), model));
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getDisplacementAsDouble() {
+		return ScalarAdapter.toDouble(getDisplacement());
+	}
+
+	private void writeObject(final ObjectOutputStream output) throws IOException {
+		if(displacement instanceof RandomVariableDifferentiable) {
+			throw new NotSerializableException("Extract a passive market snapshot before serializing selected displacement inputs.");
+		}
+		final Map<DataKey, Object> storedEntries = new HashMap<>();
+		for(final Map.Entry<DataKey, RandomVariable> entry : entryMap.entrySet()) {
+			final RandomVariable value = entry.getValue();
+			if(value instanceof RandomVariableDifferentiable) {
+				throw new NotSerializableException("Extract a passive market snapshot before serializing selected option quotes.");
+			}
+			storedEntries.put(entry.getKey(), value.isDeterministic() ? Double.valueOf(value.doubleValue()) : value);
+		}
+		final ObjectOutputStream.PutField fields = output.putFields();
+		fields.put("referenceDate", referenceDate);
+		fields.put("quotingConvention", quotingConvention);
+		fields.put("displacement", displacement.isDeterministic() ? displacement.doubleValue() : 0.0);
+		fields.put("displacementValue", displacement.isDeterministic() ? null : displacement);
+		fields.put("forwardCurveName", forwardCurveName);
+		fields.put("discountCurveName", discountCurveName);
+		fields.put("floatMetaSchedule", floatMetaSchedule);
+		fields.put("fixMetaSchedule", fixMetaSchedule);
+		fields.put("entryMap", storedEntries);
+		output.writeFields();
+	}
+
+	private void readObject(final ObjectInputStream input) throws IOException, ClassNotFoundException {
+		final ObjectInputStream.GetField fields = input.readFields();
+		referenceDate = (LocalDate)fields.get("referenceDate", null);
+		quotingConvention = (QuotingConvention)fields.get("quotingConvention", null);
+		final RandomVariable storedDisplacement = (RandomVariable)fields.get("displacementValue", null);
+		displacement = storedDisplacement == null ? ScalarAdapter.toRandomVariable(fields.get("displacement", 0.0)) : storedDisplacement;
+		forwardCurveName = (String)fields.get("forwardCurveName", null);
+		discountCurveName = (String)fields.get("discountCurveName", null);
+		floatMetaSchedule = (SchedulePrototype)fields.get("floatMetaSchedule", null);
+		fixMetaSchedule = (SchedulePrototype)fields.get("fixMetaSchedule", null);
+		entryMap = new HashMap<>();
+		final Map<?, ?> storedEntries = (Map<?, ?>)fields.get("entryMap", null);
+		if(storedEntries == null) { throw new java.io.InvalidObjectException("Missing swaption lattice entries."); }
+		for(final Map.Entry<?, ?> entry : storedEntries.entrySet()) {
+			entryMap.put((DataKey)entry.getKey(), ScalarAdapter.toRandomVariable(entry.getValue()));
 		}
 	}
 }

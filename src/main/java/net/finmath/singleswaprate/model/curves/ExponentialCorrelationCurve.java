@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.AbstractCurve;
 import net.finmath.marketdata.model.curves.CurveBuilder;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * A curve, which models exponential decay of correlation from one point in time to another, according to
@@ -43,11 +45,11 @@ public class ExponentialCorrelationCurve extends AbstractCurve implements Clonea
 	}
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
 		if(time > termination) {
-			return 1.0;
+			return new Scalar(1.0);
 		} else {
-			return Math.exp(correlationDecay *(time -termination));
+			return new Scalar(Math.exp(correlationDecay * (time - termination)));
 		}
 	}
 
@@ -57,8 +59,8 @@ public class ExponentialCorrelationCurve extends AbstractCurve implements Clonea
 	}
 
 	@Override
-	public double[] getParameter() {
-		return new double[]{termination, correlationDecay};
+	public RandomVariable[] getParameter() {
+		return new RandomVariable[] {new Scalar(termination), new Scalar(correlationDecay)};
 	}
 
 	@Override

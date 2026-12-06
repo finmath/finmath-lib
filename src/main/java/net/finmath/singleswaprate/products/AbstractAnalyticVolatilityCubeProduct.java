@@ -1,8 +1,9 @@
 package net.finmath.singleswaprate.products;
 
 import net.finmath.marketdata.model.AnalyticModel;
-import net.finmath.modelling.Model;
 import net.finmath.singleswaprate.model.VolatilityCubeModel;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * Abstract layer between interface and implementation, which ensures compatibility of model and product.
@@ -13,18 +14,14 @@ import net.finmath.singleswaprate.model.VolatilityCubeModel;
  */
 public abstract class AbstractAnalyticVolatilityCubeProduct implements AnalyticVolatilityCubeProduct {
 
+	/** The scalar cube valuation requires passive model inputs. */
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
-		throw new IllegalArgumentException("The product " + this.getClass()
-		+ " cannot be valued against a model " + model.getClass() + "."
-		+ "It requires a model of type " + VolatilityCubeModel.class + ".");
-	}
-
-	@Override
-	public Object getValue(final double evaluationTime, final Model model) {
-		throw new IllegalArgumentException("The product " + this.getClass()
-		+ " cannot be valued against a model " + model.getClass() + "."
-		+ "It requires a model of type " + VolatilityCubeModel.class + ".");
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
+		if(!(model instanceof VolatilityCubeModel)) {
+			throw new IllegalArgumentException("This product requires a VolatilityCubeModel.");
+		}
+		model.requireScalarInputs();
+		return new Scalar(getValue(evaluationTime, (VolatilityCubeModel)model));
 	}
 
 	/**

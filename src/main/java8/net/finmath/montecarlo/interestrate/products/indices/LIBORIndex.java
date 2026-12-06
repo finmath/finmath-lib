@@ -87,7 +87,7 @@ public class LIBORIndex extends AbstractIndex {
 
 		// If evaluationTime < 0 take fixing from curve (note: this is a fall-back, fixing should be provided by product, if possible).
 		if(evaluationTime < 0) {
-			return model.getRandomVariableForConstant(model.getModel().getForwardRateCurve().getForward(model.getModel().getAnalyticModel(), evaluationTime+periodStartOffset));
+			return model.getRandomVariableForConstant(model.getModel().getForwardRateCurve().getForwardAsDouble(model.getModel().getAnalyticModel(), evaluationTime+periodStartOffset));
 		}
 
 		/*
@@ -108,7 +108,7 @@ public class LIBORIndex extends AbstractIndex {
 			}
 			final ForwardCurve indexForwardCurve = analyticModel.getForwardCurve(getName());
 			final ForwardCurve modelForwardCurve = model.getModel().getForwardRateCurve();
-			final double adjustment = (1.0 + indexForwardCurve.getForward(analyticModel, evaluationTime+periodStartOffset, periodLength) * periodLength) / (1.0 + modelForwardCurve.getForward(analyticModel, evaluationTime+periodStartOffset, periodLength) * periodLength);
+			final double adjustment = (1.0 + indexForwardCurve.getForwardAsDouble(analyticModel, evaluationTime+periodStartOffset, periodLength) * periodLength) / (1.0 + modelForwardCurve.getForwardAsDouble(analyticModel, evaluationTime+periodStartOffset, periodLength) * periodLength);
 			forwardRate = forwardRate.mult(periodLength).add(1.0).mult(adjustment).sub(1.0).div(periodLength);
 		}
 

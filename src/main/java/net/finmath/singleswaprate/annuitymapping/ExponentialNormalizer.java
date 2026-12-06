@@ -37,7 +37,7 @@ public class ExponentialNormalizer implements NormalizingFunction {
 		super();
 		final ForwardCurve forwardCurve = new ForwardCurveFromDiscountCurve(discountCurveName,
 				model.getDiscountCurve(discountCurveName).getReferenceDate(), "6M");
-		this.initialSwapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, forwardCurve, model);
+		this.initialSwapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, forwardCurve, model);
 		final NormalizingDummyProduct unscaledDummy = new NormalizingDummyProduct(fixSchedule, floatSchedule, discountCurveName, forwardCurveName, volatilityCubeName, new ExponentialNormalizer(initialSwapRate, 1));
 
 		this.scale = 1 / unscaledDummy.getValue(fixSchedule.getFixing(0), model);

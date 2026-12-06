@@ -98,9 +98,9 @@ public class CMSOptionTest {
 		// Value using convexity adjusted forward rate in a Black-Scholes formula
 		final TimeDiscretization fixTenor	= new TimeDiscretizationFromArray(swapTenor);
 		final TimeDiscretization floatTenor	= new TimeDiscretizationFromArray(swapTenor);
-		final double rate = Swap.getForwardSwapRate(fixTenor, floatTenor, forwardCurve);
-		final double swapAnnuity			= SwapAnnuity.getSwapAnnuity(fixTenor, forwardCurve);
-		final double payoffUnit			= SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor[0], swapTenor[1]), forwardCurve) / (swapTenor[1]-swapTenor[0]);
+		final double rate = Swap.getForwardSwapRateAsDouble(fixTenor, floatTenor, forwardCurve);
+		final double swapAnnuity			= SwapAnnuity.getSwapAnnuityAsDouble(fixTenor, forwardCurve);
+		final double payoffUnit			= SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor[0], swapTenor[1]), forwardCurve) / (swapTenor[1]-swapTenor[0]);
 		final double adjustedCMSRate = AnalyticFormulas.huntKennedyCMSAdjustedRate(rate, swaprateVolatility, swapAnnuity, exerciseDate, swapTenor[swapTenor.length-1]-swapTenor[0], payoffUnit);
 		final double valueCMSOptionHKAdjRate	= AnalyticFormulas.blackModelSwaptionValue(adjustedCMSRate, swaprateVolatility, exerciseDate, strike, payoffUnit) * (swapTenor[1]-swapTenor[0]);
 		System.out.println("CMS Option with Black-Scholes using Adjusted Forward Swapate:\t" + formatterPercent.format(valueCMSOptionHKAdjRate));

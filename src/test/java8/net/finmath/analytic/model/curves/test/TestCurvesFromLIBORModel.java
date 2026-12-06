@@ -12,11 +12,11 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import net.finmath.exception.CalculationException;
-import net.finmath.marketdata2.model.AnalyticModelFromCurvesAndVols;
-import net.finmath.marketdata2.model.curves.Curve;
-import net.finmath.marketdata2.products.AbstractAnalyticProduct;
-import net.finmath.marketdata2.products.Swap;
-import net.finmath.marketdata2.products.SwapLeg;
+import net.finmath.marketdata.model.AnalyticModelFromCurvesAndVols;
+import net.finmath.marketdata.model.curves.Curve;
+import net.finmath.marketdata.products.AbstractAnalyticProduct;
+import net.finmath.marketdata.products.Swap;
+import net.finmath.marketdata.products.SwapLeg;
 import net.finmath.montecarlo.BrownianMotion;
 import net.finmath.montecarlo.RandomVariableFactory;
 import net.finmath.montecarlo.RandomVariableFromArrayFactory;
@@ -95,9 +95,9 @@ public class TestCurvesFromLIBORModel {
 		final double valueMonteCarlo = swapMonteCarlo.getValue(evaluationTime, liborMarketModel).getConditionalExpectation(conditionalExpectationOperator).getAverage();
 
 		// Create Forward CurveFromInterpolationPoints from the LIBORMonteCarloModel
-		final net.finmath.marketdata2.model.curves.ForwardCurveInterpolation forwardCurveInterpolation = net.finmath.marketdata2.model.curves.ForwardCurveInterpolation.createForwardCurveFromMonteCarloLiborModel("forwardCurve",liborMarketModel, evaluationTime);
+		final net.finmath.marketdata.model.curves.ForwardCurveInterpolation forwardCurveInterpolation = net.finmath.marketdata.model.curves.ForwardCurveInterpolation.createForwardCurveFromMonteCarloLiborModel("forwardCurve",liborMarketModel, evaluationTime);
 		// Get value of analytic swap
-		final net.finmath.marketdata2.model.curves.DiscountCurveInterface discountCurve = new net.finmath.marketdata2.model.curves.DiscountCurveFromForwardCurve(net.finmath.marketdata2.model.curves.ForwardCurveInterpolation.createForwardCurveFromMonteCarloLiborModel(forwardCurveInterpolation.getName(), liborMarketModel, 0));
+		final net.finmath.marketdata.model.curves.DiscountCurve discountCurve = new net.finmath.marketdata.model.curves.DiscountCurveFromForwardCurve(net.finmath.marketdata.model.curves.ForwardCurveInterpolation.createForwardCurveFromMonteCarloLiborModel(forwardCurveInterpolation.getName(), liborMarketModel, 0));
 		//net.finmath.analytic.model.curves.DiscountCurveInterpolation.createDiscountCurveFromMonteCarloLiborModel("forwardCurve",liborMarketModel, evaluationTime);
 
 		final double valueWithCurves = swapAnalytic.getValue(0.0, new AnalyticModelFromCurvesAndVols(randomVariableFactory, new Curve[]{forwardCurveInterpolation,discountCurve})).getAverage();

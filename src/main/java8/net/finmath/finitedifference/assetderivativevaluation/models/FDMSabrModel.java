@@ -368,10 +368,10 @@ public class FDMSabrModel implements FiniteDifferenceEquityModel {
 			t = 0.000001;
 		}
 
-		final double riskFreeDiscountFactor = getRiskFreeCurve().getDiscountFactor(t);
+		final double riskFreeDiscountFactor = getRiskFreeCurve().getDiscountFactorAsDouble(t);
 		final double r = -Math.log(riskFreeDiscountFactor) / t;
 
-		final double dividendDiscountFactor = getDividendYieldCurve().getDiscountFactor(t);
+		final double dividendDiscountFactor = getDividendYieldCurve().getDiscountFactorAsDouble(t);
 		final double q = -Math.log(dividendDiscountFactor) / t;
 
 		final double muS = (r - q) * s;

@@ -111,7 +111,7 @@ public class LIBORMarketModelNormalAADSensitivitiesTest {
 		swapTenor[numberOfPeriods] = exerciseDate + numberOfPeriods * swapPeriodLength;
 
 		// Swaptions swap rate
-		final double swaprate = net.finmath.marketdata.products.Swap.getForwardSwapRate(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurveInterpolation, new DiscountCurveFromForwardCurve(forwardCurveInterpolation));
+		final double swaprate = net.finmath.marketdata.products.Swap.getForwardSwapRateAsDouble(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurveInterpolation, new DiscountCurveFromForwardCurve(forwardCurveInterpolation));
 
 		// Set swap rates for each period
 		final double[] swaprates = new double[numberOfPeriods];

@@ -149,7 +149,7 @@ public class SABRVolatilityCubeParallelFactory {
 
 				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
-				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 
 				swapRateList.add(swapRate);
 			}
@@ -195,11 +195,11 @@ public class SABRVolatilityCubeParallelFactory {
 
 				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
 				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);
-				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
+				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);
 
 				final double matFraction = floatSchedule.getPeriodStart(0);
 				final double termFraction = floatSchedule.getPeriodEnd(floatSchedule.getNumberOfPeriods()-1);
-				valuesArray[index++] = 0.01 * physicalATMSwaptionsVolatilities.getValue(maturity, termination, 0)
+				valuesArray[index++] = 0.01 * physicalATMSwaptionsVolatilities.getValueAsDouble(maturity, termination, 0)
 						/ tempCube.getValue(termFraction, matFraction, swapRate, net.finmath.marketdata.model.volatilities.VolatilitySurface.QuotingConvention.VOLATILITYNORMAL);
 			}
 		}

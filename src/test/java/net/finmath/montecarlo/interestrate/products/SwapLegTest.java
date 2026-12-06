@@ -104,7 +104,7 @@ public class SwapLegTest {
 		 * Analytic value
 		 */
 		final AnalyticModel modelAnalytic = model.getModel().getAnalyticModel();
-		final double valueAnalytic = legAnalytic.getValue(0.0, modelAnalytic);
+		final double valueAnalytic = legAnalytic.getValueAsDouble(0.0, modelAnalytic);
 		System.out.println("Float leg (analytic)..: " + valueAnalytic);
 
 		System.out.println();
@@ -162,7 +162,7 @@ public class SwapLegTest {
 		 * Analytic value
 		 */
 		final AnalyticModel modelAnalytic = model.getModel().getAnalyticModel();
-		final double valueAnalytic = legAnalytic.getValue(0.0, modelAnalytic);
+		final double valueAnalytic = legAnalytic.getValueAsDouble(0.0, modelAnalytic);
 		System.out.println("Fixed leg (analytic)..: " + valueAnalytic);
 
 		System.out.println();
@@ -220,7 +220,7 @@ public class SwapLegTest {
 		 * Analytic value
 		 */
 		final AnalyticModel modelAnalytic = model.getModel().getAnalyticModel();
-		final double valueAnalytic = legAnalytic.getValue(0.0, modelAnalytic);
+		final double valueAnalytic = legAnalytic.getValueAsDouble(0.0, modelAnalytic);
 		System.out.println("CMS   leg (analytic, zero vol)...: " + valueAnalytic);
 		System.out.println("Note: Analytic value does not consider the convexity adjustment.");
 
@@ -289,7 +289,7 @@ public class SwapLegTest {
 		 * Analytic value
 		 */
 		final AnalyticModel modelAnalytic = model.getModel().getAnalyticModel();
-		final double valueAnalytic = legAnalytic.getValue(0.0, modelAnalytic);
+		final double valueAnalytic = legAnalytic.getValueAsDouble(0.0, modelAnalytic);
 		System.out.println("CMS leg (analytic, zero vol): " + valueAnalytic);
 		System.out.println("Note: Analytic value does not consider the convexity adjustment.");
 
@@ -349,7 +349,7 @@ public class SwapLegTest {
 		 * Analytic value
 		 */
 		final AnalyticModel modelAnalytic = model.getModel().getAnalyticModel();
-		final double valueAnalytic = legAnalytic.getValue(0.0, modelAnalytic);
+		final double valueAnalytic = legAnalytic.getValueAsDouble(0.0, modelAnalytic);
 		System.out.println("Arrears leg (analytic, zero vol): " + valueAnalytic);
 		System.out.println("Note: Analytic value does not consider the convexity adjustment.");
 

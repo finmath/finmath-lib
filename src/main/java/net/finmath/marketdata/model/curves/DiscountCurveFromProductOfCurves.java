@@ -5,13 +5,22 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * A discount curve derived from other discount curves by multiplying the discount factors.
+ *
+ * <p>This derived curve has no independent parameter vector. Component RV
+ * dependencies remain active. Object-based constructors retain those specific
+ * immutable component snapshots; name-based constructors, where offered, resolve
+ * components from the valuation model on each call.
  *
  * @author Christian Fries
  * @version 1.1
@@ -36,7 +45,7 @@ public class DiscountCurveFromProductOfCurves extends AbstractCurve implements S
 	public DiscountCurveFromProductOfCurves(final String name, final LocalDate referenceDate, final String... curveNames) {
 		super(name, referenceDate);
 
-		this.curveNames = curveNames;
+		this.curveNames = curveNames.clone();
 		this.curves = null;
 	}
 
@@ -51,17 +60,17 @@ public class DiscountCurveFromProductOfCurves extends AbstractCurve implements S
 		super(name, referenceDate);
 
 		this.curveNames = null;
-		this.curves = curves;
+		this.curves = curves.clone();
 	}
 
 	@Override
-	public double getDiscountFactor(final double maturity) {
+	public RandomVariable getDiscountFactor(final double maturity) {
 		return getDiscountFactor(null, maturity);
 	}
 
 	@Override
-	public double getDiscountFactor(final AnalyticModel model, final double maturity) {
-		double discountFactor = 1.0;
+	public RandomVariable getDiscountFactor(final AnalyticModel model, final double maturity) {
+		RandomVariable discountFactor = new Scalar(1.0);
 
 		if(curveNames != null) {
 			if(model == null) {
@@ -69,12 +78,12 @@ public class DiscountCurveFromProductOfCurves extends AbstractCurve implements S
 			}
 
 			for(final String curveName : curveNames) {
-				discountFactor *= model.getDiscountCurve(curveName).getDiscountFactor(model, maturity);
+				discountFactor = discountFactor.mult(model.getDiscountCurve(curveName).getDiscountFactor(model, maturity));
 			}
 		}
 		else {
 			for(final DiscountCurve curve : curves) {
-				discountFactor *= curve.getDiscountFactor(model, maturity);
+				discountFactor = discountFactor.mult(curve.getDiscountFactor(model, maturity));
 			}
 		}
 
@@ -82,23 +91,37 @@ public class DiscountCurveFromProductOfCurves extends AbstractCurve implements S
 	}
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
 		return getDiscountFactor(model, time);
 	}
 
 
 	@Override
-	public double[] getParameter() {
+	public RandomVariable[] getParameter() {
 		return null;
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
+	public void setParameter(final RandomVariable[] parameter) {
 	}
 
 	@Override
 	public CurveBuilder getCloneBuilder() {
-		// TODO Auto-generated method stub
-		return null;
+		throw new UnsupportedOperationException("Product curves have no point builder; modify their component curves.");
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getDiscountFactorAsDouble(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(maturity)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getDiscountFactorAsDouble(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(model, maturity)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }
 }

@@ -108,7 +108,7 @@ jobs:
           fi
 
           if [[ "$BASE" =~ ^0+$ ]] || \
-             git diff --name-only "$BASE" "$GITHUB_SHA" | grep -qE '^(src/main/java/|src/main/java8/|src/main/resources/|src/test/java/|src/test/java8/|src/test/resources/|pom.xml|\.mvn/|\.github/workflows/)'; then
+             git diff --name-only "$BASE" "$GITHUB_SHA" | grep -E '^(src/main/java/|src/main/java8/|src/main/resources/|src/test/java/|src/test/java8/|src/test/resources/|pom.xml|\.mvn/|\.github/workflows/)' > /dev/null; then
             echo "run_java8=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_java8=false" >> "$GITHUB_OUTPUT"

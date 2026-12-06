@@ -57,7 +57,7 @@ public class DoubleBarrierOptionBachelierModelBoundary implements FiniteDifferen
 			time = Math.max(time, EPSILON);
 
 			final double discountFactorRiskFree =
-					model.getRiskFreeCurve().getDiscountFactor(time);
+					model.getRiskFreeCurve().getDiscountFactorAsDouble(time);
 			final double riskFreeRate =
 					-Math.log(discountFactorRiskFree) / time;
 
@@ -86,7 +86,7 @@ public class DoubleBarrierOptionBachelierModelBoundary implements FiniteDifferen
 			time = Math.max(time, EPSILON);
 
 			final double discountFactorRiskFree =
-					model.getRiskFreeCurve().getDiscountFactor(time);
+					model.getRiskFreeCurve().getDiscountFactorAsDouble(time);
 			final double riskFreeRate =
 					-Math.log(discountFactorRiskFree) / time;
 

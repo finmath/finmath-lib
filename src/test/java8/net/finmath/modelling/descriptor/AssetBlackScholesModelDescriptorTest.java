@@ -123,8 +123,8 @@ public class AssetBlackScholesModelDescriptorTest {
 		 */
 
 		final double optionMaturity = FloatingpointDate.getFloatingPointDateFromDate(referenceDate, ((SingleAssetEuropeanOptionProductDescriptor) europeanOptionDescriptor).getMaturity());
-		final double forward = blackScholesModelDescriptor.getInitialValue() / blackScholesModelDescriptor.getDiscountCurveForForwardRate().getDiscountFactor(optionMaturity);
-		final double payOffUnit = blackScholesModelDescriptor.getDiscountCurveForDiscountRate().getDiscountFactor(optionMaturity);
+		final double forward = blackScholesModelDescriptor.getInitialValue() / blackScholesModelDescriptor.getDiscountCurveForForwardRate().getDiscountFactorAsDouble(optionMaturity);
+		final double payOffUnit = blackScholesModelDescriptor.getDiscountCurveForDiscountRate().getDiscountFactorAsDouble(optionMaturity);
 		final double volatility = blackScholesModelDescriptor.getVolatility();
 		final double optionStrike = ((SingleAssetEuropeanOptionProductDescriptor) europeanOptionDescriptor).getStrike();
 

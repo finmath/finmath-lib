@@ -5,7 +5,10 @@
  */
 package net.finmath.marketdata.products;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * Implements an analytic product given by the ratio
@@ -38,12 +41,12 @@ public class Performance extends AbstractAnalyticProduct implements AnalyticProd
 	}
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 
-		final double valueNumerator	= productNumerator.getValue(evaluationTime, model);
-		final double valueDenominator	= productDenominator.getValue(evaluationTime, model);
+		final RandomVariable valueNumerator	= productNumerator.getValue(evaluationTime, model);
+		final RandomVariable valueDenominator	= productDenominator.getValue(evaluationTime, model);
 
-		final double value = valueNumerator / valueDenominator;
+		final RandomVariable value = valueNumerator.div(valueDenominator);
 		return value;
 	}
 
@@ -52,4 +55,7 @@ public class Performance extends AbstractAnalyticProduct implements AnalyticProd
 		return "Performance [productNumerator=" + productNumerator
 				+ ", productDenominator=" + productDenominator + "]";
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }
+
 }

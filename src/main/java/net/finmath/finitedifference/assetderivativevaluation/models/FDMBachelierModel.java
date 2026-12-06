@@ -195,8 +195,8 @@ public class FDMBachelierModel implements FiniteDifferenceEquityModel {
 
 		final double tSafe = time == 0.0 ? 1e-6 : time;
 
-		final double r = -Math.log(riskFreeCurve.getDiscountFactor(tSafe)) / tSafe;
-		final double q = -Math.log(dividendYieldCurve.getDiscountFactor(tSafe)) / tSafe;
+		final double r = -Math.log(riskFreeCurve.getDiscountFactorAsDouble(tSafe)) / tSafe;
+		final double q = -Math.log(dividendYieldCurve.getDiscountFactorAsDouble(tSafe)) / tSafe;
 
 		// Bachelier drift in spot coordinates: (r-q) * S
 		return new double[] {(r - q) * s };

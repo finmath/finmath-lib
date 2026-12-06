@@ -168,7 +168,7 @@ public class DigitalOptionCevModelBoundary implements FiniteDifferenceBoundary {
 	 */
 	private double getDiscountedCashValue(final DigitalOption option, final double time) {
 
-		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);
+		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);
 		final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;
 
 		final double maturity = option.getMaturity();
@@ -190,7 +190,7 @@ public class DigitalOptionCevModelBoundary implements FiniteDifferenceBoundary {
 			final DigitalOption option,
 			final double time) {
 
-		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactor(time);
+		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactorAsDouble(time);
 		final double dividendYieldRate = -Math.log(discountFactorDividend) / time;
 
 		final double maturity = option.getMaturity();

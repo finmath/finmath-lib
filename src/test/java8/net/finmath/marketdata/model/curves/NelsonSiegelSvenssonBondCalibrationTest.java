@@ -65,7 +65,7 @@ public class NelsonSiegelSvenssonBondCalibrationTest {
 		final DiscountCurve discountCurve = new DiscountCurveNelsonSiegelSvensson("EUR CurveFromInterpolationPoints", REFERENCE_DAY, nssParameters, 1.0);
 		System.out.println("Calibrated parameters: " + Arrays.toString(nssParameters));
 		for(int i = 0; i < maturity.length; i++) {
-			final double discountFactor = discountCurve.getDiscountFactor(maturity[i]);
+			final double discountFactor = discountCurve.getDiscountFactorAsDouble(maturity[i]);
 			final double interpolatedYield = -1 * Math.log(discountFactor) / maturity[i];
 
 			System.out.println(
@@ -129,7 +129,7 @@ public class NelsonSiegelSvenssonBondCalibrationTest {
 		System.out.println(String.format("%8s\t%8s\t%8s\t", "model", "target", "error"));
 
 		for(int i = 0; i < calibrationProducts.size(); i++) {
-			final double valueModel = calibrationProducts.get(i).getValue(0.0, calibratedModel);
+			final double valueModel = calibrationProducts.get(i).getValueAsDouble(0.0, calibratedModel);
 			final double valueTarget = prices[i];
 			final double error = valueModel-valueTarget;
 			System.out.println(String.format("%8.5f\t%8.5f\t%8.5f\t", valueModel, valueTarget, error));
@@ -137,7 +137,7 @@ public class NelsonSiegelSvenssonBondCalibrationTest {
 			Assertions.assertEquals(valueTarget, valueModel, 0.01, "bond value");
 		}
 		// Get best parameters
-		return calibratedModel.getDiscountCurve(discountCurve.getName()).getParameter();
+		return calibratedModel.getDiscountCurve(discountCurve.getName()).getParameterAsDouble();
 	}
 
 	/**

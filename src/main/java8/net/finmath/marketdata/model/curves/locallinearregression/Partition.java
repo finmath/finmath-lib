@@ -30,12 +30,20 @@ public class Partition {
 			final double[] points,
 			final double weight
 			){
-		this.points=points;
+		if(points == null || points.length < 2 || !Double.isFinite(weight)) {
+			throw new IllegalArgumentException("Partition requires at least two points and a finite weight.");
+		}
+		this.points=points.clone();
 		this.weight=weight;
 		Arrays.sort(this.points);
+		for(int i=0;i<this.points.length;i++) {
+			if(!Double.isFinite(this.points[i]) || i>0 && this.points[i]<=this.points[i-1]) {
+				throw new IllegalArgumentException("Partition points must be finite and distinct.");
+			}
+		}
 		referencePoints=new double[points.length-1];
 		for(int i=0; i<referencePoints.length;i++) {
-			referencePoints[i]=(1-weight)*points[i]+weight*points[i+1];
+			referencePoints[i]=(1-weight)*this.points[i]+weight*this.points[i+1];
 		}
 	}
 
@@ -91,7 +99,7 @@ public class Partition {
 
 
 	public double[] getReferencePoints(){
-		return referencePoints;
+		return referencePoints.clone();
 	}
 
 	public double getIntervalReferencePoint(final int intervalIndex) {
@@ -99,7 +107,7 @@ public class Partition {
 	}
 
 	public double[] getPoints() {
-		return points;
+		return points.clone();
 	}
 
 	public double getPoint(final int pointIndex) {
