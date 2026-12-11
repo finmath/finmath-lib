@@ -16,6 +16,7 @@ import net.finmath.time.daycount.DayCountConvention;
 import net.finmath.time.daycount.DayCountConvention_30E_360;
 import net.finmath.time.daycount.DayCountConvention_ACT_360;
 import net.finmath.time.daycount.DayCountConvention_ACT_365;
+import net.finmath.time.daycount.DayCountConvention_ACT_ACT_AFB;
 import net.finmath.time.daycount.DayCountConvention_ACT_ACT_ICMA;
 import net.finmath.time.daycount.DayCountConvention_ACT_ACT_ISDA;
 import net.finmath.time.daycount.DayCountConvention_ACT_ACT_YEARFRAC;
@@ -132,6 +133,29 @@ public class DayCountConventionTest {
 
 		daycountFraction = daycountConvention.getDaycountFraction(LocalDate.of(2004,Month.FEBRUARY,1), LocalDate.of(2004,Month.JULY,1));
 		Assert.assertEquals(151.0/(366.0), daycountFraction, 1.0E-8);
+	}
+
+	@Test
+	public void testDayCountConvention_ACT_ACT_AFB() {
+		final DayCountConvention daycountConvention = new DayCountConvention_ACT_ACT_AFB();
+
+		double daycountFraction;
+
+		daycountFraction = daycountConvention.getDaycountFraction(LocalDate.of(1999,Month.FEBRUARY,1), LocalDate.of(1999,Month.JULY,1));
+		Assert.assertEquals(150.0/365.0, daycountFraction, 1.0E-8);
+
+		/*
+		 * End date day/month before start date day/month (fractional period crosses a year end).
+		 */
+		daycountFraction = daycountConvention.getDaycountFraction(LocalDate.of(2003,Month.NOVEMBER,1), LocalDate.of(2004,Month.MAY,1));
+		Assert.assertEquals(182.0/366.0, daycountFraction, 1.0E-8);
+
+		daycountFraction = daycountConvention.getDaycountFraction(LocalDate.of(1999,Month.NOVEMBER,30), LocalDate.of(2000,Month.APRIL,30));
+		Assert.assertEquals(152.0/366.0, daycountFraction, 1.0E-8);
+
+		// One whole year counted back from the end date, remaining period 2019-03-12 to 2020-03-02 contains February 29th.
+		daycountFraction = daycountConvention.getDaycountFraction(LocalDate.of(2019,Month.MARCH,12), LocalDate.of(2021,Month.MARCH,2));
+		Assert.assertEquals(1.0 + 356.0/366.0, daycountFraction, 1.0E-8);
 	}
 
 	@Test
