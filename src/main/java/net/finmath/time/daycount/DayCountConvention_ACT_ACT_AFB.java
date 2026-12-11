@@ -76,7 +76,7 @@ public class DayCountConvention_ACT_ACT_AFB extends DayCountConvention_ACT imple
 		}
 
 		if (fractionalPeriodEnd.isBefore(startDate)) {
-			fractionalPeriodEnd.plusYears(1);
+			fractionalPeriodEnd = fractionalPeriodEnd.plusYears(1);
 			// preserving 'end-of-month' if endDate is 28/Feb of non-leap-year or 29/Feb of non-leap-year, again after changing the years.
 			if (endDate.getDayOfMonth() == endDate.lengthOfMonth()) {
 				fractionalPeriodEnd = fractionalPeriodEnd.withDayOfMonth(fractionalPeriodEnd.lengthOfMonth());
