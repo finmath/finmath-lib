@@ -47,7 +47,8 @@ public class NonCentralChiSquaredDistribution {
 		maxSummation = Math.max(summationSplitIndex, 10000);
 
 		if (nonCentralityHalf == 0) {
-			pInitial = 0.0;
+			// The Poisson weight of the term k = 0 is 1 for a degenerate Poisson distribution.
+			pInitial = 1.0;
 		} else {
 			pInitial = Math.exp(-nonCentralityHalf + summationSplitIndex * Math.log(nonCentralityHalf) - Gamma.logGamma(summationSplitIndex + 1));
 		}
@@ -77,7 +78,8 @@ public class NonCentralChiSquaredDistribution {
 		 */
 		double sum = p * gammaRegularized;
 		double error = 0.0;
-		double newSum = 0.0;
+		// newSum = sum keeps the initial term if the backward loop does not run (summationSplitIndex = 0).
+		double newSum = sum;
 		for(int i=summationSplitIndex-1; i >= 0; i--) {
 
 			p *= (i + 1) / nonCentralityHalf;
