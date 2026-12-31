@@ -81,6 +81,9 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 
 	private final Scheme scheme;
 
+	// Used locally for multi-threadded calculation.
+	private ExecutorService executor;
+
 	/*
 	 * The storage of the simulated stochastic process.
 	 */
@@ -133,10 +136,18 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 	 */
 	@Override
 	public RandomVariable getProcessValue(final int timeIndex, final int componentIndex) {
-		ensureProcessCalculated();
+		// Thread safe lazy initialization
+		synchronized(this) {
+			if (discreteProcess == null || discreteProcess.length == 0) {
+				doPrecalculateProcess();
+			}
+		}
+
 		if(discreteProcess[timeIndex][componentIndex] == null) {
 			throw new IllegalStateException("No process value for component " + componentIndex + " at time index " + timeIndex);
 		}
+
+		// Return value of process
 		return discreteProcess[timeIndex][componentIndex];
 	}
 
@@ -148,37 +159,43 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 	 */
 	@Override
 	public RandomVariable getMonteCarloWeights(final int timeIndex) {
-		ensureProcessCalculated();
+		// Thread safe lazy initialization
+		synchronized(this) {
+			if (discreteProcessWeights == null || discreteProcessWeights.length == 0) {
+				doPrecalculateProcess();
+			}
+		}
+
+		// Return value of process
 		return discreteProcessWeights[timeIndex];
 	}
 
-	private synchronized void ensureProcessCalculated() {
+	/**
+	 * Calculates the whole (discrete) process.
+	 */
+	private void doPrecalculateProcess() {
+		if (discreteProcess != null && discreteProcess.length != 0) {
+			return;
+		}
 		if(simulationFailure != null) {
 			throw new IllegalStateException("Previous Euler simulation failed: " + simulationFailure.getMessage(), simulationFailure);
 		}
-		// Model callbacks may read earlier time steps while the process is being calculated.
-		if(discreteProcess != null) {
-			return;
-		}
 
-		final ExecutorService executor = Executors.newCachedThreadPool();
 		try {
-			doPrecalculateProcess(executor);
+			calculateProcess();
 		} catch(final RuntimeException | Error failure) {
+			// Invalidate both caches so later reads report the failure instead of partial results.
 			simulationFailure = failure;
 			discreteProcess = null;
 			discreteProcessWeights = null;
-			throw failure;
-		} finally {
-			if(simulationFailure == null) {
-				executor.shutdown();
-			} else {
+			if(executor != null) {
 				try {
 					executor.shutdownNow();
 				} catch(final SecurityException cleanupFailure) {
-					simulationFailure.addSuppressed(cleanupFailure);
+					failure.addSuppressed(cleanupFailure);
 				}
 			}
+			throw failure;
 		}
 	}
 
@@ -187,17 +204,9 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 				+ " (time=" + getTime(timeIndex) + "): " + cause, cause);
 	}
 
-	private RandomVariable[] calculateDrift(final int timeIndex, final RandomVariable[] state, final boolean corrector) {
-		try {
-			return getDrift(timeIndex, state, null);
-		} catch(final RuntimeException cause) {
-			throw new IllegalStateException("Euler " + (corrector ? "corrector " : "") + "drift failed at time index " + timeIndex
-					+ " (time=" + getTime(timeIndex) + "): " + cause, cause);
-		}
-	}
-
-	private void doPrecalculateProcess(final ExecutorService executor) {
+	private void calculateProcess() {
 		final int numberOfPaths			= this.getNumberOfPaths();
+		final int numberOfFactors		= this.getNumberOfFactors();
 		final int numberOfComponents	= this.getNumberOfComponents();
 
 		// Allocate Memory
@@ -215,17 +224,33 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 			discreteProcess[0][componentIndex] = applyStateSpaceTransform(0, componentIndex, currentState[componentIndex]);
 		}
 
+		/*
+		 * Evolve the process using an Euler scheme.
+		 * The evolution is performed multi-threadded.
+		 * Each component of the vector runs in its own thread.
+		 */
+		executor = Executors.newCachedThreadPool();
+
 		// Evolve process
 		for (int timeIndex2 = 1; timeIndex2 < getTimeDiscretization().getNumberOfTimeSteps()+1; timeIndex2++) {
 			final int timeIndex = timeIndex2;
 			// Generate process from timeIndex-1 to timeIndex
 			final double deltaT = getTime(timeIndex) - getTime(timeIndex - 1);
 
-			final RandomVariable[] previousState = discreteProcess[timeIndex - 1];
-			final RandomVariable[] drift = calculateDrift(timeIndex - 1, previousState, false);
+			// Fetch drift vector
+			final RandomVariable[] drift;
+			try {
+				drift = getDrift(timeIndex - 1, discreteProcess[timeIndex - 1], null);
+			}
+			catch(final Exception e) {
+				throw new IllegalStateException("Euler drift failed at time index " + (timeIndex - 1) + " (time=" + getTime(timeIndex - 1) + "): " + e, e);
+			}
 
 			// Fetch brownianIncrement vector
 			final RandomVariable[] brownianIncrement	= stochasticDriver.getIncrement(timeIndex - 1);
+
+			// Workers may still be stopping when a failed simulation clears the cache.
+			final RandomVariable[] previousState = discreteProcess[timeIndex - 1];
 
 			// Calculate new realization
 			final ArrayList<Future<RandomVariable>> discreteProcessAtCurrentTimeIndex = new ArrayList<>(numberOfComponents);
@@ -308,7 +333,12 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 			if (scheme == Scheme.PREDICTOR_CORRECTOR || scheme == Scheme.PREDICTOR_CORRECTOR_FUNCTIONAL) {
 				// Apply corrector step to realizations at next time step
 
-				final RandomVariable[] driftWithPredictor = calculateDrift(timeIndex - 1, discreteProcess[timeIndex], true);
+				final RandomVariable[] driftWithPredictor;
+				try {
+					driftWithPredictor = getDrift(timeIndex - 1, discreteProcess[timeIndex], null);
+				} catch(final RuntimeException e) {
+					throw new IllegalStateException("Euler corrector drift failed at time index " + (timeIndex - 1) + " (time=" + getTime(timeIndex - 1) + "): " + e, e);
+				}
 
 				for (int componentIndex = 0; componentIndex < getNumberOfComponents(); componentIndex++) {
 					final RandomVariable driftWithPredictorOfComponent		= driftWithPredictor[componentIndex];
@@ -332,6 +362,13 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 			// Set Monte-Carlo weights
 			discreteProcessWeights[timeIndex] = discreteProcessWeights[timeIndex - 1];
 		} // End for(timeIndex)
+
+		try {
+			executor.shutdown();
+		}
+		catch(final SecurityException e) {
+			// @TODO Improve exception handling here
+		}
 	}
 
 	/**
@@ -406,6 +443,7 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 
 	@Override
 	public String toString() {
-		return "EulerSchemeFromProcessModel [stochasticDriver=" + stochasticDriver + ", scheme=" + scheme + "]";
+		return "EulerSchemeFromProcessModel [stochasticDriver=" + stochasticDriver + ", scheme=" + scheme + ", executor="
+				+ executor + "]";
 	}
 }
