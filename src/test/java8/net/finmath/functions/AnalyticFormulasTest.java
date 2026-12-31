@@ -27,6 +27,47 @@ public class AnalyticFormulasTest {
 	private final boolean isPrintOutVerbose = false;
 
 	@Test
+	public void testBlackScholesOptionImpliedVolatilityCallAndPut() {
+		final double spot = 100.0;
+		final double rate = 0.05;
+		final double volatility = 0.2;
+		for(final double maturity : new double[] { 0.25, 1.0, 4.0 }) {
+			final double payoffUnit = Math.exp(-rate * maturity);
+			final double forward = spot / payoffUnit;
+			for(final double strike : new double[] { 0.9 * forward, forward, 1.1 * forward }) {
+				for(final boolean isCall : new boolean[] { true, false }) {
+					final double value = AnalyticFormulas.blackScholesOptionValue(spot, rate, volatility, maturity, strike, isCall);
+					final double impliedVolatility = AnalyticFormulas.blackScholesOptionImpliedVolatility(forward, maturity, strike, payoffUnit, value, isCall);
+					Assert.assertEquals("isCall=" + isCall + ", maturity=" + maturity + ", strike=" + strike, volatility, impliedVolatility, 1E-12);
+					if(isCall) {
+						Assert.assertEquals(AnalyticFormulas.blackScholesOptionImpliedVolatility(forward, maturity, strike, payoffUnit, value), impliedVolatility, 0.0);
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	public void testBlackScholesPutImpliedVolatilityAtIntrinsicValue() {
+		final double payoffUnit = 0.95;
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 1.0, 90.0, payoffUnit, 0.0, false), 0.0);
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 1.0, 110.0, payoffUnit, 10.0 * payoffUnit, false), 0.0);
+	}
+
+	@Test
+	public void testBlackScholesPutImpliedVolatilitySmallPremium() {
+		// Direct Black-Scholes put price evaluated at high precision for 10% volatility.
+		final double putValue = 1.9233716263462592E-30;
+		Assert.assertEquals(0.1, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 0.1, 70.0, 1.0, putValue, false), 1E-12);
+	}
+
+	@Test
+	public void testBlackScholesPutImpliedVolatilityNonPositiveStrike() {
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 1.0, 0.0, 0.95, 0.0, false), 0.0);
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 1.0, -1.0, 0.95, 0.0, false), 0.0);
+	}
+
+	@Test
 	public void testBlackModelCapletImpliedVol() {
 		final double forward = 0.04;
 		final double volatility = 0.30;
