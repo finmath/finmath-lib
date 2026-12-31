@@ -653,16 +653,49 @@ public class AnalyticFormulas {
 	}
 
 	/**
-	 * Calculates the Black-Scholes option implied volatility of a call, i.e., the payoff
-	 * <p><i>max(S(T)-K,0)</i></p>, where <i>S</i> follows a log-normal process with constant log-volatility.
-	 * The admissible values for <code>optionValue</code> are between <code>forward * payoffUnit - optionStrike</code> (the inner value) and <code>forward * payoffUnit</code>.
+	 * Calculates the Black-Scholes implied volatility of a European call or put.
+	 * For a put, the implied volatility is zero at the discounted intrinsic value.
+	 * The put price ranges from <code>max(optionStrike - forward, 0) * payoffUnit</code> to <code>optionStrike * payoffUnit</code>.
 	 *
-	 * @param forward The forward of the underlying (which is equal to S(0) / payoffUnit, given the spot value S(0)).
-	 * @param optionMaturity The option maturity T.
-	 * @param optionStrike The option strike. If the option strike is &le; 0.0 the method returns the value of the forward contract paying S(T)-K in T.
-	 * @param payoffUnit The payoff unit (e.g., the discount factor), (which is equal to exp(-maturity * r), given the interest rate r).
-	 * @param optionValue The option value. The admissible values for <code>optionValue</code> are between <code>forward * payoffUnit - optionStrike</code> (the inner value) and <code>forward * payoffUnit</code>.
-	 * @return Returns the implied volatility of a European call option under the Black-Scholes model.
+	 * @param forward The forward price of the underlying.
+	 * @param optionMaturity The time to maturity in years.
+	 * @param optionStrike The option strike.
+	 * @param payoffUnit The payoff unit (e.g., the discount factor).
+	 * @param optionValue The present value of the option.
+	 * @param isCall True for a call, false for a put.
+	 * @return The annualized implied volatility, or zero for a non-positive strike.
+	 */
+	public static double blackScholesOptionImpliedVolatility(
+			final double forward,
+			final double optionMaturity,
+			final double optionStrike,
+			final double payoffUnit,
+			final double optionValue,
+			final boolean isCall)
+	{
+		if(isCall) {
+			return blackScholesOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue);
+		}
+		if(optionStrike <= 0.0 || optionValue == Math.max(optionStrike - forward, 0.0) * payoffUnit) {
+			return 0.0;
+		}
+
+		// Black's put-call symmetry P(F,K) = C(K,F) preserves small put premiums without adding intrinsic value.
+		// Limit the price tolerance relative to the put premium, which may itself be smaller than 1E-15.
+		final double priceTolerance = Math.min(1E-15, 1E-12 * Math.abs(optionValue));
+		return blackScholesCallImpliedVolatility(optionStrike, optionMaturity, forward, payoffUnit, optionValue, priceTolerance);
+	}
+
+	/**
+	 * Calculates the Black-Scholes implied volatility of a European call.
+	 *
+	 * @param forward The forward price of the underlying.
+	 * @param optionMaturity The time to maturity in years.
+	 * @param optionStrike The option strike.
+	 * @param payoffUnit The payoff unit (e.g., the discount factor).
+	 * @param optionValue The present value of the call, between <code>max(forward - optionStrike, 0) * payoffUnit</code>
+	 *                    and <code>forward * payoffUnit</code>.
+	 * @return The annualized implied volatility, or zero for a non-positive strike.
 	 */
 	public static double blackScholesOptionImpliedVolatility(
 			final double forward,
@@ -670,6 +703,17 @@ public class AnalyticFormulas {
 			final double optionStrike,
 			final double payoffUnit,
 			final double optionValue)
+	{
+		return blackScholesCallImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue, 1E-15);
+	}
+
+	private static double blackScholesCallImpliedVolatility(
+			final double forward,
+			final double optionMaturity,
+			final double optionStrike,
+			final double payoffUnit,
+			final double optionValue,
+			final double priceTolerance)
 	{
 		// Limit the maximum number of iterations, to ensure this calculation returns fast, e.g. in cases when there is no such thing as an implied vol
 		// TODO An exception should be thrown, when there is no implied volatility for the given value.
@@ -697,7 +741,7 @@ public class AnalyticFormulas {
 
 			// Solve for implied volatility
 			final NewtonsMethod solver = new NewtonsMethod(0.5*(volatilityLowerBound+volatilityUpperBound) /* guess */);
-			while(solver.getAccuracy() > maxAccuracy && !solver.isDone() && solver.getNumberOfIterations() < maxIterations) {
+			while(solver.getAccuracy() > priceTolerance && !solver.isDone() && solver.getNumberOfIterations() < maxIterations) {
 				final double volatility = solver.getNextPoint();
 
 				// Calculate analytic value
