@@ -43,6 +43,19 @@ public class Black76ModelTest {
 		assertEquals(strike2 - forward2, Black76Model.optionPrice(forward2, strike2, 0.0, volatility, false, discountFactor), 1E-16);
 	}
 
+	@Test
+	public void testAtTheMoneyImpliedVolatility() {
+		final double forward = 100.0;
+		final double volatility = 0.2;
+		for(final double maturity : new double[] { 0.25, 1.0, 4.0 }) {
+			for(final boolean isCall : new boolean[] { true, false }) {
+				final double price = Black76Model.optionPrice(forward, forward, maturity, volatility, isCall, 1.0);
+				assertEquals("isCall=" + isCall + ", maturity=" + maturity, volatility,
+						Black76Model.optionImpliedVolatility(forward, forward, maturity, price, isCall), 1E-14);
+			}
+		}
+	}
+
 	// Check implied vol results for the four plots in Figure 3 of the Jaeckel paper
 	@Test
 	public void Test_black76_impliedVolatility()
