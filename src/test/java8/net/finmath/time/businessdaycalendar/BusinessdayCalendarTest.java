@@ -1,9 +1,12 @@
 package net.finmath.time.businessdaycalendar;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 
 import org.junit.Assert;
 import org.junit.Test;
+
+import net.finmath.time.businessdaycalendar.BusinessdayCalendar.DateRollConvention;
 
 /**
  * Provides a few simple tests for Business Day Calendars.
@@ -153,6 +156,38 @@ public class BusinessdayCalendarTest {
 		// independence day
 		dateToTest = LocalDate.of(2017, 7, 4);
 		Assert.assertFalse(newYorkCalendar.isBusinessday(dateToTest));
+	}
+
+	/**
+	 * Tests for Juneteenth in the NYC calendar. It is a holiday since 2022.
+	 */
+	@Test
+	public void testNycCalendarJuneteenth() {
+		final BusinessdayCalendar newYorkCalendar = new BusinessdayCalendarExcludingNYCHolidays();
+		// juneteenth on a weekday
+		LocalDate dateToTest = LocalDate.of(2026, 6, 19);
+		Assert.assertFalse(newYorkCalendar.isBusinessday(dateToTest));
+		// juneteenth on a Sunday, the holiday is on Monday
+		dateToTest = LocalDate.of(2022, 6, 20);
+		Assert.assertFalse(newYorkCalendar.isBusinessday(dateToTest));
+		// juneteenth on a Saturday, the Friday before is a business day
+		dateToTest = LocalDate.of(2027, 6, 18);
+		Assert.assertTrue(newYorkCalendar.isBusinessday(dateToTest));
+		// no holiday before 2022
+		dateToTest = LocalDate.of(2021, 6, 18);
+		Assert.assertTrue(newYorkCalendar.isBusinessday(dateToTest));
+		dateToTest = LocalDate.of(2020, 6, 19);
+		Assert.assertTrue(newYorkCalendar.isBusinessday(dateToTest));
+		// every year up to the end of the holiday list
+		for(int year = 2022; year <= 2057; year++) {
+			LocalDate juneteenth = LocalDate.of(year, 6, 19);
+			if(juneteenth.getDayOfWeek() == DayOfWeek.SUNDAY) {
+				juneteenth = juneteenth.plusDays(1);
+			}
+			Assert.assertFalse("Juneteenth " + year, newYorkCalendar.isBusinessday(juneteenth));
+		}
+		// a date on juneteenth rolls to the next business day
+		Assert.assertEquals(LocalDate.of(2026, 6, 22), newYorkCalendar.getAdjustedDate(LocalDate.of(2026, 6, 19), DateRollConvention.FOLLOWING));
 	}
 
 	/**
