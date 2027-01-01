@@ -182,7 +182,11 @@ public class RandomVariableDifferentiableAAD implements RandomVariableDifferenti
 					 */
 					switch(operatorType) {
 					case AVERAGE:
-						// Implementation of AVERAGE (see https://ssrn.com/abstract=2995695 for details).
+					case VARIANCE:
+					case SVARIANCE:
+					case STDEV:
+					case STDERROR:
+						// These statistics return a deterministic value. Average the incoming adjoint.
 						derivative = derivative.average();
 						break;
 					case CONDITIONAL_EXPECTATION:
@@ -269,10 +273,12 @@ public class RandomVariableDifferentiableAAD implements RandomVariableDifferenti
 				derivative = one;
 				break;
 			case VARIANCE:
-				derivative = X.sub(X.getAverage()*(2.0*X.size()-1.0)/X.size()).mult(2.0/X.size());
+				derivative = X.sub(X.getAverage()).mult(2.0);
 				break;
 			case STDEV:
-				derivative = X.sub(X.getAverage()*(2.0*X.size()-1.0)/X.size()).mult(2.0/X.size()).mult(0.5).div(Math.sqrt(X.getVariance()));
+			case STDERROR:
+				final double scale = X.getStandardDeviation() * (operatorType == OperatorType.STDERROR ? Math.sqrt(X.size()) : 1.0);
+				derivative = scale == 0.0 ? zero : X.sub(X.getAverage()).div(scale);
 				break;
 			case MIN:
 				final double min = X.getMin();
@@ -295,11 +301,8 @@ public class RandomVariableDifferentiableAAD implements RandomVariableDifferenti
 			case ABS:
 				derivative = X.choose(one, minusOne);
 				break;
-			case STDERROR:
-				derivative = X.sub(X.getAverage()*(2.0*X.size()-1.0)/X.size()).mult(2.0/X.size()).mult(0.5).div(Math.sqrt(X.getVariance() * X.size()));
-				break;
 			case SVARIANCE:
-				derivative = X.sub(X.getAverage()*(2.0*X.size()-1.0)/X.size()).mult(2.0/(X.size()-1));
+				derivative = X.size() <= 1 ? zero : X.sub(X.getAverage()).mult(2.0 * X.size() / (X.size()-1));
 				break;
 			case ADD:
 				derivative = one;
