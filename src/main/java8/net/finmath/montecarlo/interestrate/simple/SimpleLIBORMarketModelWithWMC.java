@@ -74,11 +74,11 @@ public class SimpleLIBORMarketModelWithWMC extends SimpleLIBORMarketModel {
 
 
 	/**
-	 * This method returns the weights of a weighted Monte Carlo method (the
-	 * probability density).
+	 * Returns the path weights obtained by multiplying the initial weights by
+	 * the successive likelihood ratios. Their sum can differ from one in a finite simulation.
 	 *
 	 * @param timeIndex Time index at which the process should be observed
-	 * @return A vector of positive weights which sums up to one
+	 * @return The positive path weights at the given time index.
 	 */
 	@Override
 	public RandomVariable getMonteCarloWeights(final int timeIndex) {

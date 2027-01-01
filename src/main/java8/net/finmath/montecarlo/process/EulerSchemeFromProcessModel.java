@@ -152,10 +152,10 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 	}
 
 	/**
-	 * This method returns the weights of a weighted Monte Carlo method (the probability density).
+	 * Returns the equal path weights used by the Euler scheme at every time step.
 	 *
 	 * @param timeIndex Time index at which the process should be observed
-	 * @return A vector of positive weights
+	 * @return The probability mass {@code 1.0 / getNumberOfPaths()} on each path.
 	 */
 	@Override
 	public RandomVariable getMonteCarloWeights(final int timeIndex) {
