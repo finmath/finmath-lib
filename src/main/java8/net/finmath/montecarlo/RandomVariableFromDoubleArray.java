@@ -412,7 +412,7 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 			errorOfSum		= (newSum - sum) - value;
 			sum				= newSum;
 		}
-		return sum;
+		return sum / realizations.length;
 	}
 
 	@Override

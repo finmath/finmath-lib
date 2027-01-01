@@ -263,7 +263,7 @@ public class RandomVariableLazyEvaluation implements RandomVariable {
 			return Double.NaN;
 		}
 
-		return this.cache().mult(probabilities).getRealizationsStream().sum();
+		return cache().mult(probabilities).getAverage();
 	}
 
 	/* (non-Javadoc)
@@ -296,13 +296,8 @@ public class RandomVariableLazyEvaluation implements RandomVariable {
 			return Double.NaN;
 		}
 
-		double mean			= 0.0;
-		double secondMoment = 0.0;
-		for(int i=0; i<size(); i++) {
-			mean			+= get(i) * probabilities.get(i);
-			secondMoment	+= get(i) * get(i) * probabilities.get(i);
-		}
-		return secondMoment - mean*mean;
+		final double average = getAverage(probabilities);
+		return sub(average).squared().getAverage(probabilities);
 	}
 
 	@Override
@@ -371,7 +366,7 @@ public class RandomVariableLazyEvaluation implements RandomVariable {
 			return Double.NaN;
 		}
 
-		return getStandardDeviation(probabilities)/size();
+		return getStandardDeviation(probabilities)/Math.sqrt(size());
 	}
 
 	/* (non-Javadoc)
