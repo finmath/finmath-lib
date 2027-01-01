@@ -291,61 +291,23 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 	}
 
 	/**
-	 * Calculates the conventional CDS spread, i.e. the fee payment such that the CDS is valued at 0 (and no upfront).
-	 * Treats conventional CDS spread as a FIXED fee,  not floating.
+	 * Calculates the fixed fee that gives this CDS zero value without an upfront payment.
+	 * Uses the selected valuation model and clean or dirty price convention.
 	 *
 	 * @param evaluationTime Evaluation time of the pricing.
-	 * @param calibratedModelJPM Analytic Model, within the CDS is priced.
+	 * @param model The model under which the CDS is priced.
 	 * @return The conventional CDS spread.
 	 */
-	public double getConventionalSpread( double evaluationTime, AnalyticModel calibratedModelJPM ){
-
-		final ForwardCurve forwardCurveInterpolation = calibratedModelJPM.getForwardCurve(forwardCurveName);
-		if(forwardCurveInterpolation == null && forwardCurveName != null && forwardCurveName.length() > 0) {
-			throw new IllegalArgumentException("No forward curve with name '" + forwardCurveName + "' was found in the model:\n" + calibratedModelJPM.toString());
+	public double getConventionalSpread(final double evaluationTime, final AnalyticModel model) {
+		final double protection = new CDS(schedule, discountCurveName, survivalProbabilityCurveName, recoveryRateCurveName,
+				0.0, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization).getValue(evaluationTime, model);
+		final double unitFeeValue = new CDS(schedule, discountCurveName, survivalProbabilityCurveName, recoveryRateCurveName,
+				1.0, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization).getValue(evaluationTime, model);
+		final double annuity = protection - unitFeeValue;
+		if(annuity <= 0.0 || !Double.isFinite(annuity)) {
+			throw new IllegalArgumentException("Degenerate CDS premium annuity.");
 		}
-
-		final DiscountCurve discountCurveInterpolation = calibratedModelJPM.getDiscountCurve(discountCurveName);
-		if(discountCurveInterpolation == null) {
-			throw new IllegalArgumentException("No discount curve with name '" + discountCurveName + "' was found in the model:\n" + calibratedModelJPM.toString());
-		}
-
-		final Curve survivalProbabilityCurve = calibratedModelJPM.getCurve(survivalProbabilityCurveName);
-		if(survivalProbabilityCurve == null) {
-			throw new IllegalArgumentException("No survival probability curve with name '" + survivalProbabilityCurveName + "' was found in the model:\n" + calibratedModelJPM.toString());
-		}
-
-		final Curve recoveryRateCurve = calibratedModelJPM.getCurve(recoveryRateCurveName);
-		if(recoveryRateCurve == null) {
-			throw new IllegalArgumentException("No recovery rate curve with name '" + recoveryRateCurveName + "' was found in the model:\n" + calibratedModelJPM.toString());
-		}
-
-		double valueFloatingLeg = 0.0;
-		double valueFixedLeg = 0.0;
-
-		for(int periodIndex=0; periodIndex < schedule.getNumberOfPeriods(); periodIndex++){
-
-			final double paymentDate	= schedule.getPayment(periodIndex);
-			final double periodLength	= schedule.getPeriodLength(periodIndex);
-
-			final double discountFactor	= paymentDate > evaluationTime ? discountCurveInterpolation.getDiscountFactor(calibratedModelJPM, paymentDate) : 0.0;
-			final double survivalProbabilityFactor	= paymentDate > evaluationTime ? survivalProbabilityCurve.getValue(calibratedModelJPM, paymentDate) : 0.0;
-
-			valueFixedLeg += periodLength * discountFactor * survivalProbabilityFactor;
-
-			double previousPaymentDate = 0	;
-			if(periodIndex>0) {
-				previousPaymentDate	= schedule.getPayment(periodIndex-1);
-			}
-
-			final double previousSurvivalProbabilityFactor	= previousPaymentDate > evaluationTime ? survivalProbabilityCurve.getValue(calibratedModelJPM, previousPaymentDate) : 1.0;
-
-			valueFloatingLeg += (1.0 - recoveryRateCurve.getValue(calibratedModelJPM,paymentDate)) * discountFactor * (previousSurvivalProbabilityFactor- survivalProbabilityFactor);
-		}
-
-		final double conventionalSpread = valueFloatingLeg/ valueFixedLeg;
-
-		return conventionalSpread;
+		return protection / annuity;
 	}
 
 	/**

@@ -234,6 +234,7 @@ public class CDSTest {
 
 		// Test method getConventionalSpread()
 		double conventionalSpread = cds5.getConventionalSpread(0.0, calibratedModelDISCRETE);
+		Assert.assertEquals(cdsFees[4], conventionalSpread, errorTolerance);
 		System.out.println("Conventional Spread of CDS 5: " + conventionalSpread);
 		System.out.println(" ");
 
@@ -284,7 +285,8 @@ public class CDSTest {
 
 
 		// Test method getConventionalSpread()
-		conventionalSpread = cds5.getConventionalSpread(0.0, calibratedModelJPM);
+		conventionalSpread = cds_JPM5.getConventionalSpread(0.0, calibratedModelJPM);
+		Assert.assertEquals(cdsFees[4], conventionalSpread, errorTolerance);
 		System.out.println("Conventional Spread of CDS 5: " + conventionalSpread);
 		System.out.println(" ");
 
@@ -335,7 +337,8 @@ public class CDSTest {
 
 
 		// Test method getConventionalSpread()
-		conventionalSpread = cds5.getConventionalSpread(0.0, calibratedModelJPM_NOACCFEE);
+		conventionalSpread = cds_JPM_NOACCFEE5.getConventionalSpread(0.0, calibratedModelJPM_NOACCFEE);
+		Assert.assertEquals(cdsFees[4], conventionalSpread, errorTolerance);
 		System.out.println("Conventional Spread of CDS 5: " + conventionalSpread);
 		System.out.println(" ");
 
