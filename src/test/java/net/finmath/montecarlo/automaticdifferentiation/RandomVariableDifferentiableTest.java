@@ -15,7 +15,9 @@ import net.finmath.montecarlo.BrownianMotion;
 import net.finmath.montecarlo.BrownianMotionFromMersenneRandomNumbers;
 import net.finmath.montecarlo.RandomVariableFromArrayFactory;
 import net.finmath.montecarlo.RandomVariableFromDoubleArray;
+import net.finmath.montecarlo.automaticdifferentiation.backward.RandomVariableDifferentiableAAD;
 import net.finmath.montecarlo.automaticdifferentiation.backward.RandomVariableDifferentiableAADFactory;
+import net.finmath.montecarlo.automaticdifferentiation.forward.RandomVariableDifferentiableAD;
 import net.finmath.montecarlo.automaticdifferentiation.forward.RandomVariableDifferentiableADFactory;
 import net.finmath.stochastic.RandomVariable;
 import net.finmath.time.TimeDiscretizationFromArray;
@@ -134,6 +136,31 @@ public class RandomVariableDifferentiableTest {
 
 		final double check = randomVariable.getStandardDeviation() - Math.sqrt(randomVariable.getVariance());
 		Assert.assertEquals(0.0, check, 0.0);
+	}
+
+	@Test
+	public void testStatisticGradients() {
+		final RandomVariableDifferentiable x = randomVariableFactory.createRandomVariable(0.0, new double[] { 1, 2, 3 });
+		final RandomVariable[] statistics;
+		if(x instanceof RandomVariableDifferentiableAAD) {
+			final RandomVariableDifferentiableAAD y = (RandomVariableDifferentiableAAD)x;
+			statistics = new RandomVariable[] { y.getVarianceAsRandomVariableAAD(), y.getSampleVarianceAsRandomVariableAAD(),
+					y.getStandardDeviationAsRandomVariableAAD(), y.getStandardErrorAsRandomVariableAAD() };
+		}
+		else {
+			final RandomVariableDifferentiableAD y = (RandomVariableDifferentiableAD)x;
+			statistics = new RandomVariable[] { y.getVarianceAsRandomVariableAAD(), y.getSampleVarianceAsRandomVariableAAD(),
+					y.getStandardDeviationAsRandomVariableAAD(), y.getStandardErrorAsRandomVariableAAD() };
+		}
+
+		// Check both a parallel shift and a change of scale with non-constant downstream weights.
+		final RandomVariable weights = new RandomVariableFromDoubleArray(0.0, new double[] { 1, 2, 3 });
+		for(int i=0; i<statistics.length; i++) {
+			final RandomVariableDifferentiable result = (RandomVariableDifferentiable)statistics[i].mult(weights).average();
+			final RandomVariable gradient = result.getGradient().get(x.getID());
+			Assert.assertEquals(0.0, gradient.getAverage(), 1E-6);
+			Assert.assertEquals((i < 2 ? 2.0 : 1.0) * result.getAverage(), gradient.mult(weights).getAverage(), 1E-6);
+		}
 	}
 
 	@Test
