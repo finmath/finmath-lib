@@ -67,7 +67,7 @@ public final class Black76Model {
 		}
 		else if(volatility == 0.0 || optionMaturity == 0.0)
 		{
-			valueAnalytic = (forward == optionStrike) ? 0.5 : (callFactor * (forward - optionStrike) > 0.0 ? callFactor : 0.0);
+			valueAnalytic = (forward == optionStrike) ? 0.5 * callFactor : (callFactor * (forward - optionStrike) > 0.0 ? callFactor : 0.0);
 		}
 		else if(volatility == Double.POSITIVE_INFINITY)
 		{
