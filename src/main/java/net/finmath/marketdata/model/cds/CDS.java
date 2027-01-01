@@ -15,7 +15,6 @@ import net.finmath.time.FloatingpointDate;
 import net.finmath.time.Period;
 import net.finmath.time.Schedule;
 import net.finmath.time.ScheduleFromPeriods;
-import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingWeekends;
 import net.finmath.time.daycount.DayCountConvention;
 
 /**
@@ -28,8 +27,7 @@ import net.finmath.time.daycount.DayCountConvention;
  * 	<li>a recovery rate curve to model a non-constant recovery rate term-structure</li>
  * </ul>
  *
- * Support for day counting is provided via the class implementing
- * <code>ScheduleFromPeriods</code>.
+ * Protection starts one calendar day after the trade date. The last premium includes the maturity date.
  *
  * @author Matthias Föhr
  * @author Christian Fries
@@ -199,8 +197,7 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 			throw new IllegalArgumentException("No recovery rate curve with name '" + recoveryRateCurveName + "' was found in the model:\n" + model.toString());
 		}
 
-		final BusinessdayCalendarExcludingWeekends businessdayCalendarExcludingWeekends = new BusinessdayCalendarExcludingWeekends();
-		final LocalDate effectiveDate = businessdayCalendarExcludingWeekends.getRolledDate(tradeDate, 1);     // Effective Date is Business Day after trading date [IGNORES HOLIDAYS]
+		final LocalDate effectiveDate = tradeDate.plusDays(1);
 		final double effectiveTime = FloatingpointDate.getFloatingPointDateFromDate(schedule.getReferenceDate(), effectiveDate);
 		final TreeSet<Double> integrationTimes = new TreeSet<>();
 		if(useFinerDiscretization && valuationModel != ValuationModel.DISCRETE) {
