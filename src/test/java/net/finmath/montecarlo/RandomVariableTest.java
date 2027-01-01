@@ -127,6 +127,21 @@ public class RandomVariableTest {
 	}
 
 	@Test
+	public void testWeightedStatistics() {
+		final RandomVariable x = randomVariableFactory.createRandomVariable(0.0, new double[] { 1.0, 3.0 });
+		final RandomVariable unitWeights = randomVariableFactory.createRandomVariable(0.0, new double[] { 1.0, 1.0 });
+		Assert.assertEquals(x.getAverage(), x.getAverage(unitWeights), 0.0);
+		Assert.assertEquals(x.getVariance(), x.getVariance(unitWeights), 0.0);
+		Assert.assertEquals(x.getStandardError(), x.getStandardError(unitWeights), 0.0);
+
+		final RandomVariable weights = randomVariableFactory.createRandomVariable(0.0, new double[] { 0.5, 1.5 });
+		Assert.assertEquals(2.5, x.getAverage(weights), 0.0);
+		Assert.assertEquals(0.75, x.getVariance(weights), 0.0);
+		Assert.assertEquals(Math.sqrt(0.75), x.getStandardDeviation(weights), 0.0);
+		Assert.assertEquals(Math.sqrt(0.75 / 2.0), x.getStandardError(weights), 1E-15);
+	}
+
+	@Test
 	public void testRandomVariableStandardDeviation() {
 
 		// Create a stochastic random variable
