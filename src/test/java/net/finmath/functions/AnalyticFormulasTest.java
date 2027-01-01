@@ -48,17 +48,26 @@ public class AnalyticFormulasTest {
 	}
 
 	@Test
-	public void testBlackScholesPutImpliedVolatilityAtIntrinsicValue() {
+	public void testBlackScholesImpliedVolatilityAtIntrinsicValue() {
 		final double payoffUnit = 0.95;
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 1.0, 90.0, payoffUnit, 10.0 * payoffUnit), 0.0);
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 1.0, 110.0, payoffUnit, 0.0, true), 0.0);
 		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 1.0, 90.0, payoffUnit, 0.0, false), 0.0);
 		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 1.0, 110.0, payoffUnit, 10.0 * payoffUnit, false), 0.0);
 	}
 
 	@Test
-	public void testBlackScholesPutImpliedVolatilitySmallPremium() {
+	public void testBlackScholesImpliedVolatilitySmallPremium() {
 		// Direct Black-Scholes put price evaluated at high precision for 10% volatility.
 		final double putValue = 1.9233716263462592E-30;
 		Assert.assertEquals(0.1, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 0.1, 70.0, 1.0, putValue, false), 1E-12);
+		Assert.assertEquals(0.1, AnalyticFormulas.blackScholesOptionImpliedVolatility(70.0, 0.1, 100.0, 1.0, putValue), 1E-12);
+
+		// This caplet premium is representable, but its square underflows.
+		final double price = AnalyticFormulas.blackScholesGeneralizedOptionValue(0.02, 0.05, 1.0, 0.10, 0.25);
+		Assert.assertEquals(0.05, AnalyticFormulas.blackScholesOptionImpliedVolatility(0.02, 1.0, 0.10, 0.25, price), 1E-12);
+		final double normalVolatility = AnalyticFormulas.bachelierOptionImpliedVolatility(0.02, 1.0, 0.10, 0.25, price);
+		Assert.assertEquals(price, AnalyticFormulas.bachelierOptionValue(0.02, normalVolatility, 1.0, 0.10, 0.25), price * 1E-8);
 	}
 
 	@Test
@@ -83,6 +92,7 @@ public class AnalyticFormulasTest {
 
 		Assertions.assertEquals(volatility, impliedVol1, 1E-12, "Implied Volatility");
 		Assertions.assertEquals(volatility, impliedVol2, 1E-12, "Implied Volatility");
+		Assertions.assertEquals(0.0, AnalyticFormulas.blackModelCapletImpliedVolatility(forward, optionMaturity, optionStrike, periodLength, discountFactor, 0.0), 0.0);
 	}
 
 	@Test
