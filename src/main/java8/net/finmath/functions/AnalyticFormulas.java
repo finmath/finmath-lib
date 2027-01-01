@@ -566,7 +566,7 @@ public class AnalyticFormulas {
 			// Calculate vega
 			final RandomVariable dPlus	= initialStockValue.div(optionStrike).log().add(volatility.squared().mult(0.5).add(riskFreeRate).mult(optionMaturity)).div(volatility).div(Math.sqrt(optionMaturity));
 
-			final RandomVariable vega	= dPlus.squared().mult(-0.5).exp().div(Math.sqrt(2.0 * Math.PI * optionMaturity)).mult(initialStockValue).mult(volatility);
+			final RandomVariable vega	= dPlus.squared().mult(-0.5).exp().mult(initialStockValue).mult(Math.sqrt(optionMaturity / (2.0 * Math.PI)));
 
 			return vega;
 		}

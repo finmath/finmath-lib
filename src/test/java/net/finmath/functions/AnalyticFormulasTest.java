@@ -30,6 +30,15 @@ public class AnalyticFormulasTest {
 	private final boolean isPrintOutVerbose = false;
 
 	@Test
+	public void testBlackScholesOptionVegaByPath() {
+		final RandomVariable spot = new RandomVariableFromDoubleArray(0.0, new double[] { 95.0, 100.0, 105.0 });
+		final RandomVariable vega = AnalyticFormulas.blackScholesOptionVega(spot, 0.02, 0.2, 2.0, 100.0);
+		for(int i=0; i<spot.size(); i++) {
+			Assert.assertEquals(AnalyticFormulas.blackScholesOptionVega(spot.get(i), 0.02, 0.2, 2.0, 100.0), vega.get(i), 1E-12);
+		}
+	}
+
+	@Test
 	public void testBlackScholesOptionValueAtExpiryOrZeroVolatility() {
 		final RandomVariable forward = new RandomVariableFromDoubleArray(0.0, new double[] { 90.0, 100.0, 110.0 });
 		final double[] payoff = { 0.0, 0.0, 10.0 };
