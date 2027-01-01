@@ -53,10 +53,8 @@ public abstract class BusinessdayCalendarExcludingGivenHolidays extends Abstract
 	@Override
 	public boolean isBusinessday(final LocalDate date) {
 		return	(baseCalendar == null || baseCalendar.isBusinessday(date))
-				&& (isExcludingWeekends()
-						&& date.getDayOfWeek() != DayOfWeek.SATURDAY
-						&& date.getDayOfWeek() != DayOfWeek.SUNDAY
-						)
+				&& (!isExcludingWeekends()
+						|| (date.getDayOfWeek() != DayOfWeek.SATURDAY && date.getDayOfWeek() != DayOfWeek.SUNDAY))
 				&& !getHolidays().contains(date);
 	}
 

@@ -2,6 +2,7 @@ package net.finmath.time.businessdaycalendar;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.Collections;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -75,6 +76,18 @@ public class BusinessdayCalendarTest {
 			final LocalDate targetDate = bdCalendarWeekends.getDateFromDateAndOffsetCode(baseDate, offsetCode);
 			Assert.assertTrue(baseDate.plusDays((int) Math.round(days / 5.0 * 7.0)).isEqual(targetDate));
 		}
+	}
+
+	@Test
+	public void testCalendarWithWeekendsAllowed() {
+		final LocalDate holiday = LocalDate.of(2026, 6, 19);
+		final BusinessdayCalendar calendar = new BusinessdayCalendarExcludingGivenSetOfHolidays("Custom", false, Collections.singleton(holiday)) {
+			private static final long serialVersionUID = 1L;
+		};
+		Assert.assertTrue(calendar.isBusinessday(holiday.minusDays(1)));
+		Assert.assertFalse(calendar.isBusinessday(holiday));
+		Assert.assertTrue(calendar.isBusinessday(holiday.plusDays(1)));
+		Assert.assertEquals(holiday.plusDays(1), calendar.getAdjustedDate(holiday, DateRollConvention.FOLLOWING));
 	}
 
 	/**
