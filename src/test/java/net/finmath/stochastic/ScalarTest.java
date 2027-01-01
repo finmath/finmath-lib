@@ -125,6 +125,14 @@ public class ScalarTest {
 	}
 
 	@Test
+	public void testGetRealizations() {
+		final Scalar scalar = Scalar.of(2.0);
+		Assert.assertArrayEquals(new double[] { 2.0 }, scalar.getRealizations(), 0.0);
+		Assert.assertArrayEquals(scalar.getRealizations(), scalar.getRealizationsStream().toArray(), 0.0);
+		Assert.assertEquals(2.0, scalar.getOperator().applyAsDouble(5), 0.0);
+	}
+
+	@Test
 	public void testInvert() {
 		Assert.assertEquals(0.2, (new Scalar(5)).invert().doubleValue(), 0.0);
 		Assert.assertEquals(-5, (new Scalar(-0.2)).invert().doubleValue(), 0.0);

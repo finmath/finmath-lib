@@ -82,7 +82,7 @@ public class Scalar implements RandomVariable {
 
 	@Override
 	public double[] getRealizations() {
-		return null;
+		return new double[] { value };
 	}
 
 	@Override
@@ -92,12 +92,12 @@ public class Scalar implements RandomVariable {
 
 	@Override
 	public IntToDoubleFunction getOperator() {
-		return null;
+		return this::get;
 	}
 
 	@Override
 	public DoubleStream getRealizationsStream() {
-		return null;
+		return DoubleStream.of(value);
 	}
 
 	@Override
