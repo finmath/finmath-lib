@@ -11,6 +11,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import net.finmath.exception.CalculationException;
+import net.finmath.montecarlo.RandomVariableFromDoubleArray;
 import net.finmath.stochastic.RandomVariable;
 import net.finmath.stochastic.Scalar;
 
@@ -177,6 +178,22 @@ public class BachelierModelTest {
 			Assert.assertTrue(Math.abs(vegaAnalytic-vegaFiniteDiffAnalytic) < 1E-10);
 		}
 		System.out.println("__________________________________________________________________________________________\n");
+	}
+
+	@Test
+	public void testAtExpiryOrZeroVolatilityByPath() {
+		final RandomVariable forward = new RandomVariableFromDoubleArray(0.0, new double[] { 0.01, 0.02, 0.03, 0.02 });
+		final RandomVariable vol = new RandomVariableFromDoubleArray(0.0, new double[] { 0.0, 0.0, 0.0, 0.01 });
+		for(final double maturity : new double[] { 0.0, 1.0 }) {
+			final RandomVariable value = BachelierModel.bachelierOptionValue(forward, vol, maturity, 0.02, Scalar.ONE);
+			final RandomVariable delta = BachelierModel.bachelierOptionDelta(forward, vol, maturity, 0.02, Scalar.ONE);
+			final RandomVariable vega = BachelierModel.bachelierOptionVega(forward, vol, maturity, 0.02, Scalar.ONE);
+			for(int i=0; i<forward.size(); i++) {
+				Assert.assertEquals(BachelierModel.bachelierOptionValue(forward.get(i), vol.get(i), maturity, 0.02, 1.0), value.get(i), 1E-15);
+				Assert.assertEquals(BachelierModel.bachelierOptionDelta(forward.get(i), vol.get(i), maturity, 0.02, 1.0), delta.get(i), 1E-15);
+				Assert.assertEquals(BachelierModel.bachelierOptionVega(forward.get(i), vol.get(i), maturity, 0.02, 1.0), vega.get(i), 1E-15);
+			}
+		}
 	}
 
 	@Test

@@ -45,6 +45,14 @@ public class BachelierModel {
 		// This constructor will never be invoked
 	}
 
+	private static RandomVariable standardizedMoneyness(final RandomVariable moneyness, final RandomVariable integratedVolatility) {
+		// At the strike, dPlus stays zero as volatility or time to maturity tends to zero.
+		if(integratedVolatility.getMin() == 0.0) {
+			return moneyness.apply((x, sigma) -> x == 0.0 && sigma == 0.0 ? 0.0 : x / sigma, integratedVolatility);
+		}
+		return moneyness.div(integratedVolatility);
+	}
+
 	/**
 	 * Calculates the option value of a call, i.e., the payoff max(S(T)-K,0), where S follows a
 	 * normal process with numeraire scaled volatility, i.e., a homogeneous Bachelier model
@@ -120,7 +128,7 @@ public class BachelierModel {
 		else
 		{
 			final RandomVariable integratedVolatility = volatility.mult(Math.sqrt(optionMaturity));
-			final RandomVariable dPlus	= forward.sub(optionStrike).div(integratedVolatility);
+			final RandomVariable dPlus	= standardizedMoneyness(forward.sub(optionStrike), integratedVolatility);
 
 			final RandomVariable valueAnalytic = dPlus.apply(NormalDistribution::cumulativeDistribution).mult(forward.sub(optionStrike))
 					.add(dPlus.apply(NormalDistribution::density).mult(integratedVolatility)).mult(payoffUnit);
@@ -301,7 +309,7 @@ public class BachelierModel {
 		else
 		{
 			final RandomVariable integratedVolatility = volatility.mult(Math.sqrt(optionMaturity));
-			final RandomVariable dPlus	= forward.sub(optionStrike).div(integratedVolatility);
+			final RandomVariable dPlus	= standardizedMoneyness(forward.sub(optionStrike), integratedVolatility);
 
 			final RandomVariable deltaAnalytic = dPlus.apply(NormalDistribution::cumulativeDistribution);
 
@@ -383,7 +391,7 @@ public class BachelierModel {
 		else
 		{
 			final RandomVariable integratedVolatility = volatility.mult(Math.sqrt(optionMaturity));
-			final RandomVariable dPlus	= forward.sub(optionStrike).div(integratedVolatility);
+			final RandomVariable dPlus	= standardizedMoneyness(forward.sub(optionStrike), integratedVolatility);
 
 			final RandomVariable vegaAnalytic = dPlus.apply(NormalDistribution::density).mult(payoffUnit).mult(Math.sqrt(optionMaturity));
 
