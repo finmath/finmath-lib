@@ -779,8 +779,8 @@ public class AnalyticFormulas {
 	{
 		if(optionStrike <= 0.0)
 		{
-			// The Black-Scholes model does not consider it being an option
-			return 1.0;
+			// The unit payoff is certain and paid at maturity.
+			return Math.exp(-riskFreeRate * optionMaturity);
 		}
 		else
 		{
