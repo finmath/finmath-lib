@@ -5,7 +5,45 @@ finmath lib Release Notes
 
 # Release Notes
 
-## 6.1.10 (unreleased)
+## 6.1.11 (unreleased)
+
+The 6.1.x line keeps the `double` API for curves, products and parameters in `net.finmath.marketdata`.
+The 7.x line uses `RandomVariable` for these values.
+
+### Options and distributions
+
+- Added a Black-Scholes implied volatility overload for European calls and puts. Corrected the annualization of at-the-money Black-76 implied volatility.
+- Improved implied volatility calculations at intrinsic value and for small premiums. Direct put valuation avoids cancellation for small put prices.
+- Corrected pathwise Black-Scholes vega, signed forwards and strikes, and pricing and delta at expiry or zero volatility. Corrected the sign of the at-the-money Black-76 put delta in these limits.
+- Corrected digital option values after expiry and for nonpositive strikes.
+- Corrected Bachelier values and sensitivities at zero variance and the zero-rate limit of the inhomogeneous model.
+- Restored the initial Poisson term in the noncentral chi-squared distribution for small noncentrality.
+
+### Credit default swaps
+
+- Added `CDSScheduleGenerator` for standard quarterly single-name CDS schedules and exported the CDS package on the Java module path.
+- CDS protection starts one calendar day after the trade date. The last premium includes the maturity date, even if payment rolls to a later business day.
+- Corrected default payments and accrued premium across curve knots, at zero combined interest and hazard rates, and after payments have settled.
+- The conventional spread now uses the selected valuation model and clean or dirty price convention.
+
+### Heston model
+
+- Corrected the characteristic function at zero volatility of volatility and the ADI solver at the natural zero-variance boundary.
+
+### Monte Carlo and automatic differentiation
+
+- Euler simulations now preserve the cause of a failure and reject reads of incomplete values and weights.
+- Corrected gradients of variance, sample variance, standard deviation and standard error in forward and reverse automatic differentiation.
+- Corrected weighted statistics, including the handling of weights in pathwise AAD averages and lazy evaluation.
+- Clarified that `getAverage(w)` and `getAverageFast(w)` compute the average of the pathwise product. Signed weights with zero sum remain valid. For a change of probability measure, supply nonnegative weights with mean one.
+- Corrected realizations, streams, path operators and binary and ternary operations on `Scalar`.
+
+### Dates and calendars
+
+- Corrected ACT/ACT AFB day counts across leap days.
+- Added Juneteenth to the New York calendar and corrected custom calendars that allow weekends.
+
+## 6.1.10 (02.11.2026)
 
 ### Parsers
 
