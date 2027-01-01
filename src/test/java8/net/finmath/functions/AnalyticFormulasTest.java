@@ -30,6 +30,15 @@ public class AnalyticFormulasTest {
 	private final boolean isPrintOutVerbose = false;
 
 	@Test
+	public void testBlackScholesOptionVegaByPath() {
+		final RandomVariable spot = new RandomVariableFromDoubleArray(0.0, new double[] { 95.0, 100.0, 105.0 });
+		final RandomVariable vega = AnalyticFormulas.blackScholesOptionVega(spot, 0.02, 0.2, 2.0, 100.0);
+		for(int i=0; i<spot.size(); i++) {
+			Assert.assertEquals(AnalyticFormulas.blackScholesOptionVega(spot.get(i), 0.02, 0.2, 2.0, 100.0), vega.get(i), 1E-12);
+		}
+	}
+
+	@Test
 	public void testBlackScholesOptionValueAtExpiryOrZeroVolatility() {
 		final RandomVariable forward = new RandomVariableFromDoubleArray(0.0, new double[] { 90.0, 100.0, 110.0 });
 		final double[] payoff = { 0.0, 0.0, 10.0 };
@@ -40,6 +49,15 @@ public class AnalyticFormulasTest {
 		final RandomVariable value = AnalyticFormulas.blackScholesGeneralizedOptionValue(Scalar.of(100.0), volatility, 1.0, 100.0, Scalar.of(0.95));
 		Assert.assertEquals(0.0, value.get(0), 0.0);
 		Assert.assertEquals(AnalyticFormulas.blackScholesGeneralizedOptionValue(100.0, 0.2, 1.0, 100.0, 0.95), value.get(1), 1E-14);
+	}
+
+	@Test
+	public void testBlackScholesDeltaAtExpiryOrZeroVolatility() {
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionDelta(90.0, 0.02, 0.2, 0.0, 100.0), 0.0);
+		Assert.assertEquals(0.5, AnalyticFormulas.blackScholesOptionDelta(100.0, 0.02, 0.2, 0.0, 100.0), 0.0);
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionDelta(90.0, 0.02, 0.0, 1.0, 100.0), 0.0);
+		Assert.assertEquals(0.5, AnalyticFormulas.blackScholesOptionDelta(100.0, 0.02, 0.0, 1.0, 100.0 * Math.exp(0.02)), 0.0);
+		Assert.assertEquals(1.0, AnalyticFormulas.blackScholesOptionDelta(99.0, 0.02, 0.0, 1.0, 100.0), 0.0);
 	}
 
 	@Test
@@ -76,6 +94,7 @@ public class AnalyticFormulasTest {
 	public void testBlackScholesImpliedVolatilitySmallPremium() {
 		// Direct Black-Scholes put price evaluated at high precision for 10% volatility.
 		final double putValue = 1.9233716263462592E-30;
+		Assert.assertEquals(putValue, AnalyticFormulas.blackScholesOptionValue(100.0, 0.0, 0.1, 0.1, 70.0, false), 1E-39);
 		Assert.assertEquals(0.1, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 0.1, 70.0, 1.0, putValue, false), 1E-12);
 		Assert.assertEquals(0.1, AnalyticFormulas.blackScholesOptionImpliedVolatility(70.0, 0.1, 100.0, 1.0, putValue), 1E-12);
 
@@ -109,6 +128,12 @@ public class AnalyticFormulasTest {
 		Assertions.assertEquals(volatility, impliedVol1, 1E-12, "Implied Volatility");
 		Assertions.assertEquals(volatility, impliedVol2, 1E-12, "Implied Volatility");
 		Assertions.assertEquals(0.0, AnalyticFormulas.blackModelCapletImpliedVolatility(forward, optionMaturity, optionStrike, periodLength, discountFactor, 0.0), 0.0);
+	}
+
+	@Test
+	public void testBlackScholesExpiredDigitalOption() {
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesDigitalOptionValue(110.0, 0.02, 0.2, -1.0, 100.0), 0.0);
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesDigitalOptionValue(110.0, 0.02, 0.2, -1.0, -1.0), 0.0);
 	}
 
 	@Test
@@ -356,6 +381,11 @@ public class AnalyticFormulasTest {
 	}
 
 	@Test
+	public void testBlackScholesExpiredPut() {
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionValue(110.0, 0.02, 0.2, -1.0, 100.0, false), 0.0);
+	}
+
+	@Test
 	public void testBlackScholesPutCallParityATM() {
 		final double initialStockValue = 100.0;
 		final Double riskFreeRate = 0.02;
@@ -367,6 +397,17 @@ public class AnalyticFormulasTest {
 		final double valuePut = AnalyticFormulas.blackScholesOptionValue(initialStockValue, riskFreeRate, volatility, optionMaturity, optionStrike, false);
 
 		Assert.assertEquals(valueCall, valuePut, 1E-15);
+	}
+
+	@Test
+	public void testBlackScholesSignedForwardsAndStrikesByPath() {
+		final RandomVariable forward = new RandomVariableFromDoubleArray(0.0, new double[] { -100.0, 0.0, 110.0 });
+		for(final double strike : new double[] { -100.0, 0.0, 100.0 }) {
+			final RandomVariable value = AnalyticFormulas.blackScholesGeneralizedOptionValue(forward, Scalar.of(0.2), 1.0, strike, Scalar.of(0.95));
+			for(int i=0; i<forward.size(); i++) {
+				Assert.assertEquals(AnalyticFormulas.blackScholesGeneralizedOptionValue(forward.get(i), 0.2, 1.0, strike, 0.95), value.get(i), 1E-12);
+			}
+		}
 	}
 
 	@Test

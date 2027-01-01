@@ -56,10 +56,12 @@ public interface Process {
 	RandomVariable getProcessValue(int timeIndex, int componentIndex) throws CalculationException;
 
 	/**
-	 * This method returns the weights of a weighted Monte Carlo method (the probability density).
+	 * Returns the Monte Carlo path weights at the given time index.
+	 * See {@link net.finmath.montecarlo.MonteCarloSimulationModel#getMonteCarloWeights(double)}
+	 * for the probability mass convention and the conversion to mean-one weights.
 	 *
 	 * @param timeIndex Time index at which the process should be observed
-	 * @return A vector of positive weights which sums up to one
+	 * @return The positive path weights.
 	 * @throws net.finmath.exception.CalculationException Thrown if the valuation fails, specific cause may be available via the <code>cause()</code> method.
 	 */
 	RandomVariable getMonteCarloWeights(int timeIndex) throws CalculationException;

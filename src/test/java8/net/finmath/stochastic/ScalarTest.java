@@ -3,6 +3,8 @@ package net.finmath.stochastic;
 import org.junit.Assert;
 import org.junit.Test;
 
+import net.finmath.montecarlo.RandomVariableFromDoubleArray;
+
 public class ScalarTest {
 
 	@Test
@@ -53,6 +55,16 @@ public class ScalarTest {
 		Assert.assertEquals(6.0 + (5.0 / 7.0), six.addRatio(five, seven).doubleValue(), 1e-10);
 		Assert.assertEquals(5.0 + (5.0 / -4.0), five.addRatio(five, minusFour).doubleValue(), 1e-10);
 		Assert.assertEquals(-4.0 + (5.0 / 6.0), minusFour.addRatio(five, six).doubleValue(), 1e-10);
+	}
+
+	@Test
+	public void testApply() {
+		final Scalar scalar = Scalar.of(2.0);
+		final RandomVariable paths = new RandomVariableFromDoubleArray(1.0, new double[] { 1.0, 3.0 });
+		Assert.assertEquals(1.0, scalar.apply((x, y) -> x-y, Scalar.ONE).doubleValue(), 0.0);
+		Assert.assertArrayEquals(new double[] { 1.0, -1.0 }, scalar.apply((x, y) -> x-y, paths).getRealizations(), 0.0);
+		Assert.assertArrayEquals(new double[] { 1.0, 5.0 }, scalar.apply((x, y, z) -> x*y-z, paths, Scalar.ONE).getRealizations(), 0.0);
+		Assert.assertArrayEquals(new double[] { 1.0, -1.0 }, scalar.apply((x, y, z) -> x*y-z, Scalar.ONE, paths).getRealizations(), 0.0);
 	}
 
 	@Test
@@ -122,6 +134,14 @@ public class ScalarTest {
 	public void testGetAverage() {
 		Assert.assertEquals(0.125, (new Scalar(0.5)).getAverage(new Scalar(0.25)), 0.0);
 		Assert.assertEquals(-1, (new Scalar(-0.5)).getAverage(new Scalar(2)), 0.0);
+	}
+
+	@Test
+	public void testGetRealizations() {
+		final Scalar scalar = Scalar.of(2.0);
+		Assert.assertArrayEquals(new double[] { 2.0 }, scalar.getRealizations(), 0.0);
+		Assert.assertArrayEquals(scalar.getRealizations(), scalar.getRealizationsStream().toArray(), 0.0);
+		Assert.assertEquals(2.0, scalar.getOperator().applyAsDouble(5), 0.0);
 	}
 
 	@Test

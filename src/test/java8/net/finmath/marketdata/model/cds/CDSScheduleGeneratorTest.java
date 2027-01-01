@@ -75,6 +75,21 @@ public class CDSScheduleGeneratorTest {
 	}
 
 	@Test
+	public void cleanPremiumStartsOneCalendarDayAfterFridayTrade() {
+		final LocalDate trade = LocalDate.of(2025, 12, 19);
+		final Schedule schedule = CDSScheduleGenerator.createSchedule(trade, "0M", CALENDAR);
+		assertEquals(trade.plusDays(1), schedule.getPeriod(0).getPeriodEnd());
+		assertEquals(trade.plusDays(3), schedule.getPeriod(0).getPayment());
+
+		final Curve unit = DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors("unit", new double[] { 0, 1 }, new double[] { 1, 1 });
+		final AnalyticModel model = new AnalyticModelFromCurvesAndVols(new Curve[] { unit });
+		for(final CDS.ValuationModel valuation : CDS.ValuationModel.values()) {
+			final CDS cds = new CDS(schedule, "unit", "unit", "unit", 0.01, trade, valuation, CDS.DirtyCleanPrice.CLEAN, false);
+			assertEquals(-0.01/360, cds.getValue(0.0, model).doubleValue(), 1E-15);
+		}
+	}
+
+	@Test
 	public void weekendMaturityKeepsTheFinalAccrualDayAndRollsOnlyPayment() {
 		final LocalDate trade = LocalDate.of(2015, 12, 20);
 		final Schedule schedule = CDSScheduleGenerator.createSchedule(trade, "5Y", CALENDAR);

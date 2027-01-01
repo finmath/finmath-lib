@@ -116,6 +116,13 @@ public class AnalyticFormulas {
 			final RandomVariable positiveVolatility = trigger.choose(Scalar.ONE, volatility);
 			return trigger.choose(intrinsicValue, blackScholesGeneralizedOptionValue(forward, positiveVolatility, optionMaturity, optionStrike, payoffUnit));
 		}
+		else if(optionStrike <= 0.0 && forward.getMin() >= 0.0) {
+			return forward.sub(optionStrike).mult(payoffUnit);
+		}
+		else if(optionStrike <= 0.0 || forward.getMin() < 0.0) {
+			// The scalar formula also handles paths with negative forwards.
+			return forward.apply((f, v) -> blackScholesGeneralizedOptionValue(f, v, optionMaturity, optionStrike, 1.0), volatility).mult(payoffUnit);
+		}
 		else
 		{
 			final RandomVariable dPlus	= forward.div(optionStrike).log().add(volatility.squared().mult(0.5 * optionMaturity)).div(volatility).div(Math.sqrt(optionMaturity));
@@ -224,14 +231,13 @@ public class AnalyticFormulas {
 			final double optionStrike,
 			final boolean isCall)	{
 
-		final double callValue = blackScholesOptionValue(initialStockValue, riskFreeRate, volatility, optionMaturity, optionStrike);
 		if(isCall) {
-			return callValue;
+			return blackScholesOptionValue(initialStockValue, riskFreeRate, volatility, optionMaturity, optionStrike);
 		}
-		else {
-			final double putValue = callValue - (initialStockValue-optionStrike *  Math.exp(-riskFreeRate * optionMaturity));
-			return putValue;
-		}
+
+		// Exchange strike and forward to avoid subtracting the intrinsic value from a deep in-the-money call.
+		final double forward = initialStockValue * Math.exp(riskFreeRate * optionMaturity);
+		return blackScholesGeneralizedOptionValue(optionStrike, volatility, optionMaturity, forward, Math.exp(-riskFreeRate * optionMaturity));
 	}
 
 	/**
@@ -302,10 +308,12 @@ public class AnalyticFormulas {
 				return 1.0;					// Matter of definition of continuity of the payoff function
 			}
 		}
-		else if((optionStrike <= 0.0) || (volatility <= 0.0) || (optionMaturity <= 0.0))		// (and initialStockValue > 0)
-		{
-			// The Black-Scholes model does not consider it being an option
+		else if(optionStrike <= 0.0) {
 			return 1.0;
+		}
+		else if(volatility <= 0.0 || optionMaturity == 0.0) {
+			final double forward = initialStockValue * Math.exp(riskFreeRate * optionMaturity);
+			return forward == optionStrike ? 0.5 : (forward > optionStrike ? 1.0 : 0.0);
 		}
 		else
 		{
@@ -566,7 +574,7 @@ public class AnalyticFormulas {
 			// Calculate vega
 			final RandomVariable dPlus	= initialStockValue.div(optionStrike).log().add(volatility.squared().mult(0.5).add(riskFreeRate).mult(optionMaturity)).div(volatility).div(Math.sqrt(optionMaturity));
 
-			final RandomVariable vega	= dPlus.squared().mult(-0.5).exp().div(Math.sqrt(2.0 * Math.PI * optionMaturity)).mult(initialStockValue).mult(volatility);
+			final RandomVariable vega	= dPlus.squared().mult(-0.5).exp().mult(initialStockValue).mult(Math.sqrt(optionMaturity / (2.0 * Math.PI)));
 
 			return vega;
 		}
@@ -777,6 +785,9 @@ public class AnalyticFormulas {
 			final double optionMaturity,
 			final double optionStrike)
 	{
+		if(optionMaturity < 0.0) {
+			return 0.0;
+		}
 		if(optionStrike <= 0.0)
 		{
 			// The unit payoff is certain and paid at maturity.

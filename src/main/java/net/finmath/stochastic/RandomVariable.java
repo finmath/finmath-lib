@@ -135,31 +135,23 @@ public interface RandomVariable extends Serializable {
 	double getAverage();
 
 	/**
-	 * Returns the expectation of this random variable for a given probability measure (weight).
+	 * Returns the average of the pathwise product, equivalent to
+	 * {@code this.mult(probabilities).getAverage()}. The weights are used as supplied.
+	 * This empirical inner product is defined even for signed weights that sum to zero.
+	 * For an expectation under a change of measure, use non-negative weights with mean one.
+	 * For example, for n paths with probabilities p_i summing to one, supply weights n * p_i.
 	 *
-	 * The result of this method is (mathematically) equivalent to
-	 * <br>
-	 * <code>this.mult(probabilities).getAverage() / probabilities.getAverage()</code>
-	 * <br>
-	 * while the internal implementation may differ, e.g. being more efficient by performing multiplication and summation in the same loop.
-	 *
-	 * @param probabilities The probability weights.
-	 * @return The average assuming the given probability weights.
+	 * @param probabilities The path weights.
+	 * @return The average of the weighted realizations.
 	 */
 	double getAverage(RandomVariable probabilities);
 
 	/**
-	 * Possibly faster but less accurate implementation of {@code RandomVariable#getAverage(RandomVariable)}.
-	 * Returns the expectation of this random variable for a given probability measure (weight).
+	 * Possibly faster but less accurate implementation of {@link #getAverage(RandomVariable)}.
+	 * The weights are used as supplied, including when their sum is zero.
 	 *
-	 * The result of this method is (mathematically) equivalent to
-	 * <br>
-	 * <code>this.mult(probabilities).getAverage() / probabilities.getAverage()</code>
-	 * <br>
-	 * while the internal implementation may differ, e.g. being more efficient by performing multiplication and summation in the same loop.
-	 *
-	 * @param probabilities The probability weights.
-	 * @return The average assuming the given probability weights.
+	 * @param probabilities The path weights.
+	 * @return The average of the weighted realizations.
 	 */
 	default double getAverageFast(final RandomVariable probabilities) {
 		return getAverage(probabilities);
@@ -177,8 +169,8 @@ public interface RandomVariable extends Serializable {
 	 * Returns the variance of this random variable, i.e.,
 	 * V where V = ((X-m)^2).getAverage(probabilities) and X = this and m = X.getAverage(probabilities).
 	 *
-	 * @param probabilities The probability weights.
-	 * @return The average assuming the given probability weights.
+	 * @param probabilities Non-negative path weights with mean one.
+	 * @return The weighted variance.
 	 */
 	double getVariance(RandomVariable probabilities);
 
@@ -202,8 +194,8 @@ public interface RandomVariable extends Serializable {
 	 * Returns the standard deviation of this random variable, i.e.,
 	 * sqrt(V) where V = ((X-m)^2).getAverage(probabilities) and X = this and m = X.getAverage(probabilities).
 	 *
-	 * @param probabilities The probability weights.
-	 * @return The standard error assuming the given probability weights.
+	 * @param probabilities Non-negative path weights with mean one.
+	 * @return The weighted standard deviation.
 	 */
 	double getStandardDeviation(RandomVariable probabilities);
 
@@ -219,8 +211,8 @@ public interface RandomVariable extends Serializable {
 	 * Returns the standard error (discretization error) of this random variable.
 	 * For a Monte-Carlo simulation this is 1/Math.sqrt(n) * {@link #getStandardDeviation(RandomVariable) }.
 	 *
-	 * @param probabilities The probability weights.
-	 * @return The standard error assuming the given probability weights.
+	 * @param probabilities Non-negative path weights with mean one.
+	 * @return The weighted standard error.
 	 */
 	double getStandardError(RandomVariable probabilities);
 

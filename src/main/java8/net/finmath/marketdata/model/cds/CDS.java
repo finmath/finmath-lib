@@ -20,14 +20,13 @@ import net.finmath.time.FloatingpointDate;
 import net.finmath.time.Period;
 import net.finmath.time.Schedule;
 import net.finmath.time.ScheduleFromPeriods;
-import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingWeekends;
 
 /**
  * Protection-buyer CDS with active fees, upfront, discount, survival and recovery
  * inputs. DISCRETE pays protection at payment dates; JPM integrates protection and
  * accrued premium under piecewise constant forward interest/hazard rates;
  * JPM_NOACCFEE omits the accrued-default premium. Effective date is trade plus one
- * weekday (holidays are not supplied by this API). Final premium includes one day.
+ * calendar day. The final premium includes the maturity date.
  *
  * Continuous integration starts at the effective/accrual/evaluation-date maximum.
  * Compared with the primitive baseline, the accrued premium integrates elapsed
@@ -95,7 +94,7 @@ public class CDS extends AbstractAnalyticProduct {
 		final DiscountCurve discount = model.getDiscountCurve(discountCurveName);
 		if(discount == null) { throw new IllegalArgumentException("Missing discount curve " + discountCurveName); }
 		final Curve survival = requiredCurve(model, survivalProbabilityCurveName), recovery = requiredCurve(model, recoveryRateCurveName);
-		final LocalDate effectiveDate = new BusinessdayCalendarExcludingWeekends().getRolledDate(tradeDate, 1);
+		final LocalDate effectiveDate = tradeDate.plusDays(1);
 		final double effectiveTime = FloatingpointDate.getFloatingPointDateFromDate(schedule.getReferenceDate(), effectiveDate);
 		final double upfrontTime = FloatingpointDate.getFloatingPointDateFromDate(schedule.getReferenceDate(), tradeDate);
 		RandomVariable value = upfrontTime >= evaluationTime ? upfrontPayment.mult(discount.getDiscountFactor(model, upfrontTime)).mult(survival.getValue(model, upfrontTime)).mult(-1) : new Scalar(0);
