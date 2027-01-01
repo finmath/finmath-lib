@@ -1,15 +1,13 @@
 package net.finmath.marketdata.model.cds;
 
 import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.TreeSet;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.AnalyticModelFromCurvesAndVols;
 import net.finmath.marketdata.model.curves.Curve;
+import net.finmath.marketdata.model.curves.CurveInterpolation;
 import net.finmath.marketdata.model.curves.DiscountCurve;
-import net.finmath.marketdata.model.curves.DiscountCurveInterpolation;
 import net.finmath.marketdata.model.curves.ForwardCurve;
 import net.finmath.marketdata.products.AbstractAnalyticProduct;
 import net.finmath.marketdata.products.AnalyticProduct;
@@ -65,7 +63,7 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 	 * @param tradeDate Trading Date of the CDS contract
 	 * @param valuationModel Defines the valuation model used (DISCRETE, JPM, JPM_NOACCFEE)
 	 * @param dirtyCleanPrice Defines if CLEAN or DIRTY price is considered
-	 * @param useFinerDiscretization Boolean if finer Discretization (discountCurve Dates + CDS Dates) is used
+	 * @param useFinerDiscretization Whether to include the discount and survival curve knots in the default integral.
 	 */
 	private CDS(Schedule       schedule,
 			String                  discountCurveName,
@@ -106,7 +104,7 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 	 * @param tradeDate Trading Date of the CDS contract
 	 * @param valuationModel Defines the valuation model used (DISCRETE, JPM, JPM_NOACCFEE)
 	 * @param dirtyCleanPrice Defines if CLEAN or DIRTY price is considered
-	 * @param useFinerDiscretization Boolean if finer Discretization (discountCurve Dates + CDS Dates) is used
+	 * @param useFinerDiscretization Whether to include the discount and survival curve knots in the default integral.
 	 */
 	public CDS(Schedule schedule, String discountCurveName, String survivalProbabilityCurveName, String recoveryRateCurveName, double fixedFee, LocalDate tradeDate, CDS.ValuationModel valuationModel, CDS.DirtyCleanPrice dirtyCleanPrice, boolean useFinerDiscretization) {
 		this(schedule, discountCurveName, null,survivalProbabilityCurveName, recoveryRateCurveName, fixedFee, 0, 0, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization );
@@ -124,7 +122,7 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 	 * @param upfrontPayment The initial upfront payment of the CDS from the perspective of the protection buyer(Nonzero if fee != conventional CDS spread).
 	 * @param valuationModel Defines the valuation model used (DISCRETE, JPM, JPM_NOACCFEE)
 	 * @param dirtyCleanPrice Defines if CLEAN or DIRTY price is considered
-	 * @param useFinerDiscretization Boolean if finer Discretization (discountCurve Dates + CDS Dates) is used
+	 * @param useFinerDiscretization Whether to include the discount and survival curve knots in the default integral.
 	 */
 	public CDS(Schedule schedule, String discountCurveName, String survivalProbabilityCurveName, String recoveryRateCurveName, double fixedFee, double upfrontPayment, LocalDate tradeDate, CDS.ValuationModel valuationModel, CDS.DirtyCleanPrice dirtyCleanPrice, boolean useFinerDiscretization) {
 		this(schedule, discountCurveName, null,survivalProbabilityCurveName, recoveryRateCurveName, fixedFee, 0, upfrontPayment, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization );
@@ -142,7 +140,7 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 	 * @param tradeDate Trading Date of the CDS contract
 	 * @param valuationModel Defines the valuation model used (DISCRETE, JPM, JPM_NOACCFEE)
 	 * @param dirtyCleanPrice Defines if CLEAN or DIRTY price is considered
-	 * @param useFinerDiscretization Boolean if finer Discretization (discountCurve Dates + CDS Dates) is used
+	 * @param useFinerDiscretization Whether to include the discount and survival curve knots in the default integral.
 	 */
 	public CDS(ScheduleFromPeriods schedule, String discountCurveName, String forwardCurveName, String survivalProbabilityCurveName, String recoveryRateCurveName, double floatingFeeSpread, LocalDate tradeDate, CDS.ValuationModel valuationModel, CDS.DirtyCleanPrice dirtyCleanPrice, boolean useFinerDiscretization) {
 		this(schedule, discountCurveName, forwardCurveName, survivalProbabilityCurveName, recoveryRateCurveName, 0, floatingFeeSpread, 0, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization );
@@ -161,7 +159,7 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 	 * @param tradeDate Trading Date of the CDS contract
 	 * @param valuationModel Defines the valuation model used (DISCRETE, JPM, JPM_NOACCFEE)
 	 * @param dirtyCleanPrice Defines if CLEAN or DIRTY price is considered
-	 * @param useFinerDiscretization Boolean if finer Discretization (discountCurve Dates + CDS Dates) is used
+	 * @param useFinerDiscretization Whether to include the discount and survival curve knots in the default integral.
 	 */
 	public CDS(ScheduleFromPeriods schedule, String discountCurveName, String forwardCurveName, String survivalProbabilityCurveName, String recoveryRateCurveName, double floatingFeeSpread, double upfrontPayment, LocalDate tradeDate, CDS.ValuationModel valuationModel, CDS.DirtyCleanPrice dirtyCleanPrice, boolean useFinerDiscretization) {
 		this(schedule, discountCurveName, forwardCurveName, survivalProbabilityCurveName, recoveryRateCurveName, 0, floatingFeeSpread, upfrontPayment, tradeDate, valuationModel, dirtyCleanPrice, useFinerDiscretization );
@@ -186,8 +184,7 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 			throw new IllegalArgumentException("No forward curve with name '" + forwardCurveName + "' was found in the model:\n" + model.toString());
 		}
 
-		// TODO Remove cast.
-		final DiscountCurveInterpolation discountCurve = (DiscountCurveInterpolation) model.getDiscountCurve(discountCurveName);
+		final DiscountCurve discountCurve = model.getDiscountCurve(discountCurveName);
 		if(discountCurve == null) {
 			throw new IllegalArgumentException("No discount curve with name '" + discountCurveName + "' was found in the model:\n" + model.toString());
 		}
@@ -204,56 +201,42 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 
 		final BusinessdayCalendarExcludingWeekends businessdayCalendarExcludingWeekends = new BusinessdayCalendarExcludingWeekends();
 		final LocalDate effectiveDate = businessdayCalendarExcludingWeekends.getRolledDate(tradeDate, 1);     // Effective Date is Business Day after trading date [IGNORES HOLIDAYS]
-
-
-		// Create joint array of discountfactor times and payment dates
-		final Set<Double> jointTimeDiscretizationSet = new HashSet<Double>();
-		final double[] timesDiscountCurve = discountCurve.getTimes();
-		for(int i=0; i<timesDiscountCurve.length; i++){
-			jointTimeDiscretizationSet.add(timesDiscountCurve[i]);
+		final double effectiveTime = FloatingpointDate.getFloatingPointDateFromDate(schedule.getReferenceDate(), effectiveDate);
+		final TreeSet<Double> integrationTimes = new TreeSet<>();
+		if(useFinerDiscretization && valuationModel != ValuationModel.DISCRETE) {
+			for(final Curve curve : new Curve[] { discountCurve, survivalProbabilityCurve }) {
+				if(curve instanceof CurveInterpolation) {
+					for(final double time : ((CurveInterpolation)curve).getTimes()) {
+						integrationTimes.add(time);
+					}
+				}
+			}
 		}
-		for(int i=0; i<schedule.getNumberOfPeriods();i++){
-			jointTimeDiscretizationSet.add(schedule.getPeriodStart(i));
-			jointTimeDiscretizationSet.add(schedule.getPeriodEnd(i));
-		}
-		final Double[] jointTimeDiscretization = jointTimeDiscretizationSet.toArray(new Double[0]);
-		Arrays.sort(jointTimeDiscretization);
-
-		final boolean upfrontIsNonzero = (upfrontPayment != 0);
 
 		double value = 0.0;
+		final double upfrontPaymentDate = FloatingpointDate.getFloatingPointDateFromDate(schedule.getReferenceDate(), tradeDate);
+		if(upfrontPayment != 0.0 && upfrontPaymentDate >= evaluationTime) {
+			value -= upfrontPayment * discountCurve.getDiscountFactor(model, upfrontPaymentDate) * survivalProbabilityCurve.getValue(model, upfrontPaymentDate);
+		}
 
 		for(int periodIndex=0; periodIndex<schedule.getNumberOfPeriods(); periodIndex++) {
-
-			// Consider upfront payments if defined
-			if (upfrontIsNonzero && periodIndex == 0) {
-				// Pay upfront on trade date.
-				final double upfrontPaymentDate = FloatingpointDate.getFloatingPointDateFromDate( schedule.getReferenceDate() , tradeDate );
-				final double discountFactor = discountCurve.getDiscountFactor(model, upfrontPaymentDate);
-				final double survivalProbabilityFactor = survivalProbabilityCurve.getValue(model, upfrontPaymentDate);
-				value += -upfrontPayment * discountFactor * survivalProbabilityFactor;
-			}
-
 			final double paymentDate = schedule.getPayment(periodIndex);
+			if(paymentDate <= evaluationTime) {
+				continue;
+			}
 			double periodLength = schedule.getPeriodLength(periodIndex);
 
 			// When CLEAN Price => Adjust period Length in first period [First coupon not paid in full]
 			if (periodIndex == 0 && dirtyCleanPrice == DirtyCleanPrice.CLEAN) {
 				periodLength = schedule.getDaycountconvention().getDaycountFraction(effectiveDate, schedule.getPeriod(0).getPeriodEnd());
 			}
-			// Adjust period Length in last period by 1 businessday (CDS convention)
+			// The final premium includes the maturity date.
 			if (periodIndex == schedule.getNumberOfPeriods() - 1) {
 				periodLength += schedule.getDaycountconvention().getDaycountFraction(schedule.getPeriod(periodIndex).getPeriodEnd(), schedule.getPeriod(periodIndex).getPeriodEnd().plusDays(1));
 			}
 
-			// The protection in the first period starts at the effective date = trade date + 1 business day
-			final double previousPaymentDate = periodIndex > 0 ? schedule.getPayment(periodIndex - 1) : 0.0 + schedule.getDaycountconvention().getDaycountFraction(tradeDate, effectiveDate);
-
-			double discountFactor = paymentDate > evaluationTime ? discountCurve.getDiscountFactor(model, paymentDate) : 0.0;
-			double previousDiscountFactor = previousPaymentDate > evaluationTime ? discountCurve.getDiscountFactor(model, previousPaymentDate) : 1.0;
-
-			double survivalProbabilityFactor = paymentDate > evaluationTime ? survivalProbabilityCurve.getValue(model, paymentDate) : 0.0;
-			double previousSurvivalProbabilityFactor = previousPaymentDate > evaluationTime ? survivalProbabilityCurve.getValue(model, previousPaymentDate) : 1.0;
+			final double discountFactor = discountCurve.getDiscountFactor(model, paymentDate);
+			final double survivalProbabilityFactor = survivalProbabilityCurve.getValue(model, paymentDate);
 
 			//Fee to be paid
 			double feePayment = fixedFee;
@@ -263,80 +246,49 @@ public class CDS extends AbstractAnalyticProduct implements AnalyticProduct{
 			// Recovery rate in case of default
 			final double recoveryRate = recoveryRateCurve.getValue(model, paymentDate);
 
-			// Precomputation for JPM and JPM_NOACCFEE model
-			final double periodStartTime = Math.max(schedule.getPeriodStart(periodIndex), evaluationTime);
-			final double periodEndTime = Math.max(schedule.getPeriodEnd(periodIndex), evaluationTime);
-			double forwardInterestRateFactor = (Math.log(discountCurve.getValue(model, periodStartTime)) - Math.log(discountCurve.getValue(model, periodEndTime))) / (periodEndTime - periodStartTime);
-			double hazardRateFactor = (Math.log(survivalProbabilityCurve.getValue(model, periodStartTime)) - Math.log(survivalProbabilityCurve.getValue(model, periodEndTime))) / (periodEndTime - periodStartTime);
-			double accruedFactorJPM = hazardRateFactor * (1 / Math.pow(forwardInterestRateFactor + hazardRateFactor, 2) - ((periodEndTime - periodStartTime) / (forwardInterestRateFactor + hazardRateFactor) + 1 / Math.pow(forwardInterestRateFactor + hazardRateFactor, 2)) * (Math.exp(-(forwardInterestRateFactor + hazardRateFactor) * (periodEndTime - periodStartTime))));
+			final double loss = Math.max(1.0 - recoveryRate, 0.0);
+			value -= feePayment * periodLength * discountFactor * survivalProbabilityFactor;
+			if(valuationModel == ValuationModel.DISCRETE) {
+				final double previousPayment = periodIndex > 0 ? schedule.getPayment(periodIndex - 1) : effectiveTime;
+				final double previousSurvival = previousPayment > evaluationTime ? survivalProbabilityCurve.getValue(model, previousPayment) : 1.0;
+				value += loss * discountFactor * (previousSurvival - survivalProbabilityFactor);
+				continue;
+			}
 
-			// Switch valuation models
-			switch (valuationModel) {
-			case DISCRETE:
-				value += -feePayment * periodLength * discountFactor * survivalProbabilityFactor; // Fee payment [Protection Buyer View]
-				value += Math.max(1.0 - recoveryRate,0) * discountFactor * (previousSurvivalProbabilityFactor - survivalProbabilityFactor); // Recovery payment [Protection Buyer View]
-				break;
-			case JPM:
-				if (useFinerDiscretization) {
-					value += -feePayment * periodLength * discountFactor * survivalProbabilityFactor; // Fee payment [Protection Buyer View]
-					// JPM Model on jointTimeDiscretization
-					final int startIndex = Arrays.binarySearch(jointTimeDiscretization, periodStartTime);		// was ArrayUtils.indexOf
-					final int endIndex = Arrays.binarySearch(jointTimeDiscretization, periodEndTime);			// was ArrayUtils.indexOf
-					// Loop over subperiods
-					for (int subTimeIndex = startIndex; subTimeIndex < endIndex; subTimeIndex++) {
-						final double subPeriodStartTime = jointTimeDiscretization[subTimeIndex];
-						final double subPeriodEndTime = jointTimeDiscretization[subTimeIndex + 1];
-						final double subPeriodLength = subPeriodEndTime - subPeriodStartTime;
-						discountFactor = discountCurve.getDiscountFactor(model, subPeriodEndTime);
-						previousDiscountFactor = discountCurve.getDiscountFactor(model, subPeriodStartTime);
-						survivalProbabilityFactor = survivalProbabilityCurve.getValue(model, subPeriodEndTime);
-						previousSurvivalProbabilityFactor = survivalProbabilityCurve.getValue(model, subPeriodStartTime);
-						forwardInterestRateFactor = (Math.log(discountCurve.getValue(model, subPeriodStartTime)) - Math.log(discountCurve.getValue(model, subPeriodEndTime))) / (subPeriodEndTime - subPeriodStartTime);
-						hazardRateFactor = (Math.log(survivalProbabilityCurve.getValue(model, subPeriodStartTime)) - Math.log(survivalProbabilityCurve.getValue(model, subPeriodEndTime))) / (subPeriodEndTime - subPeriodStartTime);
-						accruedFactorJPM = hazardRateFactor * (1 / Math.pow(forwardInterestRateFactor + hazardRateFactor, 2) - ((subPeriodEndTime - subPeriodStartTime) / (forwardInterestRateFactor + hazardRateFactor) + 1 / Math.pow(forwardInterestRateFactor + hazardRateFactor, 2)) * (Math.exp(-(forwardInterestRateFactor + hazardRateFactor) * (subPeriodEndTime - subPeriodStartTime))));
-						value += -feePayment * subPeriodLength * previousDiscountFactor * previousSurvivalProbabilityFactor * accruedFactorJPM; // Expected accrued fee according to JPM model
-						value += Math.max(1.0 - recoveryRate,0) * (previousDiscountFactor * previousSurvivalProbabilityFactor - discountFactor * survivalProbabilityFactor) * hazardRateFactor / (hazardRateFactor + forwardInterestRateFactor); // Adjusted Recovery payment [Protection Buyer View]
-					}
+			// Integrate default payments from step-in, even when it falls between curve knots.
+			final double periodStart = schedule.getPeriodStart(periodIndex);
+			final double periodEnd = schedule.getPeriodEnd(periodIndex);
+			final double accrualStart = periodIndex == 0 && dirtyCleanPrice == DirtyCleanPrice.CLEAN ? effectiveTime : periodStart;
+			double left = Math.max(Math.max(periodStart, effectiveTime), evaluationTime);
+			while(left < periodEnd) {
+				final Double next = useFinerDiscretization ? integrationTimes.higher(left) : null;
+				final double right = next == null ? periodEnd : Math.min(next, periodEnd);
+				final double discount = discountCurve.getDiscountFactor(model, left);
+				final double survival = survivalProbabilityCurve.getValue(model, left);
+				final double integratedHazard = Math.log(survival) - Math.log(survivalProbabilityCurve.getValue(model, right));
+				final double x = Math.log(discount) - Math.log(discountCurve.getDiscountFactor(model, right)) + integratedHazard;
+				final double density = discount * survival * integratedHazard;
+				final double integral = x == 0.0 ? 1.0 : -Math.expm1(-x) / x;
+				value += loss * density * integral;
+				if(valuationModel == ValuationModel.JPM) {
+					// Carry the elapsed accrual across integration knots.
+					final double elapsed = (left - accrualStart) * integral + (right - left) * firstMoment(x, integral);
+					value -= feePayment * (periodLength / (periodEnd - accrualStart)) * density * elapsed;
 				}
-				else {
-					value += -feePayment * periodLength * discountFactor * survivalProbabilityFactor; // Fee payment [Protection Buyer View]
-					value += -feePayment * periodLength * previousDiscountFactor * previousSurvivalProbabilityFactor * accruedFactorJPM; // Expected accrued fee according to JPM model
-					value += Math.max(1.0 - recoveryRate,0) * (previousDiscountFactor * previousSurvivalProbabilityFactor - discountFactor * survivalProbabilityFactor) * hazardRateFactor / (hazardRateFactor + forwardInterestRateFactor); // Adjusted Recovery payment [Protection Buyer View]
-				}
-				break;
-			case JPM_NOACCFEE:
-				if (useFinerDiscretization) {
-					value += -feePayment * periodLength * discountFactor * survivalProbabilityFactor;
-					// JPM Model on jointTimeDiscretization
-					final int startIndex = Arrays.binarySearch(jointTimeDiscretization, periodStartTime);
-					final int endIndex = Arrays.binarySearch(jointTimeDiscretization, periodEndTime);
-					// Loop over subperiods
-					for (int subTimeIndex = startIndex; subTimeIndex < endIndex; subTimeIndex++) {
-						final double subPeriodStartTime = jointTimeDiscretization[subTimeIndex];
-						final double subPeriodEndTime = jointTimeDiscretization[subTimeIndex + 1];
-						discountFactor = discountCurve.getDiscountFactor(model, subPeriodEndTime);
-						previousDiscountFactor = discountCurve.getDiscountFactor(model, subPeriodStartTime);
-						survivalProbabilityFactor = survivalProbabilityCurve.getValue(model, subPeriodEndTime);
-						previousSurvivalProbabilityFactor = survivalProbabilityCurve.getValue(model, subPeriodStartTime);
-						forwardInterestRateFactor = (Math.log(discountCurve.getValue(model, subPeriodStartTime)) - Math.log(discountCurve.getValue(model, subPeriodEndTime))) / (subPeriodEndTime - subPeriodStartTime);
-						hazardRateFactor = (Math.log(survivalProbabilityCurve.getValue(model, subPeriodStartTime)) - Math.log(survivalProbabilityCurve.getValue(model, subPeriodEndTime))) / (subPeriodEndTime - subPeriodStartTime);
-						value += Math.max(1.0 - recoveryRate,0) * (previousDiscountFactor * previousSurvivalProbabilityFactor - discountFactor * survivalProbabilityFactor) * hazardRateFactor / (hazardRateFactor + forwardInterestRateFactor); // Adjusted Recovery payment [Protection Buyer View]
-					}
-
-				}
-				else{
-					value += -feePayment * periodLength * discountFactor * survivalProbabilityFactor; // Fee payment [Protection Buyer View]
-					value += Math.max(1.0 - recoveryRate,0) * (previousDiscountFactor * previousSurvivalProbabilityFactor - discountFactor * survivalProbabilityFactor) * hazardRateFactor / (hazardRateFactor + forwardInterestRateFactor); // Adjusted Recovery payment [Protection Buyer View]
-				}
-				break;
-			default:
-				throw new UnsupportedOperationException("Unknown valuation model: " + valuationModel);
+				left = right;
 			}
 		}
 
 		return value / discountCurve.getDiscountFactor(model, evaluationTime);
 	}
 
+	// Integral of u exp(-x u) on [0,1]. Use the series near the removable singularity at zero.
+	private static double firstMoment(final double x, final double integral) {
+		if(Math.abs(x) < 1E-3) {
+			return 0.5 + x * (-1.0 / 3.0 + x * (1.0 / 8.0 + x * (-1.0 / 30.0 + x / 144.0)));
+		}
+		return (integral - Math.exp(-x)) / x;
+	}
 
 	/**
 	 * Calculates the conventional CDS spread, i.e. the fee payment such that the CDS is valued at 0 (and no upfront).
