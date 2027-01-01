@@ -5,7 +5,38 @@ finmath lib Release Notes
 
 # Release Notes
 
-## 7.0.0 (unreleased)
+## 7.0.1 (unreleased)
+
+The 7.x line uses `RandomVariable` for market data. The [6.1.x line](https://github.com/finmath/finmath-lib/blob/6.1.x/src/site/markdown/releasenotes.md) provides the corresponding fixes and features for applications using the `double` API.
+
+### Options and distributions
+
+- Added a Black-Scholes implied volatility overload for European calls and puts. Corrected the annualization of at-the-money Black-76 implied volatility.
+- Improved implied volatility calculations at intrinsic value and for small premiums. Direct put valuation avoids cancellation for small put prices.
+- Corrected pathwise Black-Scholes vega and call values for signed forwards and strikes. Corrected option values and delta at expiry or zero volatility, including the sign of the at-the-money Black-76 put delta.
+- Corrected digital option values after expiry and for nonpositive strikes.
+- Corrected Bachelier values and sensitivities at zero variance and the zero-rate limit of the inhomogeneous model.
+- Restored the initial Poisson term in the noncentral chi-squared distribution for small noncentrality.
+
+### Credit default swaps
+
+- Added `CDSScheduleGenerator` for standard quarterly single-name CDS schedules with March and September roll dates.
+- CDS protection starts one calendar day after the trade date, including for Friday trades. The last premium includes the maturity date, even if payment rolls to a later business day.
+
+### Monte Carlo and automatic differentiation
+
+- Euler simulations now preserve the cause of a failure and reject reads of incomplete values and weights.
+- Corrected gradients of variance, sample variance, standard deviation and standard error in forward and reverse automatic differentiation.
+- Corrected weighted statistics, including the handling of weights in pathwise AAD averages and lazy evaluation.
+- Clarified that `getAverage(w)` and `getAverageFast(w)` compute the average of the pathwise product. Signed weights with zero sum remain valid. For a change of probability measure, supply nonnegative weights with mean one.
+- Corrected realizations, streams, path operators and binary and ternary operations on `Scalar`.
+
+### Dates and calendars
+
+- Corrected ACT/ACT AFB day counts across leap days.
+- Added Juneteenth to the New York calendar and corrected custom calendars that allow weekends.
+
+## 7.0.0 (06.12.2026)
 
 ### Market data API and migration from 6.1.x
 
