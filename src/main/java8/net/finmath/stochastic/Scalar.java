@@ -192,15 +192,13 @@ public class Scalar implements RandomVariable {
 
 	@Override
 	public RandomVariable apply(final DoubleBinaryOperator operator, final RandomVariable argument) {
-		// TODO Auto-generated method stub
-		return null;
+		return argument.apply(y -> operator.applyAsDouble(value, y));
 	}
 
 	@Override
 	public RandomVariable apply(final DoubleTernaryOperator operator, final RandomVariable argument1,
 			final RandomVariable argument2) {
-		// TODO Auto-generated method stub
-		return null;
+		return argument1.apply((y, z) -> operator.applyAsDouble(value, y, z), argument2);
 	}
 
 	@Override
