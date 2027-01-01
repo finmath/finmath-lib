@@ -44,6 +44,14 @@ public class Black76ModelTest {
 	}
 
 	@Test
+	public void testAtTheMoneyDeltaAtZeroVolatilityOrExpiry() {
+		final double discountFactor = 0.95;
+		assertEquals(0.5 * discountFactor, Black76Model.optionDelta(100.0, 100.0, 1.0, 0.0, true, discountFactor), 0.0);
+		assertEquals(-0.5 * discountFactor, Black76Model.optionDelta(100.0, 100.0, 1.0, 0.0, false, discountFactor), 0.0);
+		assertEquals(-0.5, Black76Model.optionDelta(100.0, 100.0, 0.0, 0.2, false, 1.0), 0.0);
+	}
+
+	@Test
 	public void testAtTheMoneyImpliedVolatility() {
 		final double forward = 100.0;
 		final double volatility = 0.2;
