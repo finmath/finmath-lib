@@ -105,6 +105,17 @@ public class AnalyticFormulas {
 		if(optionMaturity < 0) {
 			return forward.mult(0.0);
 		}
+		else if(optionMaturity == 0.0 || volatility.getMin() <= 0.0) {
+			final RandomVariable intrinsicValue = forward.sub(optionStrike).floor(0.0).mult(payoffUnit);
+			if(optionMaturity == 0.0 || volatility.isDeterministic()) {
+				return intrinsicValue;
+			}
+
+			// Use a positive volatility on the paths where the formula would divide by zero.
+			final RandomVariable trigger = volatility.mult(-1.0);
+			final RandomVariable positiveVolatility = trigger.choose(Scalar.ONE, volatility);
+			return trigger.choose(intrinsicValue, blackScholesGeneralizedOptionValue(forward, positiveVolatility, optionMaturity, optionStrike, payoffUnit));
+		}
 		else
 		{
 			final RandomVariable dPlus	= forward.div(optionStrike).log().add(volatility.squared().mult(0.5 * optionMaturity)).div(volatility).div(Math.sqrt(optionMaturity));

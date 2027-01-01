@@ -13,8 +13,11 @@ import org.junit.Assert;
 import org.junit.Test;
 import org.junit.jupiter.api.Assertions;
 
+import net.finmath.montecarlo.RandomVariableFromDoubleArray;
 import net.finmath.optimizer.LevenbergMarquardt;
 import net.finmath.optimizer.SolverException;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * Unit tests for {@link net.finmath.functions.AnalyticFormulas}.
@@ -25,6 +28,19 @@ public class AnalyticFormulasTest {
 
 	static final DecimalFormat formatterReal2 = new DecimalFormat("#0.00");
 	private final boolean isPrintOutVerbose = false;
+
+	@Test
+	public void testBlackScholesOptionValueAtExpiryOrZeroVolatility() {
+		final RandomVariable forward = new RandomVariableFromDoubleArray(0.0, new double[] { 90.0, 100.0, 110.0 });
+		final double[] payoff = { 0.0, 0.0, 10.0 };
+		Assert.assertArrayEquals(payoff, AnalyticFormulas.blackScholesGeneralizedOptionValue(forward, Scalar.of(0.2), 0.0, 100.0, Scalar.ONE).getRealizations(), 0.0);
+		Assert.assertArrayEquals(payoff, AnalyticFormulas.blackScholesGeneralizedOptionValue(forward, Scalar.ZERO, 1.0, 100.0, Scalar.ONE).getRealizations(), 0.0);
+
+		final RandomVariable volatility = new RandomVariableFromDoubleArray(0.0, new double[] { 0.0, 0.2 });
+		final RandomVariable value = AnalyticFormulas.blackScholesGeneralizedOptionValue(Scalar.of(100.0), volatility, 1.0, 100.0, Scalar.of(0.95));
+		Assert.assertEquals(0.0, value.get(0), 0.0);
+		Assert.assertEquals(AnalyticFormulas.blackScholesGeneralizedOptionValue(100.0, 0.2, 1.0, 100.0, 0.95), value.get(1), 1E-14);
+	}
 
 	@Test
 	public void testBlackScholesOptionImpliedVolatilityCallAndPut() {
