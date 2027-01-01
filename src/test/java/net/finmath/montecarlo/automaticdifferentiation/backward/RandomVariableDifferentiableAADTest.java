@@ -9,6 +9,7 @@ import org.junit.Test;
 import net.finmath.montecarlo.RandomVariableFactory;
 import net.finmath.montecarlo.RandomVariableFromArrayFactory;
 import net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiable;
+import net.finmath.montecarlo.automaticdifferentiation.backward.alternative.RandomVariableDifferentiableAADPathwise;
 import net.finmath.stochastic.RandomVariable;
 
 /**
@@ -259,6 +260,13 @@ public class RandomVariableDifferentiableAADTest {
 		final RandomVariable dydx = ((RandomVariableDifferentiable)y).getGradient().get(((RandomVariableDifferentiable)x).getID());
 
 		Assert.assertEquals(x.invert().doubleValue(), dydx.doubleValue(), 1E-15);
+	}
+
+	@Test
+	public void testPathwiseWeightedAverage() {
+		final RandomVariable x = new RandomVariableDifferentiableAADPathwise(0.0, new double[] { 1.0, 3.0 });
+		final RandomVariable weights = new RandomVariableDifferentiableAADPathwise(0.0, new double[] { 0.5, 1.5 });
+		Assert.assertEquals(2.5, x.getAverage(weights), 0.0);
 	}
 
 	@Test
