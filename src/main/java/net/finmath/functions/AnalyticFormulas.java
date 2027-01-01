@@ -778,6 +778,9 @@ public class AnalyticFormulas {
 			final double optionMaturity,
 			final double optionStrike)
 	{
+		if(optionMaturity < 0.0) {
+			return 0.0;
+		}
 		if(optionStrike <= 0.0)
 		{
 			// The unit payoff is certain and paid at maturity.

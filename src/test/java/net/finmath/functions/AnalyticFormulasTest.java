@@ -131,6 +131,12 @@ public class AnalyticFormulasTest {
 	}
 
 	@Test
+	public void testBlackScholesExpiredDigitalOption() {
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesDigitalOptionValue(110.0, 0.02, 0.2, -1.0, 100.0), 0.0);
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesDigitalOptionValue(110.0, 0.02, 0.2, -1.0, -1.0), 0.0);
+	}
+
+	@Test
 	public void testBlackScholesDigitalOptionNonPositiveStrike() {
 		final double discountFactor = Math.exp(-0.05 * 2.0);
 		Assert.assertEquals(discountFactor, AnalyticFormulas.blackScholesDigitalOptionValue(100.0, 0.05, 0.2, 2.0, 0.0), 0.0);
