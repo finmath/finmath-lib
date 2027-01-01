@@ -5,7 +5,7 @@ finmath lib Release Notes
 
 # Release Notes
 
-## 6.1.11 (unreleased)
+## 6.1.11 (01.01.2027)
 
 The 6.1.x line keeps the `double` API for curves, products and parameters in `net.finmath.marketdata`.
 The 7.x line uses `RandomVariable` for these values.
