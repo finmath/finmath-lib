@@ -549,7 +549,7 @@ public class RandomVariableDifferentiableAADPathwise implements RandomVariableDi
 	 */
 	@Override
 	public double getAverage(final RandomVariable probabilities) {
-		return getValues().getAverage();
+		return getValues().getAverage(probabilities);
 	}
 
 	/* (non-Javadoc)

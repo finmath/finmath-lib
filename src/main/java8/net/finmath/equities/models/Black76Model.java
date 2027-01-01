@@ -67,7 +67,7 @@ public final class Black76Model {
 		}
 		else if(volatility == 0.0 || optionMaturity == 0.0)
 		{
-			valueAnalytic = (forward == optionStrike) ? 0.5 : (callFactor * (forward - optionStrike) > 0.0 ? callFactor : 0.0);
+			valueAnalytic = (forward == optionStrike) ? 0.5 * callFactor : (callFactor * (forward - optionStrike) > 0.0 ? callFactor : 0.0);
 		}
 		else if(volatility == Double.POSITIVE_INFINITY)
 		{
@@ -179,6 +179,11 @@ public final class Black76Model {
 			double undiscountedPrice,
 			boolean isCall)
 	{
+		final double intrinsicValue = Math.max(isCall ? forward - optionStrike : optionStrike - forward, 0.0);
+		if(undiscountedPrice == intrinsicValue) {
+			return 0.0;
+		}
+
 		final double x, beta, bMax;
 		final double xTemp = Math.log(forward / optionStrike);
 		final double betaTemp = undiscountedPrice / Math.sqrt(forward * optionStrike);
@@ -220,7 +225,7 @@ public final class Black76Model {
 		assert beta >= 0.0 && beta <= bMax : "The price " + undiscountedPrice
 				+ "is not attainable in Black-Scholes given the other parameters provided.";
 		if (x == 0.0) {
-			return 2.0 * NormalDistribution.inverseCumulativeDistribution(0.5 * (beta + 1.0));
+			return 2.0 * NormalDistribution.inverseCumulativeDistribution(0.5 * (beta + 1.0)) / Math.sqrt(optionMaturity);
 		}
 		// Initial guess using rational interpolation
 		final double sqrtPi = Math.sqrt(2.0 * Math.PI);

@@ -11,6 +11,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import net.finmath.exception.CalculationException;
+import net.finmath.montecarlo.RandomVariableFromDoubleArray;
 import net.finmath.stochastic.RandomVariable;
 import net.finmath.stochastic.Scalar;
 
@@ -180,6 +181,22 @@ public class BachelierModelTest {
 	}
 
 	@Test
+	public void testAtExpiryOrZeroVolatilityByPath() {
+		final RandomVariable forward = new RandomVariableFromDoubleArray(0.0, new double[] { 0.01, 0.02, 0.03, 0.02 });
+		final RandomVariable vol = new RandomVariableFromDoubleArray(0.0, new double[] { 0.0, 0.0, 0.0, 0.01 });
+		for(final double maturity : new double[] { 0.0, 1.0 }) {
+			final RandomVariable value = BachelierModel.bachelierOptionValue(forward, vol, maturity, 0.02, Scalar.ONE);
+			final RandomVariable delta = BachelierModel.bachelierOptionDelta(forward, vol, maturity, 0.02, Scalar.ONE);
+			final RandomVariable vega = BachelierModel.bachelierOptionVega(forward, vol, maturity, 0.02, Scalar.ONE);
+			for(int i=0; i<forward.size(); i++) {
+				Assert.assertEquals(BachelierModel.bachelierOptionValue(forward.get(i), vol.get(i), maturity, 0.02, 1.0), value.get(i), 1E-15);
+				Assert.assertEquals(BachelierModel.bachelierOptionDelta(forward.get(i), vol.get(i), maturity, 0.02, 1.0), delta.get(i), 1E-15);
+				Assert.assertEquals(BachelierModel.bachelierOptionVega(forward.get(i), vol.get(i), maturity, 0.02, 1.0), vega.get(i), 1E-15);
+			}
+		}
+	}
+
+	@Test
 	public void testHomogeneousRandomVariableImplementations() throws CalculationException
 	{
 		final double optionMaturity	= 1.0;
@@ -202,6 +219,21 @@ public class BachelierModelTest {
 			Assert.assertEquals("vega", vega, vegaRandomVariable.doubleValue(), 1E-10);
 		}
 		System.out.println("__________________________________________________________________________________________\n");
+	}
+
+	@Test
+	public void testInhomogeneousZeroRateByPath() {
+		final RandomVariable forward = Scalar.of(0.02);
+		final RandomVariable vol = new RandomVariableFromDoubleArray(0.0, new double[] { 0.01, 0.01, 0.0, 0.01 });
+		final RandomVariable unit = new RandomVariableFromDoubleArray(0.0, new double[] { 0.95, 1.0, 1.0, 1.05 });
+		final RandomVariable value = BachelierModel.bachelierInhomogeneousOptionValue(forward, vol, 1.0, 0.02, unit);
+		final RandomVariable delta = BachelierModel.bachelierInhomogeneousOptionDelta(forward, vol, 1.0, 0.02, unit);
+		final RandomVariable vega = BachelierModel.bachelierInhomogeneousOptionVega(forward, vol, 1.0, 0.02, unit);
+		for(int i=0; i<unit.size(); i++) {
+			Assert.assertEquals(BachelierModel.bachelierInhomogeneousOptionValue(0.02, vol.get(i), 1.0, 0.02, unit.get(i)), value.get(i), 1E-15);
+			Assert.assertEquals(BachelierModel.bachelierInhomogeneousOptionDelta(0.02, vol.get(i), 1.0, 0.02, unit.get(i)), delta.get(i), 1E-15);
+			Assert.assertEquals(BachelierModel.bachelierInhomogeneousOptionVega(0.02, vol.get(i), 1.0, 0.02, unit.get(i)), vega.get(i), 1E-15);
+		}
 	}
 
 	@Test

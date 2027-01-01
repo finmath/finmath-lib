@@ -14,14 +14,18 @@ import net.finmath.marketdata.calibration.ParameterObject;
 import net.finmath.marketdata.calibration.Solver;
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.AnalyticModelFromCurvesAndVols;
+import net.finmath.marketdata.model.curves.Curve;
 import net.finmath.marketdata.model.curves.CurveInterpolation;
 import net.finmath.marketdata.model.curves.DiscountCurveInterpolation;
 import net.finmath.marketdata.products.AnalyticProduct;
 import net.finmath.optimizer.SolverException;
+import net.finmath.time.Period;
 import net.finmath.time.Schedule;
+import net.finmath.time.ScheduleFromPeriods;
 import net.finmath.time.ScheduleGenerator;
 import net.finmath.time.businessdaycalendar.AbstractBusinessdayCalendar;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendarAny;
+import net.finmath.time.daycount.DayCountConvention_ACT_365;
 
 
 /**
@@ -29,6 +33,41 @@ import net.finmath.time.businessdaycalendar.BusinessdayCalendarAny;
  *
  */
 public class CDSTest {
+
+	@Test
+	public void testContinuousDefaultIntegrals() {
+		final LocalDate trade = LocalDate.of(2026, 1, 1);
+		final LocalDate start = trade.plusDays(1);
+		final LocalDate end = start.plusDays(365);
+		final Schedule schedule = new ScheduleFromPeriods(trade, new DayCountConvention_ACT_365(), new Period(start, end, start, end));
+		final double hazard = 0.03;
+		final double fee = 0.01;
+		final double accrual = 366.0 / 365.0;
+		final Curve recovery = DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors(
+				"recovery", new double[] { 0.0, 2.0 }, new double[] { 0.4, 0.4 },
+				CurveInterpolation.InterpolationMethod.LINEAR, CurveInterpolation.ExtrapolationMethod.CONSTANT, CurveInterpolation.InterpolationEntity.VALUE);
+
+		for(final double interest : new double[] { 0.02, -hazard }) {
+			final Curve discount = DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors("discount",
+					new double[] { 0.4, 1.1 }, new double[] { Math.exp(-interest * 0.4), Math.exp(-interest * 1.1) });
+			final Curve survival = DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors("survival",
+					new double[] { 0.7, 1.1 }, new double[] { Math.exp(-hazard * 0.7), Math.exp(-hazard * 1.1) });
+			final AnalyticModel model = new AnalyticModelFromCurvesAndVols(new Curve[] { discount, survival, recovery });
+			final double rate = interest + hazard;
+			final double startFactor = Math.exp(-rate / 365.0);
+			final double protection = 0.6 * hazard * startFactor * (rate == 0.0 ? 1.0 : -Math.expm1(-rate) / rate);
+			final double premium = fee * accrual * Math.exp(-rate * accrual);
+			final double accrued = fee * accrual * hazard * startFactor * (rate == 0.0 ? 0.5 : (1.0 - (1.0 + rate) * Math.exp(-rate)) / (rate * rate));
+			for(final CDS.ValuationModel mode : new CDS.ValuationModel[] { CDS.ValuationModel.JPM, CDS.ValuationModel.JPM_NOACCFEE }) {
+				final double expected = protection - premium - (mode == CDS.ValuationModel.JPM ? accrued : 0.0);
+				for(final boolean finer : new boolean[] { false, true }) {
+					final CDS cds = new CDS(schedule, "discount", "survival", "recovery", fee, trade, mode, CDS.DirtyCleanPrice.DIRTY, finer);
+					Assert.assertEquals(expected, cds.getValue(0.0, model), 1E-13);
+					Assert.assertEquals(0.0, cds.getValue(schedule.getPayment(0), model), 0.0);
+				}
+			}
+		}
+	}
 
 	@Test
 	public void testCDS() throws SolverException {
@@ -195,6 +234,7 @@ public class CDSTest {
 
 		// Test method getConventionalSpread()
 		double conventionalSpread = cds5.getConventionalSpread(0.0, calibratedModelDISCRETE);
+		Assert.assertEquals(cdsFees[4], conventionalSpread, errorTolerance);
 		System.out.println("Conventional Spread of CDS 5: " + conventionalSpread);
 		System.out.println(" ");
 
@@ -245,7 +285,8 @@ public class CDSTest {
 
 
 		// Test method getConventionalSpread()
-		conventionalSpread = cds5.getConventionalSpread(0.0, calibratedModelJPM);
+		conventionalSpread = cds_JPM5.getConventionalSpread(0.0, calibratedModelJPM);
+		Assert.assertEquals(cdsFees[4], conventionalSpread, errorTolerance);
 		System.out.println("Conventional Spread of CDS 5: " + conventionalSpread);
 		System.out.println(" ");
 
@@ -296,7 +337,8 @@ public class CDSTest {
 
 
 		// Test method getConventionalSpread()
-		conventionalSpread = cds5.getConventionalSpread(0.0, calibratedModelJPM_NOACCFEE);
+		conventionalSpread = cds_JPM_NOACCFEE5.getConventionalSpread(0.0, calibratedModelJPM_NOACCFEE);
+		Assert.assertEquals(cdsFees[4], conventionalSpread, errorTolerance);
 		System.out.println("Conventional Spread of CDS 5: " + conventionalSpread);
 		System.out.println(" ");
 

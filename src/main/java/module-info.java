@@ -33,6 +33,7 @@ module net.finmath.lib {
 	exports net.finmath.marketdata.calibration;
 	exports net.finmath.marketdata.model;
 	exports net.finmath.marketdata.model.bond;
+	exports net.finmath.marketdata.model.cds;
 	exports net.finmath.marketdata.model.curves;
 	exports net.finmath.marketdata.model.curves.locallinearregression;
 	exports net.finmath.marketdata.model.volatilities;
