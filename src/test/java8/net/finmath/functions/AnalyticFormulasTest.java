@@ -85,6 +85,7 @@ public class AnalyticFormulasTest {
 	public void testBlackScholesImpliedVolatilitySmallPremium() {
 		// Direct Black-Scholes put price evaluated at high precision for 10% volatility.
 		final double putValue = 1.9233716263462592E-30;
+		Assert.assertEquals(putValue, AnalyticFormulas.blackScholesOptionValue(100.0, 0.0, 0.1, 0.1, 70.0, false), 1E-39);
 		Assert.assertEquals(0.1, AnalyticFormulas.blackScholesOptionImpliedVolatility(100.0, 0.1, 70.0, 1.0, putValue, false), 1E-12);
 		Assert.assertEquals(0.1, AnalyticFormulas.blackScholesOptionImpliedVolatility(70.0, 0.1, 100.0, 1.0, putValue), 1E-12);
 
@@ -362,6 +363,11 @@ public class AnalyticFormulasTest {
 
 			Assert.assertEquals("Curvature", curvatureNumerical, curvature, 5.0/100/100);
 		}
+	}
+
+	@Test
+	public void testBlackScholesExpiredPut() {
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionValue(110.0, 0.02, 0.2, -1.0, 100.0, false), 0.0);
 	}
 
 	@Test

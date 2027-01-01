@@ -224,14 +224,13 @@ public class AnalyticFormulas {
 			final double optionStrike,
 			final boolean isCall)	{
 
-		final double callValue = blackScholesOptionValue(initialStockValue, riskFreeRate, volatility, optionMaturity, optionStrike);
 		if(isCall) {
-			return callValue;
+			return blackScholesOptionValue(initialStockValue, riskFreeRate, volatility, optionMaturity, optionStrike);
 		}
-		else {
-			final double putValue = callValue - (initialStockValue-optionStrike *  Math.exp(-riskFreeRate * optionMaturity));
-			return putValue;
-		}
+
+		// Exchange strike and forward to avoid subtracting the intrinsic value from a deep in-the-money call.
+		final double forward = initialStockValue * Math.exp(riskFreeRate * optionMaturity);
+		return blackScholesGeneralizedOptionValue(optionStrike, volatility, optionMaturity, forward, Math.exp(-riskFreeRate * optionMaturity));
 	}
 
 	/**
