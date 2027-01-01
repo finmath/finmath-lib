@@ -127,6 +127,16 @@ public class RandomVariableTest {
 	}
 
 	@Test
+	public void testAverageUsesWeightsAsSupplied() {
+		final RandomVariable x = randomVariableFactory.createRandomVariable(0.0, new double[] { 1.0, 3.0 });
+		final RandomVariable weights = randomVariableFactory.createRandomVariable(0.0, new double[] { -1.0, 1.0 });
+		Assert.assertEquals(1.0, x.getAverage(weights), 0.0);
+		Assert.assertEquals(1.0, x.getAverageFast(weights), 0.0);
+		Assert.assertEquals(5.0, x.getAverage(x), 0.0);
+		Assert.assertEquals(5.0, x.getAverageFast(x), 0.0);
+	}
+
+	@Test
 	public void testWeightedStatistics() {
 		final RandomVariable x = randomVariableFactory.createRandomVariable(0.0, new double[] { 1.0, 3.0 });
 		final RandomVariable unitWeights = randomVariableFactory.createRandomVariable(0.0, new double[] { 1.0, 1.0 });
