@@ -116,6 +116,13 @@ public class AnalyticFormulas {
 			final RandomVariable positiveVolatility = trigger.choose(Scalar.ONE, volatility);
 			return trigger.choose(intrinsicValue, blackScholesGeneralizedOptionValue(forward, positiveVolatility, optionMaturity, optionStrike, payoffUnit));
 		}
+		else if(optionStrike <= 0.0 && forward.getMin() >= 0.0) {
+			return forward.sub(optionStrike).mult(payoffUnit);
+		}
+		else if(optionStrike <= 0.0 || forward.getMin() < 0.0) {
+			// The scalar formula also handles paths with negative forwards.
+			return forward.apply((f, v) -> blackScholesGeneralizedOptionValue(f, v, optionMaturity, optionStrike, 1.0), volatility).mult(payoffUnit);
+		}
 		else
 		{
 			final RandomVariable dPlus	= forward.div(optionStrike).log().add(volatility.squared().mult(0.5 * optionMaturity)).div(volatility).div(Math.sqrt(optionMaturity));
