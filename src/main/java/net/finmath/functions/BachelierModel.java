@@ -604,6 +604,11 @@ public class BachelierModel {
 		return bachelierOptionVega(forward, volatility.div(payoffUnit), optionMaturity, optionStrike, payoffUnit).div(payoffUnit);
 	}
 
+	private static double inhomogeneousVolatilityScaling(final double payoffUnit) {
+		// Factor the difference of squares for rates close to zero.
+		return payoffUnit == 1.0 ? 1.0 : Math.sqrt((payoffUnit - 1.0) * (payoffUnit + 1.0) / (2.0 * Math.log(payoffUnit)));
+	}
+
 	/**
 	 * Calculates the option value of a call, i.e., the payoff max(S(T)-K,0), where S follows a
 	 * normal process with constant volatility, i.e., a inhomogeneous Bachelier model
@@ -629,7 +634,7 @@ public class BachelierModel {
 			final double optionStrike,
 			final double payoffUnit)
 	{
-		final double scaling = payoffUnit != 1 ? Math.sqrt((payoffUnit*payoffUnit-1)/(2.0*Math.log(payoffUnit))) : 1.0;
+		final double scaling = inhomogeneousVolatilityScaling(payoffUnit);
 		final double volatilityEffective = volatility * scaling;
 
 		return bachelierHomogeneousOptionValue(forward, volatilityEffective, optionMaturity, optionStrike, payoffUnit);
@@ -660,8 +665,7 @@ public class BachelierModel {
 			final double optionStrike,
 			final RandomVariable payoffUnit)
 	{
-		// TODO The formula fails if payoffUnit == 1
-		final RandomVariable volatilityEffective = volatility.mult(payoffUnit.squared().sub(1.0).div(payoffUnit.log().mult(2)).sqrt());
+		final RandomVariable volatilityEffective = volatility.mult(payoffUnit.apply(BachelierModel::inhomogeneousVolatilityScaling));
 
 		return bachelierHomogeneousOptionValue(forward, volatilityEffective, optionMaturity, optionStrike, payoffUnit);
 	}
@@ -694,7 +698,7 @@ public class BachelierModel {
 	{
 		final double volatilityEffective = bachelierHomogeneousOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue);
 
-		final double scaling = payoffUnit != 1 ? Math.sqrt((payoffUnit*payoffUnit-1)/(2.0*Math.log(payoffUnit))) : 1.0;
+		final double scaling = inhomogeneousVolatilityScaling(payoffUnit);
 		final double volatility = volatilityEffective / scaling;
 
 		return volatility;
@@ -725,7 +729,7 @@ public class BachelierModel {
 			final double optionStrike,
 			final double payoffUnit)
 	{
-		final double scaling = payoffUnit != 1 ? Math.sqrt((payoffUnit*payoffUnit-1)/(2.0*Math.log(payoffUnit))) : 1.0;
+		final double scaling = inhomogeneousVolatilityScaling(payoffUnit);
 		final double volatilityEffective = volatility * scaling;
 
 		return bachelierHomogeneousOptionDelta(forward, volatilityEffective, optionMaturity, optionStrike, payoffUnit);
@@ -761,8 +765,7 @@ public class BachelierModel {
 			final double optionStrike,
 			final RandomVariable payoffUnit)
 	{
-		// TODO The formula fails if payoffUnit == 1
-		final RandomVariable volatilityEffective = volatility.mult(payoffUnit.squared().sub(1.0).div(payoffUnit.log().mult(2)).sqrt());
+		final RandomVariable volatilityEffective = volatility.mult(payoffUnit.apply(BachelierModel::inhomogeneousVolatilityScaling));
 
 		return bachelierHomogeneousOptionDelta(forward, volatilityEffective, optionMaturity, optionStrike, payoffUnit);
 	}
@@ -792,7 +795,7 @@ public class BachelierModel {
 			final double optionStrike,
 			final double payoffUnit)
 	{
-		final double scaling = payoffUnit != 1 ? Math.sqrt((payoffUnit*payoffUnit-1)/(2.0*Math.log(payoffUnit))) : 1.0;
+		final double scaling = inhomogeneousVolatilityScaling(payoffUnit);
 		final double volatilityEffective = volatility * scaling;
 
 		final double vegaHomogenouse = bachelierHomogeneousOptionVega(forward, volatilityEffective, optionMaturity, optionStrike, payoffUnit);
@@ -825,11 +828,11 @@ public class BachelierModel {
 			final double optionStrike,
 			final RandomVariable payoffUnit)
 	{
-		// TODO The formula fails if payoffUnit == 1
-		final RandomVariable volatilityEffective = volatility.mult(payoffUnit.squared().sub(1.0).div(payoffUnit.log().mult(2)).sqrt());
+		final RandomVariable scaling = payoffUnit.apply(BachelierModel::inhomogeneousVolatilityScaling);
+		final RandomVariable volatilityEffective = volatility.mult(scaling);
 
 		final RandomVariable vegaHomogenouse = bachelierHomogeneousOptionVega(forward, volatilityEffective, optionMaturity, optionStrike, payoffUnit);
 
-		return vegaHomogenouse.mult(volatilityEffective).div(volatility);
+		return vegaHomogenouse.mult(scaling);
 	}
 }

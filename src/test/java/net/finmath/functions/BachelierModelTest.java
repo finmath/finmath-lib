@@ -222,6 +222,21 @@ public class BachelierModelTest {
 	}
 
 	@Test
+	public void testInhomogeneousZeroRateByPath() {
+		final RandomVariable forward = Scalar.of(0.02);
+		final RandomVariable vol = new RandomVariableFromDoubleArray(0.0, new double[] { 0.01, 0.01, 0.0, 0.01 });
+		final RandomVariable unit = new RandomVariableFromDoubleArray(0.0, new double[] { 0.95, 1.0, 1.0, 1.05 });
+		final RandomVariable value = BachelierModel.bachelierInhomogeneousOptionValue(forward, vol, 1.0, 0.02, unit);
+		final RandomVariable delta = BachelierModel.bachelierInhomogeneousOptionDelta(forward, vol, 1.0, 0.02, unit);
+		final RandomVariable vega = BachelierModel.bachelierInhomogeneousOptionVega(forward, vol, 1.0, 0.02, unit);
+		for(int i=0; i<unit.size(); i++) {
+			Assert.assertEquals(BachelierModel.bachelierInhomogeneousOptionValue(0.02, vol.get(i), 1.0, 0.02, unit.get(i)), value.get(i), 1E-15);
+			Assert.assertEquals(BachelierModel.bachelierInhomogeneousOptionDelta(0.02, vol.get(i), 1.0, 0.02, unit.get(i)), delta.get(i), 1E-15);
+			Assert.assertEquals(BachelierModel.bachelierInhomogeneousOptionVega(0.02, vol.get(i), 1.0, 0.02, unit.get(i)), vega.get(i), 1E-15);
+		}
+	}
+
+	@Test
 	public void testInhomogeneousRandomVariableImplementations() throws CalculationException
 	{
 		final double optionMaturity	= 1.0;
