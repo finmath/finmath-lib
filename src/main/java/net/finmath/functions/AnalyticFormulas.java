@@ -751,7 +751,7 @@ public class AnalyticFormulas {
 				final double error = valueAnalytic - optionValue;
 
 				solver.setValueAndDerivative(error,derivativeAnalytic);
-				if(solver.getNextPoint() == volatility) {
+				if(Math.abs(solver.getNextPoint() - volatility) <= maxAccuracy) {
 					break;
 				}
 			}
