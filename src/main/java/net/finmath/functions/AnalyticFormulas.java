@@ -301,10 +301,12 @@ public class AnalyticFormulas {
 				return 1.0;					// Matter of definition of continuity of the payoff function
 			}
 		}
-		else if((optionStrike <= 0.0) || (volatility <= 0.0) || (optionMaturity <= 0.0))		// (and initialStockValue > 0)
-		{
-			// The Black-Scholes model does not consider it being an option
+		else if(optionStrike <= 0.0) {
 			return 1.0;
+		}
+		else if(volatility <= 0.0 || optionMaturity == 0.0) {
+			final double forward = initialStockValue * Math.exp(riskFreeRate * optionMaturity);
+			return forward == optionStrike ? 0.5 : (forward > optionStrike ? 1.0 : 0.0);
 		}
 		else
 		{

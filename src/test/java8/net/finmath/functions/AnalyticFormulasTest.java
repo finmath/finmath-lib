@@ -52,6 +52,15 @@ public class AnalyticFormulasTest {
 	}
 
 	@Test
+	public void testBlackScholesDeltaAtExpiryOrZeroVolatility() {
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionDelta(90.0, 0.02, 0.2, 0.0, 100.0), 0.0);
+		Assert.assertEquals(0.5, AnalyticFormulas.blackScholesOptionDelta(100.0, 0.02, 0.2, 0.0, 100.0), 0.0);
+		Assert.assertEquals(0.0, AnalyticFormulas.blackScholesOptionDelta(90.0, 0.02, 0.0, 1.0, 100.0), 0.0);
+		Assert.assertEquals(0.5, AnalyticFormulas.blackScholesOptionDelta(100.0, 0.02, 0.0, 1.0, 100.0 * Math.exp(0.02)), 0.0);
+		Assert.assertEquals(1.0, AnalyticFormulas.blackScholesOptionDelta(99.0, 0.02, 0.0, 1.0, 100.0), 0.0);
+	}
+
+	@Test
 	public void testBlackScholesOptionImpliedVolatilityCallAndPut() {
 		final double spot = 100.0;
 		final double rate = 0.05;
