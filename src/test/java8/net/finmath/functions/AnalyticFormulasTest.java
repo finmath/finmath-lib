@@ -400,6 +400,17 @@ public class AnalyticFormulasTest {
 	}
 
 	@Test
+	public void testBlackScholesSignedForwardsAndStrikesByPath() {
+		final RandomVariable forward = new RandomVariableFromDoubleArray(0.0, new double[] { -100.0, 0.0, 110.0 });
+		for(final double strike : new double[] { -100.0, 0.0, 100.0 }) {
+			final RandomVariable value = AnalyticFormulas.blackScholesGeneralizedOptionValue(forward, Scalar.of(0.2), 1.0, strike, Scalar.of(0.95));
+			for(int i=0; i<forward.size(); i++) {
+				Assert.assertEquals(AnalyticFormulas.blackScholesGeneralizedOptionValue(forward.get(i), 0.2, 1.0, strike, 0.95), value.get(i), 1E-12);
+			}
+		}
+	}
+
+	@Test
 	public void testBlackScholesNegativeForward() {
 		final double initialStockValue = 100.0;
 		final double riskFreeRate = 0.02;
