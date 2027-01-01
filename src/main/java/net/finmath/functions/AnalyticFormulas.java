@@ -654,7 +654,7 @@ public class AnalyticFormulas {
 
 	/**
 	 * Calculates the Black-Scholes implied volatility of a European call or put.
-	 * For a put, the implied volatility is zero at the discounted intrinsic value.
+	 * The implied volatility is zero at the discounted intrinsic value.
 	 * The put price ranges from <code>max(optionStrike - forward, 0) * payoffUnit</code> to <code>optionStrike * payoffUnit</code>.
 	 *
 	 * @param forward The forward price of the underlying.
@@ -676,14 +676,12 @@ public class AnalyticFormulas {
 		if(isCall) {
 			return blackScholesOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue);
 		}
-		if(optionStrike <= 0.0 || optionValue == Math.max(optionStrike - forward, 0.0) * payoffUnit) {
+		if(optionStrike <= 0.0) {
 			return 0.0;
 		}
 
 		// Black's put-call symmetry P(F,K) = C(K,F) preserves small put premiums without adding intrinsic value.
-		// Limit the price tolerance relative to the put premium, which may itself be smaller than 1E-15.
-		final double priceTolerance = Math.min(1E-15, 1E-12 * Math.abs(optionValue));
-		return blackScholesCallImpliedVolatility(optionStrike, optionMaturity, forward, payoffUnit, optionValue, priceTolerance);
+		return blackScholesOptionImpliedVolatility(optionStrike, optionMaturity, forward, payoffUnit, optionValue);
 	}
 
 	/**
@@ -704,25 +702,13 @@ public class AnalyticFormulas {
 			final double payoffUnit,
 			final double optionValue)
 	{
-		return blackScholesCallImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue, 1E-15);
-	}
-
-	private static double blackScholesCallImpliedVolatility(
-			final double forward,
-			final double optionMaturity,
-			final double optionStrike,
-			final double payoffUnit,
-			final double optionValue,
-			final double priceTolerance)
-	{
 		// Limit the maximum number of iterations, to ensure this calculation returns fast, e.g. in cases when there is no such thing as an implied vol
 		// TODO An exception should be thrown, when there is no implied volatility for the given value.
-		final int		maxIterations	= 500;
+		final int		maxIterations	= 1000;
 		final double	maxAccuracy		= 1E-15;
 
-		if(optionStrike <= 0.0)
+		if(optionStrike <= 0.0 || optionValue == Math.max(forward - optionStrike, 0.0) * payoffUnit)
 		{
-			// Actually it is not an option
 			return 0.0;
 		}
 		else
@@ -739,7 +725,8 @@ public class AnalyticFormulas {
 				return (volatilityLowerBound+volatilityUpperBound) / 2.0;
 			}
 
-			// Solve for implied volatility
+			// Limit the solver tolerance relative to the premium, which may itself be smaller than 1E-15.
+			final double priceTolerance = Math.min(maxAccuracy, 1E-12 * Math.abs(optionValue));
 			final NewtonsMethod solver = new NewtonsMethod(0.5*(volatilityLowerBound+volatilityUpperBound) /* guess */);
 			while(solver.getAccuracy() > priceTolerance && !solver.isDone() && solver.getNumberOfIterations() < maxIterations) {
 				final double volatility = solver.getNextPoint();
@@ -753,6 +740,9 @@ public class AnalyticFormulas {
 				final double error = valueAnalytic - optionValue;
 
 				solver.setValueAndDerivative(error,derivativeAnalytic);
+				if(solver.getNextPoint() == volatility) {
+					break;
+				}
 			}
 
 			return solver.getBestPoint();

@@ -5,7 +5,7 @@
  */
 package net.finmath.functions;
 
-import net.finmath.optimizer.GoldenSectionSearch;
+import net.finmath.rootfinder.BisectionSearch;
 import net.finmath.stochastic.RandomVariable;
 
 /**
@@ -164,7 +164,7 @@ public class BachelierModel {
 		final double volatilityUpperBound = Math.sqrt(2 * Math.PI * Math.E) * (optionValue / payoffUnit + Math.abs(forward-optionStrike)) / Math.sqrt(optionMaturity);
 
 		// Solve for implied volatility
-		final GoldenSectionSearch solver = new GoldenSectionSearch(volatilityLowerBound, volatilityUpperBound);
+		final BisectionSearch solver = new BisectionSearch(volatilityLowerBound, volatilityUpperBound);
 		while(solver.getAccuracy() > maxAccuracy && !solver.isDone() && solver.getNumberOfIterations() < maxIterations) {
 			final double volatility = solver.getNextPoint();
 
@@ -172,7 +172,11 @@ public class BachelierModel {
 
 			final double error = valueAnalytic - optionValue;
 
-			solver.setValue(error*error);
+			if(error == 0.0) {
+				return volatility;
+			}
+			// Only the sign is needed for bisection. Squaring a small price error can underflow.
+			solver.setValue(Math.signum(error));
 		}
 
 		return solver.getBestPoint();
