@@ -179,6 +179,11 @@ public final class Black76Model {
 			double undiscountedPrice,
 			boolean isCall)
 	{
+		final double intrinsicValue = Math.max(isCall ? forward - optionStrike : optionStrike - forward, 0.0);
+		if(undiscountedPrice == intrinsicValue) {
+			return 0.0;
+		}
+
 		final double x, beta, bMax;
 		final double xTemp = Math.log(forward / optionStrike);
 		final double betaTemp = undiscountedPrice / Math.sqrt(forward * optionStrike);

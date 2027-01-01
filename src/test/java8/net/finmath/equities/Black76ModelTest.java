@@ -52,6 +52,16 @@ public class Black76ModelTest {
 	}
 
 	@Test
+	public void testImpliedVolatilityAtIntrinsicValue() {
+		for(final double strike : new double[] { 90.0, 100.0, 110.0 }) {
+			for(final boolean isCall : new boolean[] { true, false }) {
+				final double price = Black76Model.optionPrice(100.0, strike, 1.0, 0.0, isCall, 1.0);
+				assertEquals(0.0, Black76Model.optionImpliedVolatility(100.0, strike, 1.0, price, isCall), 0.0);
+			}
+		}
+	}
+
+	@Test
 	public void testAtTheMoneyImpliedVolatility() {
 		final double forward = 100.0;
 		final double volatility = 0.2;
