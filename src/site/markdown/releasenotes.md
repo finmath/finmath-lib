@@ -5,7 +5,7 @@ finmath lib Release Notes
 
 # Release Notes
 
-## 7.0.1 (unreleased)
+## 7.0.1 (02.01.2027)
 
 The 7.x line uses `RandomVariable` for market data. The [6.1.x line](https://github.com/finmath/finmath-lib/blob/6.1.x/src/site/markdown/releasenotes.md) provides the corresponding fixes and features for applications using the `double` API.
 
