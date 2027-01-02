@@ -5,13 +5,22 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
 
+import net.finmath.exception.CalculationException;
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.montecarlo.interestrate.LIBORModelMonteCarloSimulationModel;
+//import net.finmath.montecarlo.AbstractRandomVariableFactory;
+//import net.finmath.montecarlo.interestrate.LIBORMarketModelFromCovarianceModel;
+//import net.finmath.montecarlo.interestrate.LIBORModelMonteCarloSimulationModel;
+import net.finmath.stochastic.RandomVariable;
 import net.finmath.time.TimeDiscretization;
+import net.finmath.time.TimeDiscretizationFromArray;
 
 /**
  * Implementation of a discount factor curve based on {@link net.finmath.marketdata.model.curves.CurveInterpolation}. The discount curve is based on the {@link net.finmath.marketdata.model.curves.CurveInterpolation} class.
@@ -40,8 +49,8 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 * @param name The name of this discount curve.
 	 */
 	private DiscountCurveInterpolation(final String name) {
-<span class="fc" id="L43">		super(name, null, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.LOG_OF_VALUE_PER_TIME);</span>
-<span class="fc" id="L44">	}</span>
+<span class="fc" id="L52">		super(name, null, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.LOG_OF_VALUE_PER_TIME);</span>
+<span class="fc" id="L53">	}</span>
 
 	/**
 	 * Create an empty discount curve using given interpolation and extrapolation methods.
@@ -54,8 +63,8 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	private DiscountCurveInterpolation(final String name, final InterpolationMethod interpolationMethod,
 			final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity){
 
-<span class="nc" id="L57">		super(name, null, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
-<span class="nc" id="L58">	}</span>
+<span class="nc" id="L66">		super(name, null, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+<span class="nc" id="L67">	}</span>
 
 
 	/**
@@ -70,8 +79,8 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	private DiscountCurveInterpolation(final String name, final LocalDate referenceDate, final InterpolationMethod interpolationMethod,
 			final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity){
 
-<span class="fc" id="L73">		super(name, referenceDate, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
-<span class="fc" id="L74">	}</span>
+<span class="fc" id="L82">		super(name, referenceDate, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+<span class="fc" id="L83">	}</span>
 
 	/**
 	 * Create a discount curve from given times and given discount factors using given interpolation and extrapolation methods.
@@ -88,24 +97,16 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 */
 	public static DiscountCurveInterpolation createDiscountCurveFromDiscountFactors(
 			final String name, final LocalDate referenceDate,
-			final double[] times, final double[] givenDiscountFactors, final boolean[] isParameter,
+			final double[] times, final RandomVariable[] givenDiscountFactors, final boolean[] isParameter,
 			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
 
-<span class="pc bpc" id="L94" title="1 of 2 branches missed.">		if(times.length == 0) {</span>
-<span class="nc" id="L95">			throw new IllegalArgumentException(&quot;Discount curve interpolation with no points.&quot;);</span>
+<span class="fc" id="L103">		final DiscountCurveInterpolation discountFactors = new DiscountCurveInterpolation(name, referenceDate, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+
+<span class="fc bfc" id="L105" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="fc bfc" id="L106" title="All 4 branches covered.">			discountFactors.addDiscountFactor(times[timeIndex], givenDiscountFactors[timeIndex], isParameter != null &amp;&amp; isParameter[timeIndex]);</span>
 		}
 
-<span class="pc bpc" id="L98" title="1 of 2 branches missed.">		if(times.length != givenDiscountFactors.length) {</span>
-<span class="nc" id="L99">			throw new IllegalArgumentException(&quot;Length of times not equal to length of givenDiscountFactors.&quot;);</span>
-		}
-
-<span class="fc" id="L102">		final DiscountCurveInterpolation discountFactors = new DiscountCurveInterpolation(name, referenceDate, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
-
-<span class="fc bfc" id="L104" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="pc bpc" id="L105" title="1 of 4 branches missed.">			discountFactors.addDiscountFactor(times[timeIndex], givenDiscountFactors[timeIndex], isParameter != null &amp;&amp; isParameter[timeIndex]);</span>
-		}
-
-<span class="fc" id="L108">		return discountFactors;</span>
+<span class="fc" id="L109">		return discountFactors;</span>
 	}
 
 	/**
@@ -123,10 +124,10 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	public static DiscountCurveInterpolation createDiscountCurveFromDiscountFactors(
 			final String name,
 			final double[] times,
-			final double[] givenDiscountFactors,
+			final RandomVariable[] givenDiscountFactors,
 			final boolean[] isParameter,
 			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
-<span class="fc" id="L129">		return createDiscountCurveFromDiscountFactors(name, null, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+<span class="fc" id="L130">		return createDiscountCurveFromDiscountFactors(name, null, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
 	}
 
 	/**
@@ -143,14 +144,23 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	public static DiscountCurveInterpolation createDiscountCurveFromDiscountFactors(
 			final String name,
 			final double[] times,
-			final double[] givenDiscountFactors,
+			final RandomVariable[] givenDiscountFactors,
 			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
-<span class="fc" id="L148">		final boolean[] isParameter = new boolean[times.length];</span>
-<span class="fc bfc" id="L149" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="fc bfc" id="L150" title="All 2 branches covered.">			isParameter[timeIndex] = times[timeIndex] &gt; 0;</span>
+<span class="fc" id="L149">		final boolean[] isParameter = new boolean[times.length];</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">			isParameter[timeIndex] = times[timeIndex] &gt; 0;</span>
 		}
 
-<span class="fc" id="L153">		return createDiscountCurveFromDiscountFactors(name, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+<span class="fc" id="L154">		return createDiscountCurveFromDiscountFactors(name, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+	}
+
+	public static DiscountCurveInterpolation createDiscountCurveFromDiscountFactors(
+			final String name,
+			final double[] times,
+			final double[] givenDiscountFactors,
+			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
+<span class="fc" id="L162">		final RandomVariable[] givenDiscountFactorsAsRandomVariables = ScalarAdapter.toRandomVariableArray(givenDiscountFactors);</span>
+<span class="fc" id="L163">		return createDiscountCurveFromDiscountFactors(name, times, givenDiscountFactorsAsRandomVariables, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
 	}
 
 	/**
@@ -161,14 +171,38 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 * @param givenDiscountFactors Array of corresponding discount factors.
 	 * @return A new discount factor object.
 	 */
-	public static DiscountCurveInterpolation createDiscountCurveFromDiscountFactors(final String name, final double[] times, final double[] givenDiscountFactors) {
-<span class="fc" id="L165">		final DiscountCurveInterpolation discountFactors = new DiscountCurveInterpolation(name);</span>
+	public static DiscountCurveInterpolation createDiscountCurveFromDiscountFactors(final String name, final double[] times, final RandomVariable[] givenDiscountFactors) {
+<span class="fc" id="L175">		final DiscountCurveInterpolation discountFactors = new DiscountCurveInterpolation(name);</span>
 
-<span class="fc bfc" id="L167" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="fc bfc" id="L168" title="All 2 branches covered.">			discountFactors.addDiscountFactor(times[timeIndex], givenDiscountFactors[timeIndex], times[timeIndex] &gt; 0);</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">			discountFactors.addDiscountFactor(times[timeIndex], givenDiscountFactors[timeIndex], times[timeIndex] &gt; 0);</span>
 		}
 
-<span class="fc" id="L171">		return discountFactors;</span>
+<span class="fc" id="L181">		return discountFactors;</span>
+	}
+
+	public static DiscountCurveInterpolation createDiscountCurveFromDiscountFactors(final String name, final double[] times, final double[] givenDiscountFactors) {
+<span class="fc" id="L185">		final RandomVariable[] givenDiscountFactorsAsRandomVariables = ScalarAdapter.toRandomVariableArray(givenDiscountFactors);</span>
+<span class="fc" id="L186">		return createDiscountCurveFromDiscountFactors(name, times, givenDiscountFactorsAsRandomVariables);</span>
+	}
+
+	/**
+	 * Creates a zero-rate curve without a reference date, preserving selected rate inputs.
+	 * @param name Curve name.
+	 * @param times Passive maturity coordinates.
+	 * @param givenZeroRates Continuous zero rates in decimal units.
+	 * @param isParameter Flags selecting calibratable curve points.
+	 * @param interpolationMethod Interpolation method.
+	 * @param extrapolationMethod Extrapolation method.
+	 * @param interpolationEntity Interpolated entity.
+	 * @return Discount curve with RV discount factors.
+	 * @deprecated Prefer the overload accepting a LocalDate reference date.
+	 */
+	@Deprecated
+	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(final String name,
+			final double[] times, final RandomVariable[] givenZeroRates, final boolean[] isParameter,
+			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
+<span class="fc" id="L205">		return createDiscountCurveFromZeroRates(name,(LocalDate)null,times,givenZeroRates,isParameter,interpolationMethod,extrapolationMethod,interpolationEntity);</span>
 	}
 
 	/**
@@ -190,16 +224,16 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 */
 	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(
 			final String name, final LocalDate referenceDate,
-			final double[] times, final double[] givenZeroRates, final boolean[] isParameter,
+			final double[] times, final RandomVariable[] givenZeroRates, final boolean[] isParameter,
 			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
 
-<span class="fc" id="L196">		final double[] givenDiscountFactors = new double[givenZeroRates.length];</span>
+<span class="fc" id="L230">		final RandomVariable[] givenDiscountFactors = new RandomVariable[givenZeroRates.length];</span>
 
-<span class="fc bfc" id="L198" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="fc" id="L199">			givenDiscountFactors[timeIndex] = Math.exp(- givenZeroRates[timeIndex] * times[timeIndex]);</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="fc" id="L233">			givenDiscountFactors[timeIndex] = givenZeroRates[timeIndex].mult(-times[timeIndex]).exp();</span>
 		}
 
-<span class="fc" id="L202">		return createDiscountCurveFromDiscountFactors(name, referenceDate, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+<span class="fc" id="L236">		return createDiscountCurveFromDiscountFactors(name, referenceDate, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
 	}
 
 	/**
@@ -221,37 +255,13 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 */
 	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(
 			final String name, final Date referenceDate,
-			final double[] times, final double[] givenZeroRates, final boolean[] isParameter,
+			final double[] times, final RandomVariable[] givenZeroRates, final boolean[] isParameter,
 			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
 
-<span class="nc" id="L227">		return createDiscountCurveFromZeroRates(name, referenceDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate(), times, givenZeroRates, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+<span class="nc" id="L261">		return createDiscountCurveFromZeroRates(name, referenceDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate(), times, givenZeroRates, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
 	}
 
-	/**
-	 * Create a discount curve from given times and given zero rates using given interpolation and extrapolation methods.
-	 * The discount factor is determined by
-	 * &lt;code&gt;
-	 * 		givenDiscountFactors[timeIndex] = Math.exp(- givenZeroRates[timeIndex] * times[timeIndex]);
-	 * &lt;/code&gt;
-	 *
-	 * @param name The name of this discount curve.
-	 * @param times Array of times as doubles.
-	 * @param givenZeroRates Array of corresponding zero rates.
-	 * @param isParameter Array of booleans specifying whether this point is served &quot;as as parameter&quot;, e.g., whether it is calibrates (e.g. using CalibratedCurves).
-	 * @param interpolationMethod The interpolation method used for the curve.
-	 * @param extrapolationMethod The extrapolation method used for the curve.
-	 * @param interpolationEntity The entity interpolated/extrapolated.
-	 * @return A new discount factor object.
-	 * @deprecated Initializing a curve without reference date is deprecated.
-	 */
-	@Deprecated
-	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(
-			final String name,
-			final double[] times, final double[] givenZeroRates, final boolean[] isParameter,
-			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
 
-<span class="nc" id="L253">		return createDiscountCurveFromZeroRates(name, (LocalDate)null, times, givenZeroRates, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
-	}
 
 	/**
 	 * Create a discount curve from given times and given zero rates using given interpolation and extrapolation methods.
@@ -271,18 +281,18 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 */
 	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(
 			final String name, final LocalDate referenceDate,
-			final double[] times, final double[] givenZeroRates,
+			final double[] times, final RandomVariable[] givenZeroRates,
 			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
 
-<span class="nc" id="L277">		final double[] givenDiscountFactors = new double[givenZeroRates.length];</span>
-<span class="nc" id="L278">		final boolean[] isParameter = new boolean[givenZeroRates.length];</span>
+<span class="nc" id="L287">		final RandomVariable[] givenDiscountFactors = new RandomVariable[givenZeroRates.length];</span>
+<span class="nc" id="L288">		final boolean[] isParameter = new boolean[givenZeroRates.length];</span>
 
-<span class="nc bnc" id="L280" title="All 2 branches missed.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="nc" id="L281">			givenDiscountFactors[timeIndex] = Math.exp(- givenZeroRates[timeIndex] * times[timeIndex]);</span>
-<span class="nc" id="L282">			isParameter[timeIndex] = false;</span>
+<span class="nc bnc" id="L290" title="All 2 branches missed.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="nc" id="L291">			givenDiscountFactors[timeIndex] = givenZeroRates[timeIndex].mult(-times[timeIndex]).exp();</span>
+<span class="nc" id="L292">			isParameter[timeIndex] = false;</span>
 		}
 
-<span class="nc" id="L285">		return createDiscountCurveFromDiscountFactors(name, referenceDate, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+<span class="nc" id="L295">		return createDiscountCurveFromDiscountFactors(name, referenceDate, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
 	}
 
 	/**
@@ -297,14 +307,14 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 * @param givenZeroRates Array of corresponding zero rates.
 	 * @return A new discount factor object.
 	 */
-	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(final String name, final double[] times, final double[] givenZeroRates) {
-<span class="fc" id="L301">		final double[] givenDiscountFactors = new double[givenZeroRates.length];</span>
+	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(final String name, final double[] times, final RandomVariable[] givenZeroRates) {
+<span class="fc" id="L311">		final RandomVariable[] givenDiscountFactors = new RandomVariable[givenZeroRates.length];</span>
 
-<span class="fc bfc" id="L303" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="fc" id="L304">			givenDiscountFactors[timeIndex] = Math.exp(- givenZeroRates[timeIndex] * times[timeIndex]);</span>
+<span class="fc bfc" id="L313" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="fc" id="L314">			givenDiscountFactors[timeIndex] = givenZeroRates[timeIndex].mult(-times[timeIndex]).exp();</span>
 		}
 
-<span class="fc" id="L307">		return createDiscountCurveFromDiscountFactors(name, times, givenDiscountFactors);</span>
+<span class="fc" id="L317">		return createDiscountCurveFromDiscountFactors(name, times, givenDiscountFactors);</span>
 	}
 
 	/**
@@ -326,16 +336,16 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 */
 	public static DiscountCurveInterpolation createDiscountCurveFromAnnualizedZeroRates(
 			final String name, final LocalDate referenceDate,
-			final double[] times, final double[] givenAnnualizedZeroRates, final boolean[] isParameter,
+			final double[] times, final RandomVariable[] givenAnnualizedZeroRates, final boolean[] isParameter,
 			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
 
-<span class="nc" id="L332">		final double[] givenDiscountFactors = new double[givenAnnualizedZeroRates.length];</span>
+<span class="nc" id="L342">		final RandomVariable[] givenDiscountFactors = new RandomVariable[givenAnnualizedZeroRates.length];</span>
 
-<span class="nc bnc" id="L334" title="All 2 branches missed.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="nc" id="L335">			givenDiscountFactors[timeIndex] = Math.pow(1.0 + givenAnnualizedZeroRates[timeIndex], -times[timeIndex]);</span>
+<span class="nc bnc" id="L344" title="All 2 branches missed.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="nc" id="L345">			givenDiscountFactors[timeIndex] = givenAnnualizedZeroRates[timeIndex].add(1.0).pow(-times[timeIndex]);</span>
 		}
 
-<span class="nc" id="L338">		return createDiscountCurveFromDiscountFactors(name, referenceDate, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+<span class="nc" id="L348">		return createDiscountCurveFromDiscountFactors(name, referenceDate, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
 	}
 
 	/**
@@ -356,18 +366,18 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 */
 	public static DiscountCurveInterpolation createDiscountCurveFromAnnualizedZeroRates(
 			final String name, final LocalDate referenceDate,
-			final double[] times, final double[] givenAnnualizedZeroRates,
+			final double[] times, final RandomVariable[] givenAnnualizedZeroRates,
 			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) {
 
-<span class="fc" id="L362">		final double[] givenDiscountFactors = new double[givenAnnualizedZeroRates.length];</span>
-<span class="fc" id="L363">		final boolean[] isParameter = new boolean[givenAnnualizedZeroRates.length];</span>
+<span class="fc" id="L372">		final RandomVariable[] givenDiscountFactors = new RandomVariable[givenAnnualizedZeroRates.length];</span>
+<span class="fc" id="L373">		final boolean[] isParameter = new boolean[givenAnnualizedZeroRates.length];</span>
 
-<span class="fc bfc" id="L365" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="fc" id="L366">			givenDiscountFactors[timeIndex] = Math.pow(1.0 + givenAnnualizedZeroRates[timeIndex], -times[timeIndex]);</span>
-<span class="fc" id="L367">			isParameter[timeIndex] = false;</span>
+<span class="fc bfc" id="L375" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="fc" id="L376">			givenDiscountFactors[timeIndex] = givenAnnualizedZeroRates[timeIndex].add(1.0).pow(-times[timeIndex]);</span>
+<span class="fc" id="L377">			isParameter[timeIndex] = false;</span>
 		}
 
-<span class="fc" id="L370">		return createDiscountCurveFromDiscountFactors(name, referenceDate, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+<span class="fc" id="L380">		return createDiscountCurveFromDiscountFactors(name, referenceDate, times, givenDiscountFactors, isParameter, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
 	}
 
 	/**
@@ -377,36 +387,81 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 * @param name The name of this discount curve.
 	 * @param tenor Time discretization for the forward rates
 	 * @param forwardRates Array of forward rates.
-	 * @return A new discount curve object.
+	 * @return A new discount factor object.
 	 */
-	public static DiscountCurve createDiscountFactorsFromForwardRates(final String name, final TimeDiscretization tenor, final double[] forwardRates) {
-<span class="fc" id="L383">		final DiscountCurveInterpolation discountFactors = new DiscountCurveInterpolation(name);</span>
-
-<span class="fc" id="L385">		double df = 1.0;</span>
-<span class="fc bfc" id="L386" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;tenor.getNumberOfTimeSteps();timeIndex++) {</span>
-<span class="fc" id="L387">			df /= 1.0 + forwardRates[timeIndex] * tenor.getTimeStep(timeIndex);</span>
-<span class="pc bpc" id="L388" title="1 of 2 branches missed.">			discountFactors.addDiscountFactor(tenor.getTime(timeIndex+1), df, tenor.getTime(timeIndex+1) &gt; 0);</span>
+	public static DiscountCurve createDiscountFactorsFromForwardRates(final String name, final TimeDiscretization tenor, final RandomVariable[] forwardRates) {
+<span class="fc" id="L393">		final DiscountCurveInterpolation discountFactors = new DiscountCurveInterpolation(name);</span>
+<span class="fc" id="L394">		RandomVariable df = forwardRates[0].mult(tenor.getTimeStep(0)).add(1.0).invert();</span>
+<span class="pc bpc" id="L395" title="1 of 2 branches missed.">		discountFactors.addDiscountFactor(tenor.getTime(1), df, tenor.getTime(1) &gt; 0);</span>
+<span class="fc bfc" id="L396" title="All 2 branches covered.">		for(int timeIndex=1; timeIndex&lt;tenor.getNumberOfTimeSteps();timeIndex++) {</span>
+<span class="fc" id="L397">			df = df.div(forwardRates[timeIndex].mult(tenor.getTimeStep(timeIndex)).add(1.0));</span>
+<span class="pc bpc" id="L398" title="1 of 2 branches missed.">			discountFactors.addDiscountFactor(tenor.getTime(timeIndex+1), df, tenor.getTime(timeIndex+1) &gt; 0);</span>
 		}
 
-<span class="fc" id="L391">		return discountFactors;</span>
+<span class="fc" id="L401">		return discountFactors;</span>
 	}
 
-	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.curves.DiscountCurveInterface#getDiscountFactor(double)
+	/**
+	 * Create a discount curve from forwards given by a LIBORMonteCarloModel. If the model uses multiple curves, return its discount curve.
+	 *
+	 * @param forwardCurveName      name of the forward curve.
+	 * @param model                 Monte Carlo model providing the forwards.
+	 * @param startTime             time at which the curve starts, i.e. zero time for the curve
+	 * @return a discount curve from forwards given by a LIBORMonteCarloModel.
+	 * @throws CalculationException Thrown if the model failed to provide the forward rates.
 	 */
-	@Override
-	public double getDiscountFactor(final double maturity)
-	{
-<span class="fc" id="L400">		return getDiscountFactor(null, maturity);</span>
+	public static DiscountCurve createDiscountCurveFromMonteCarloLiborModel(final String forwardCurveName,  final LIBORModelMonteCarloSimulationModel model, final double startTime) throws CalculationException{
+		// Check if the LMM uses a discount curve which is created from a forward curve
+<span class="nc bnc" id="L415" title="All 4 branches missed.">		if(model.getModel().getDiscountCurve()==null || model.getModel().getDiscountCurve().getName().toLowerCase().contains(&quot;DiscountCurveFromForwardCurve&quot;.toLowerCase())){</span>
+<span class="nc" id="L416">			return new DiscountCurveFromForwardCurve(ForwardCurveInterpolation.createForwardCurveFromMonteCarloLiborModel(forwardCurveName, model, startTime));</span>
+		}
+		else {
+			// i.e. forward curve of Libor Model not OIS. In this case return the OIS curve.
+			// Only at startTime 0!
+<span class="nc" id="L421">			return (DiscountCurve) model.getModel().getDiscountCurve();</span>
+		}
+
 	}
 
-	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.curves.DiscountCurveInterface#getDiscountFactor(double)
-	 */
-	@Override
-	public double getDiscountFactor(final AnalyticModel model, final double maturity)
-	{
-<span class="fc" id="L409">		return getValue(model, maturity);</span>
+
+	// INSERTED
+	public static RandomVariable[] createZeroRates(final double time, final double[] maturities, final LIBORModelMonteCarloSimulationModel model) throws CalculationException{
+
+		// get time index of first libor fixing time after time
+<span class="nc" id="L431">		final int firstLiborIndex = model.getLiborPeriodDiscretization().getTimeIndexNearestGreaterOrEqual(time);</span>
+<span class="nc" id="L432">		final int remainingLibors = model.getNumberOfLibors()-firstLiborIndex;</span>
+		RandomVariable[] forwardRates;
+		double[] liborTimes;
+		int indexOffset;
+		double periodStart;
+		double periodEnd;
+
+<span class="nc bnc" id="L439" title="All 2 branches missed.">		if(model.getLiborPeriodDiscretization().getTime(firstLiborIndex)&gt;time) {</span>
+<span class="nc" id="L440">			periodStart = time;</span>
+<span class="nc" id="L441">			periodEnd   = model.getLiborPeriodDiscretization().getTime(firstLiborIndex);</span>
+<span class="nc" id="L442">			forwardRates = new RandomVariable[remainingLibors+1];</span>
+<span class="nc" id="L443">			forwardRates[0] = model.getForwardRate(time, periodStart, periodEnd);</span>
+<span class="nc" id="L444">			indexOffset = 1;</span>
+<span class="nc" id="L445">			liborTimes = new double[forwardRates.length+1];</span>
+<span class="nc" id="L446">			liborTimes[0] = 0;</span>
+		}
+		else {
+<span class="nc" id="L449">			forwardRates = new RandomVariable[remainingLibors];</span>
+<span class="nc" id="L450">			indexOffset = 0;</span>
+<span class="nc" id="L451">			liborTimes = new double[forwardRates.length+1];</span>
+		}
+
+<span class="nc bnc" id="L454" title="All 2 branches missed.">		for(int liborIndex=firstLiborIndex;liborIndex&lt;model.getNumberOfLibors();liborIndex++){</span>
+<span class="nc" id="L455">			periodStart = model.getLiborPeriodDiscretization().getTime(liborIndex);</span>
+<span class="nc" id="L456">			periodEnd   = model.getLiborPeriodDiscretization().getTime(liborIndex+1);</span>
+<span class="nc" id="L457">			forwardRates[liborIndex-firstLiborIndex+indexOffset]=model.getForwardRate(time, periodStart, periodEnd);</span>
+		}
+
+<span class="nc bnc" id="L460" title="All 2 branches missed.">		for(int i=indexOffset;i&lt;liborTimes.length;i++) {</span>
+<span class="nc" id="L461">			liborTimes[i]=model.getLiborPeriod(firstLiborIndex+i-indexOffset)-time;</span>
+		}
+<span class="nc" id="L463">		final DiscountCurveInterpolation df = (DiscountCurveInterpolation) createDiscountFactorsFromForwardRates(&quot;&quot;,new TimeDiscretizationFromArray(liborTimes), forwardRates);</span>
+<span class="nc" id="L464">		return df.getZeroRates(maturities);</span>
 	}
 
 
@@ -417,13 +472,13 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 * @param maturity The given maturity.
 	 * @return The zero rate.
 	 */
-	public double getZeroRate(final double maturity)
+	public RandomVariable  getZeroRate(final double maturity)
 	{
-<span class="pc bpc" id="L422" title="1 of 2 branches missed.">		if(maturity == 0) {</span>
-<span class="nc" id="L423">			return this.getZeroRate(1.0E-14);</span>
+<span class="pc bpc" id="L477" title="1 of 2 branches missed.">		if(maturity == 0) {</span>
+<span class="nc" id="L478">			return this.getZeroRate(1.0E-14);</span>
 		}
 
-<span class="fc" id="L426">		return -Math.log(getDiscountFactor(null, maturity))/maturity;</span>
+<span class="fc" id="L481">		return getDiscountFactor(maturity).log().div(-maturity);</span>
 	}
 
 	/**
@@ -432,24 +487,82 @@ public class DiscountCurveInterpolation extends CurveInterpolation implements Se
 	 * @param maturities The given maturities.
 	 * @return The zero rates.
 	 */
-	public double[] getZeroRates(final double[] maturities)
+	public RandomVariable[] getZeroRates(final double[] maturities)
 	{
-<span class="nc" id="L437">		final double[] values = new double[maturities.length];</span>
+<span class="nc" id="L492">		final RandomVariable[] values = new RandomVariable [maturities.length];</span>
 
-<span class="nc bnc" id="L439" title="All 2 branches missed.">		for(int i=0; i&lt;maturities.length; i++) {</span>
-<span class="nc" id="L440">			values[i] = getZeroRate(maturities[i]);</span>
+<span class="nc bnc" id="L494" title="All 2 branches missed.">		for(int i=0; i&lt;maturities.length; i++) {</span>
+<span class="nc" id="L495">			values[i] = getZeroRate(maturities[i]);</span>
 		}
 
-<span class="nc" id="L443">		return values;</span>
+<span class="nc" id="L498">		return values;</span>
 	}
 
-	protected void addDiscountFactor(final double maturity, final double discountFactor, final boolean isParameter) {
-<span class="fc" id="L447">		this.addPoint(maturity, discountFactor, isParameter);</span>
-<span class="fc" id="L448">	}</span>
+	protected void addDiscountFactor(final double maturity, final RandomVariable discountFactor, final boolean isParameter) {
+<span class="fc" id="L502">		this.addPoint(maturity, discountFactor, isParameter);</span>
+<span class="fc" id="L503">	}</span>
 
 	@Override
 	public String toString() {
-<span class="fc" id="L452">		return &quot;DiscountCurveInterpolation [&quot; + super.toString() + &quot;]&quot;;</span>
+<span class="fc" id="L507">		return &quot;DiscountCurveInterpolation [&quot; + super.toString() + &quot;]&quot;;</span>
 	}
+
+	@Override
+	public RandomVariable getDiscountFactor(final double maturity) {
+<span class="fc" id="L512">		return getValue(null, maturity);</span>
+	}
+
+	@Override
+	public RandomVariable getDiscountFactor(final AnalyticModel model, final double maturity) {
+<span class="fc" id="L517">		return getValue(model, maturity);</span>
+	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L521">	public static DiscountCurveInterpolation createDiscountCurveFromDiscountFactors(final String name, final LocalDate referenceDate, final double[] times, final double[] givenDiscountFactors, final boolean[] isParameter, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) { return createDiscountCurveFromDiscountFactors(name, referenceDate, times, ScalarAdapter.toRandomVariableArray(givenDiscountFactors), isParameter, interpolationMethod, extrapolationMethod, interpolationEntity); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L524">	public static DiscountCurveInterpolation createDiscountCurveFromDiscountFactors(final String name, final double[] times, final double[] givenDiscountFactors, final boolean[] isParameter, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) { return createDiscountCurveFromDiscountFactors(name, times, ScalarAdapter.toRandomVariableArray(givenDiscountFactors), isParameter, interpolationMethod, extrapolationMethod, interpolationEntity); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L527">	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(final String name, final double[] times, final double[] givenZeroRates, final boolean[] isParameter, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) { return createDiscountCurveFromZeroRates(name, times, ScalarAdapter.toRandomVariableArray(givenZeroRates), isParameter, interpolationMethod, extrapolationMethod, interpolationEntity); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L530">	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(final String name, final LocalDate referenceDate, final double[] times, final double[] givenZeroRates, final boolean[] isParameter, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) { return createDiscountCurveFromZeroRates(name, referenceDate, times, ScalarAdapter.toRandomVariableArray(givenZeroRates), isParameter, interpolationMethod, extrapolationMethod, interpolationEntity); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L533">	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(final String name, final Date referenceDate, final double[] times, final double[] givenZeroRates, final boolean[] isParameter, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) { return createDiscountCurveFromZeroRates(name, referenceDate, times, ScalarAdapter.toRandomVariableArray(givenZeroRates), isParameter, interpolationMethod, extrapolationMethod, interpolationEntity); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L536">	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(final String name, final LocalDate referenceDate, final double[] times, final double[] givenZeroRates, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) { return createDiscountCurveFromZeroRates(name, referenceDate, times, ScalarAdapter.toRandomVariableArray(givenZeroRates), interpolationMethod, extrapolationMethod, interpolationEntity); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L539">	public static DiscountCurveInterpolation createDiscountCurveFromZeroRates(final String name, final double[] times, final double[] givenZeroRates) { return createDiscountCurveFromZeroRates(name, times, ScalarAdapter.toRandomVariableArray(givenZeroRates)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L542">	public static DiscountCurveInterpolation createDiscountCurveFromAnnualizedZeroRates(final String name, final LocalDate referenceDate, final double[] times, final double[] givenAnnualizedZeroRates, final boolean[] isParameter, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) { return createDiscountCurveFromAnnualizedZeroRates(name, referenceDate, times, ScalarAdapter.toRandomVariableArray(givenAnnualizedZeroRates), isParameter, interpolationMethod, extrapolationMethod, interpolationEntity); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L545">	public static DiscountCurveInterpolation createDiscountCurveFromAnnualizedZeroRates(final String name, final LocalDate referenceDate, final double[] times, final double[] givenAnnualizedZeroRates, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity) { return createDiscountCurveFromAnnualizedZeroRates(name, referenceDate, times, ScalarAdapter.toRandomVariableArray(givenAnnualizedZeroRates), interpolationMethod, extrapolationMethod, interpolationEntity); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L548">	public static double[] createZeroRatesAsDouble(final double time, final double[] maturities, final LIBORModelMonteCarloSimulationModel model) throws CalculationException { return ScalarAdapter.toDoubleArray(createZeroRates(time, maturities, model)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L551">	public double getZeroRateAsDouble(final double maturity) { return ScalarAdapter.toDouble(getZeroRate(maturity)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L554">	public double[] getZeroRatesAsDouble(final double[] maturities) { return ScalarAdapter.toDoubleArray(getZeroRates(maturities)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L557">	protected void addDiscountFactor(final double maturity, final double discountFactor, final boolean isParameter) { addDiscountFactor(maturity, ScalarAdapter.toRandomVariable(discountFactor), isParameter); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L560">	public double getDiscountFactorAsDouble(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(maturity)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L563">	public double getDiscountFactorAsDouble(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(model, maturity)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L566">	public static DiscountCurve createDiscountFactorsFromForwardRates(final String name, final TimeDiscretization tenor, final double[] forwardRates) { return createDiscountFactorsFromForwardRates(name, tenor, ScalarAdapter.toRandomVariableArray(forwardRates)); }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

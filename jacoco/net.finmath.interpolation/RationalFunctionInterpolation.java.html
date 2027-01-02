@@ -337,7 +337,7 @@ public class RationalFunctionInterpolation implements DoubleUnaryOperator, Seria
 <span class="fc" id="L337">			secondDerivativeMarix[intervalIndex][intervalIndex+1] = step[intervalIndex];</span>
 		}
 		// Making it a symmetric matrix
-<span class="fc bfc" id="L340" title="All 2 branches covered.">		if(numberOfPoints &gt; 1)	{</span>
+<span class="pc bpc" id="L340" title="1 of 2 branches missed.">		if(numberOfPoints &gt; 1)	{</span>
 <span class="fc" id="L341">			secondDerivativeMarix[0][1] 								= secondDerivativeMarix[1][0];</span>
 <span class="fc" id="L342">			secondDerivativeMarix[numberOfPoints-2][numberOfPoints-1]	= secondDerivativeMarix[numberOfPoints-1][numberOfPoints-2];</span>
 		}

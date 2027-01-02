@@ -308,7 +308,7 @@ public class SABRCubeCalibration {
 <span class="nc" id="L308">				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturity, termination);</span>
 <span class="nc" id="L309">				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturity, termination);</span>
 
-<span class="nc" id="L311">				swapRates.add(Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model));</span>
+<span class="nc" id="L311">				swapRates.add(Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model));</span>
 <span class="nc" id="L312">				matList.add(maturity);</span>
 <span class="nc" id="L313">				termList.add(termination);</span>
 			}
@@ -366,14 +366,14 @@ public class SABRCubeCalibration {
 <span class="fc bfc" id="L366" title="All 2 branches covered.">		for(final int moneyness : cashPayerPremiums.getGridNodesPerMoneyness().keySet()) {</span>
 <span class="fc bfc" id="L367" title="All 2 branches covered.">			for(final int termination : cashPayerPremiums.getTenors(moneyness, maturity)) {</span>
 <span class="fc" id="L368">				payerSwaptions.add( new SwaptionInfo(moneyness, maturity, termination));</span>
-<span class="fc" id="L369">				targetsPayer.add( cashPayerPremiums.getValue(maturity, termination, moneyness));</span>
+<span class="fc" id="L369">				targetsPayer.add( cashPayerPremiums.getValueAsDouble(maturity, termination, moneyness));</span>
 			}
 <span class="fc" id="L371">		}</span>
 
 <span class="fc bfc" id="L373" title="All 2 branches covered.">		for(final int moneyness : cashReceiverPremiums.getGridNodesPerMoneyness().keySet()) {</span>
 <span class="fc bfc" id="L374" title="All 2 branches covered.">			for(final int termination : cashReceiverPremiums.getTenors(moneyness, maturity)) {</span>
 <span class="fc" id="L375">				receiverSwaptions.add( new SwaptionInfo(-moneyness, maturity, termination));</span>
-<span class="fc" id="L376">				targetsReceiver.add( cashReceiverPremiums.getValue(maturity, termination, moneyness));</span>
+<span class="fc" id="L376">				targetsReceiver.add( cashReceiverPremiums.getValueAsDouble(maturity, termination, moneyness));</span>
 			}
 <span class="fc" id="L378">		}</span>
 
@@ -513,7 +513,7 @@ public class SABRCubeCalibration {
 <span class="fc bfc" id="L513" title="All 2 branches covered.">				for(final SwaptionInfo swaption : payerSwaptions) {</span>
 <span class="fc" id="L514">					fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, swaption.maturity, swaption.termination);</span>
 <span class="fc" id="L515">					floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, swaption.maturity, swaption.termination);</span>
-<span class="fc" id="L516">					forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, tempModel.getForwardCurve(forwardCurveName), tempModel);</span>
+<span class="fc" id="L516">					forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, tempModel.getForwardCurve(forwardCurveName), tempModel);</span>
 <span class="fc" id="L517">					strike = forwardSwapRate + swaption.moneyness;</span>
 
 					final double replicationLowerBound =
@@ -543,7 +543,7 @@ public class SABRCubeCalibration {
 <span class="fc bfc" id="L543" title="All 2 branches covered.">				for(final SwaptionInfo swaption : receiverSwaptions) {</span>
 <span class="fc" id="L544">					fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, swaption.maturity, swaption.termination);</span>
 <span class="fc" id="L545">					floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, swaption.maturity, swaption.termination);</span>
-<span class="fc" id="L546">					forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, tempModel.getForwardCurve(forwardCurveName), tempModel);</span>
+<span class="fc" id="L546">					forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, tempModel.getForwardCurve(forwardCurveName), tempModel);</span>
 <span class="fc" id="L547">					strike = forwardSwapRate + swaption.moneyness;</span>
 
 					final double replicationLowerBound =

@@ -5,11 +5,15 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.Arrays;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * Implementation of a discount factor curve given by a Nelson-Siegel-Svensson (NSS) parameterization.
@@ -29,15 +33,27 @@ import net.finmath.marketdata.model.AnalyticModel;
  * The parameter T used in the parameterization is given by &lt;code&gt;T = timeScaling * t&lt;/code&gt;, where t is the maturity as an ACT/365
  * year fraction from the given reference date.
  *
+ * &lt;p&gt;All six numeric parameters may be active RVs. Parameter arrays are copied
+ * without replacing their dependency identities. For a nonpositive decay
+ * parameter tau the corresponding loadings are zero, matching the primitive
+ * convention; the local derivative holds that regime fixed, including at zero.
+ * Near zero maturity a stable loading expansion is used, and getZeroRate(0)
+ * returns the analytic limit rather than a small-time discount-factor quotient.
+ *
  * @author Christian Fries
  * @version 1.0
  */
 public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements Serializable, DiscountCurve {
 
 	private static final long serialVersionUID = 8024640795839972709L;
+<span class="fc" id="L49">	private static final java.io.ObjectStreamField[] serialPersistentFields = {</span>
+			new java.io.ObjectStreamField(&quot;timeScaling&quot;,double.class),
+			new java.io.ObjectStreamField(&quot;parameter&quot;,double[].class),
+			new java.io.ObjectStreamField(&quot;randomVariableParameter&quot;,RandomVariable[].class)
+	};
 
-	private final double	timeScaling;
-	private final double[]	parameter;
+	private double	timeScaling;
+	private RandomVariable[]	parameter;
 
 	/**
 	 * Create a discount curve using a Nelson-Siegel-Svensson parametrization.
@@ -47,17 +63,20 @@ public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements 
 	 * @param parameter The Nelson-Siegel-Svensson parameters in the order \( ( \beta_0, \beta_1, \beta_2, \beta_3, \tau_0, \tau_1 ) \).
 	 * @param timeScaling The time parameter argument rescaling. See {@link #getDiscountFactor(AnalyticModel, double)}.
 	 */
-	public DiscountCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final double[] parameter, final double timeScaling) {
-<span class="fc" id="L51">		super(name, referenceDate);</span>
-<span class="fc" id="L52">		this.timeScaling = timeScaling;</span>
+	public DiscountCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final RandomVariable[] parameter, final double timeScaling) {
+<span class="fc" id="L67">		super(name, referenceDate);</span>
+<span class="fc" id="L68">		this.timeScaling = timeScaling;</span>
 
-<span class="fc" id="L54">		this.parameter = parameter.clone();</span>
-<span class="fc" id="L55">	}</span>
+<span class="pc bpc" id="L70" title="1 of 4 branches missed.">		if(parameter == null || parameter.length != 6) {</span>
+<span class="fc" id="L71">			throw new IllegalArgumentException(&quot;NSS requires six parameters.&quot;);</span>
+		}
+<span class="fc" id="L73">		this.parameter = parameter.clone();</span>
+<span class="fc" id="L74">	}</span>
 
 	@Override
-	public double getDiscountFactor(final double maturity)
+	public RandomVariable getDiscountFactor(final double maturity)
 	{
-<span class="fc" id="L60">		return getDiscountFactor(null, maturity);</span>
+<span class="fc" id="L79">		return getDiscountFactor(null, maturity);</span>
 	}
 
 	/**
@@ -67,32 +86,42 @@ public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements 
 	 * @see net.finmath.marketdata.model.curves.DiscountCurve#getDiscountFactor(net.finmath.marketdata.model.AnalyticModel, double)
 	 */
 	@Override
-	public double getDiscountFactor(final AnalyticModel model, double maturity)
+	public RandomVariable getDiscountFactor(final AnalyticModel model, double maturity)
 	{
-		// Change time scale
-<span class="fc" id="L73">		maturity *= timeScaling;</span>
+<span class="fc" id="L91">		return zeroRate(maturity*timeScaling).mult(-maturity*timeScaling).exp();</span>
+	}
 
-<span class="fc" id="L75">		final double beta1	= parameter[0];</span>
-<span class="fc" id="L76">		final double beta2	= parameter[1];</span>
-<span class="fc" id="L77">		final double beta3	= parameter[2];</span>
-<span class="fc" id="L78">		final double beta4	= parameter[3];</span>
-<span class="fc" id="L79">		final double tau1		= parameter[4];</span>
-<span class="fc" id="L80">		final double tau2		= parameter[5];</span>
+	private RandomVariable zeroRate(final double maturity) {
+<span class="fc" id="L95">		final RandomVariable[] first = factors(parameter[4], maturity);</span>
+<span class="fc" id="L96">		final RandomVariable[] second = factors(parameter[5], maturity);</span>
+<span class="fc" id="L97">		return parameter[0].add(parameter[1].mult(first[1]))</span>
+<span class="fc" id="L98">				.add(parameter[2].mult(first[1].sub(first[0])))</span>
+<span class="fc" id="L99">				.add(parameter[3].mult(second[1].sub(second[0])));</span>
+	}
 
-<span class="pc bpc" id="L82" title="1 of 2 branches missed.">		final double x1 = tau1 &gt; 0 ? Math.exp(-maturity/tau1) : 0.0;</span>
-<span class="fc bfc" id="L83" title="All 2 branches covered.">		final double x2 = tau2 &gt; 0 ? Math.exp(-maturity/tau2) : 0.0;</span>
-
-<span class="pc bpc" id="L85" title="1 of 4 branches missed.">		final double y1 = tau1 &gt; 0 ? (maturity &gt; 0.0 ? (1.0-x1)/maturity*tau1 : 1.0) : 0.0;</span>
-<span class="fc bfc" id="L86" title="All 4 branches covered.">		final double y2 = tau2 &gt; 0 ? (maturity &gt; 0.0 ? (1.0-x2)/maturity*tau2 : 1.0) : 0.0;</span>
-
-<span class="fc" id="L88">		final double zeroRate = beta1 + beta2 * y1 + beta3 * (y1-x1) + beta4 * (y2-x2);</span>
-
-<span class="fc" id="L90">		return Math.exp(- zeroRate * maturity);</span>
+	/* Nonpositive decay parameters select the primitive API's zero-factor regime.
+	 * The regime mask has zero derivative, including at the transition tau=0.
+	 * Small positive maturity/tau uses a Taylor expansion to avoid cancellation.
+	 */
+	private static RandomVariable[] factors(final RandomVariable tau, final double maturity) {
+<span class="fc" id="L107">		final RandomVariable one = new Scalar(1.0);</span>
+<span class="fc" id="L108">		final RandomVariable mask = tau.getValues().mult(-1).choose(new Scalar(0.0), one);</span>
+<span class="fc" id="L109">		final RandomVariable safeTau = tau.mult(mask).add(mask.mult(-1).add(1));</span>
+<span class="fc" id="L110">		final RandomVariable z = safeTau.invert().mult(maturity);</span>
+<span class="fc" id="L111">		final RandomVariable exponential = z.mult(-1).exp();</span>
+<span class="fc" id="L112">		RandomVariable loading = one;</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">		if(maturity &gt; 0) {</span>
+<span class="fc" id="L114">			final RandomVariable small = z.getValues().sub(1E-4).choose(new Scalar(0.0), one);</span>
+<span class="fc" id="L115">			final RandomVariable polynomial = z.mult(-1.0/5040).add(1.0/720).mult(z).sub(1.0/120)</span>
+<span class="fc" id="L116">					.mult(z).add(1.0/24).mult(z).sub(1.0/6).mult(z).add(0.5).mult(z).mult(-1).add(1);</span>
+<span class="fc" id="L117">			loading = polynomial.mult(small).add(exponential.mult(-1).add(1).div(z).mult(small.mult(-1).add(1)));</span>
+		}
+<span class="fc" id="L119">		return new RandomVariable[] { exponential.mult(mask), loading.mult(mask) };</span>
 	}
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
-<span class="nc" id="L95">		return getDiscountFactor(model, time);</span>
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+<span class="fc" id="L124">		return getDiscountFactor(model, time);</span>
 	}
 
 	/**
@@ -102,13 +131,9 @@ public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements 
 	 * @param maturity The given maturity.
 	 * @return The zero rate.
 	 */
-	public double getZeroRate(final double maturity)
+	public RandomVariable getZeroRate(final double maturity)
 	{
-<span class="nc bnc" id="L107" title="All 2 branches missed.">		if(maturity == 0) {</span>
-<span class="nc" id="L108">			return this.getZeroRate(1.0E-14);</span>
-		}
-
-<span class="nc" id="L111">		return -Math.log(getDiscountFactor(null, maturity))/maturity;</span>
+<span class="fc" id="L136">		return zeroRate(maturity*timeScaling).mult(timeScaling);</span>
 	}
 
 	/**
@@ -117,63 +142,110 @@ public class DiscountCurveNelsonSiegelSvensson extends AbstractCurve implements 
 	 * @param maturities The given maturities.
 	 * @return The zero rates.
 	 */
-	public double[] getZeroRates(final double[] maturities)
+	public RandomVariable[] getZeroRates(final double[] maturities)
 	{
-<span class="nc" id="L122">		final double[] values = new double[maturities.length];</span>
+<span class="nc" id="L147">		final RandomVariable[] values = new RandomVariable[maturities.length];</span>
 
-<span class="nc bnc" id="L124" title="All 2 branches missed.">		for(int i=0; i&lt;maturities.length; i++) {</span>
-<span class="nc" id="L125">			values[i] = getZeroRate(maturities[i]);</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">		for(int i=0; i&lt;maturities.length; i++) {</span>
+<span class="nc" id="L150">			values[i] = getZeroRate(maturities[i]);</span>
 		}
 
-<span class="nc" id="L128">		return values;</span>
+<span class="nc" id="L153">		return values;</span>
 	}
 
 	@Override
 	public CurveBuilder getCloneBuilder() {
-<span class="nc" id="L133">		return new CurveBuilder() {</span>
+<span class="nc" id="L158">		return new CurveBuilder() {</span>
 			@Override
 			public Curve build() {
-<span class="nc" id="L136">				return DiscountCurveNelsonSiegelSvensson.this;</span>
+<span class="nc" id="L161">				return DiscountCurveNelsonSiegelSvensson.this;</span>
 			}
 
 			@Override
-			public CurveBuilder addPoint(final double time, final double value, final boolean isParameter) {
-<span class="nc" id="L141">				return this;</span>
+			public CurveBuilder addPoint(final double time, final RandomVariable value, final boolean isParameter) {
+<span class="nc" id="L166">				throw new UnsupportedOperationException(&quot;NSS curves do not support adding points.&quot;);</span>
 			}
+
+			/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L170">			public CurveBuilder addPoint(final double time, final double value, final boolean isParameter) { return addPoint(time, ScalarAdapter.toRandomVariable(value), isParameter); }</span>
 		};
 	}
 
 	@Override
-	public double[] getParameter() {
-<span class="fc" id="L148">		return parameter;</span>
+	public RandomVariable[] getParameter() {
+<span class="fc" id="L176">		return parameter.clone();</span>
 	}
 
 	@Override
 	@Deprecated
-	public void setParameter(final double[] parameter) {
-<span class="nc" id="L154">		throw new UnsupportedOperationException();</span>
+	public void setParameter(final RandomVariable[] parameter) {
+<span class="nc" id="L182">		throw new UnsupportedOperationException();</span>
 
 	}
 
 	public double getTimeScaling() {
-<span class="fc" id="L159">		return timeScaling;</span>
+<span class="fc" id="L187">		return timeScaling;</span>
 	}
 
 	@Override
 	public DiscountCurveNelsonSiegelSvensson clone() throws CloneNotSupportedException {
-<span class="nc" id="L164">		return (DiscountCurveNelsonSiegelSvensson)super.clone();</span>
+<span class="nc" id="L192">		return (DiscountCurveNelsonSiegelSvensson)super.clone();</span>
 	}
 
 	@Override
-	public DiscountCurveNelsonSiegelSvensson getCloneForParameter(final double[] value) throws CloneNotSupportedException {
-<span class="fc" id="L169">		return new DiscountCurveNelsonSiegelSvensson(getName(), getReferenceDate(), value, timeScaling);</span>
+	public DiscountCurveNelsonSiegelSvensson getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException {
+<span class="fc" id="L197">		return new DiscountCurveNelsonSiegelSvensson(getName(), getReferenceDate(), value, timeScaling);</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="fc" id="L174">		return &quot;DiscountCurveNelsonSiegelSvensson [timeScaling=&quot; + timeScaling</span>
-<span class="fc" id="L175">				+ &quot;, parameter=&quot; + Arrays.toString(parameter) + &quot;, toString()=&quot;</span>
-<span class="fc" id="L176">				+ super.toString() + &quot;]&quot;;</span>
+<span class="fc" id="L202">		return &quot;DiscountCurveNelsonSiegelSvensson [timeScaling=&quot; + timeScaling</span>
+<span class="fc" id="L203">				+ &quot;, parameter=&quot; + Arrays.toString(parameter) + &quot;, toString()=&quot;</span>
+<span class="fc" id="L204">				+ super.toString() + &quot;]&quot;;</span>
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L208">	public DiscountCurveNelsonSiegelSvensson(final String name, final LocalDate referenceDate, final double[] parameter, final double timeScaling) { this(name, referenceDate, ScalarAdapter.toRandomVariableArray(parameter), timeScaling); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L211">	public double getDiscountFactorAsDouble(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(maturity)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L214">	public double getDiscountFactorAsDouble(final AnalyticModel model, double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(model, maturity)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L217">	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L220">	public double getZeroRateAsDouble(final double maturity) { return ScalarAdapter.toDouble(getZeroRate(maturity)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L223">	public double[] getZeroRatesAsDouble(final double[] maturities) { return ScalarAdapter.toDoubleArray(getZeroRates(maturities)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L226">	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L229">	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L232">	public DiscountCurveNelsonSiegelSvensson getCloneForParameter(final double[] value) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value)); }</span>
+
+	private void writeObject(final java.io.ObjectOutputStream output) throws java.io.IOException {
+<span class="fc" id="L235">		final java.io.ObjectOutputStream.PutField fields = output.putFields();</span>
+<span class="fc" id="L236">		fields.put(&quot;timeScaling&quot;,timeScaling);</span>
+<span class="fc" id="L237">		final double[] legacy = new double[parameter.length];</span>
+<span class="fc bfc" id="L238" title="All 4 branches covered.">		for(int i=0;i&lt;legacy.length;i++) { legacy[i] = parameter[i].isDeterministic() ? parameter[i].doubleValue() : Double.NaN; }</span>
+<span class="fc" id="L239">		fields.put(&quot;parameter&quot;,legacy);</span>
+<span class="fc" id="L240">		fields.put(&quot;randomVariableParameter&quot;,parameter);</span>
+<span class="fc" id="L241">		output.writeFields();</span>
+<span class="fc" id="L242">	}</span>
+	private void readObject(final java.io.ObjectInputStream input) throws java.io.IOException, ClassNotFoundException {
+<span class="fc" id="L244">		final java.io.ObjectInputStream.GetField fields = input.readFields();</span>
+<span class="fc" id="L245">		timeScaling = fields.get(&quot;timeScaling&quot;,1.0);</span>
+<span class="fc" id="L246">		parameter = (RandomVariable[])fields.get(&quot;randomVariableParameter&quot;,null);</span>
+<span class="fc bfc" id="L247" title="All 2 branches covered.">		if(parameter == null) { parameter = ScalarAdapter.toRandomVariableArray((double[])fields.get(&quot;parameter&quot;,null)); }</span>
+<span class="pc bpc" id="L248" title="2 of 4 branches missed.">		if(parameter == null || parameter.length != 6) { throw new java.io.InvalidObjectException(&quot;NSS requires six parameters.&quot;); }</span>
+<span class="fc" id="L249">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

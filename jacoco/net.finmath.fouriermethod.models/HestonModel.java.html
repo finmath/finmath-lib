@@ -154,34 +154,48 @@ public class HestonModel implements CharacteristicFunctionModel {
 <span class="fc" id="L154">		final double logDiscountFactorForForward		= this.getLogDiscountFactorForForward(time);</span>
 <span class="fc" id="L155">		final double logDiscountFactorForDiscounting	= this.getLogDiscountFactorForDiscounting(time);</span>
 
-<span class="fc" id="L157">		return new CharacteristicFunction() {</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">		if(xi == 0.0) {</span>
+			// Deterministic variance: integrate theta + (volatility^2 - theta) exp(-kappa t).
+			// expm1 avoids cancellation for small kappa * time.
+<span class="fc bfc" id="L160" title="All 2 branches covered.">			final double integratedVariance = kappa == 0.0 ? volatility * volatility * time</span>
+<span class="fc" id="L161">					: theta * time + (volatility * volatility - theta) * (-Math.expm1(-kappa * time) / kappa);</span>
+
+<span class="fc" id="L163">			return argument -&gt; {</span>
+<span class="fc" id="L164">				final Complex iargument = argument.multiply(Complex.I);</span>
+<span class="fc" id="L165">				return iargument.multiply(iargument).subtract(iargument).multiply(0.5 * integratedVariance)</span>
+<span class="fc" id="L166">						.add(iargument.multiply(Math.log(initialValue) - logDiscountFactorForForward))</span>
+<span class="fc" id="L167">						.add(logDiscountFactorForDiscounting).exp();</span>
+			};
+		}
+
+<span class="fc" id="L171">		return new CharacteristicFunction() {</span>
 			@Override
 			public Complex apply(final Complex argument) {
 
-<span class="fc" id="L161">				final Complex iargument = argument.multiply(Complex.I);</span>
+<span class="fc" id="L175">				final Complex iargument = argument.multiply(Complex.I);</span>
 
-<span class="fc" id="L163">				final Complex gamma = iargument.multiply(rho * xi).subtract(kappa).pow(2)</span>
-<span class="fc" id="L164">						.subtract(</span>
-<span class="fc" id="L165">								iargument.multiply(iargument)</span>
-<span class="fc" id="L166">								.add(iargument.multiply(-1)).multiply(0.5)</span>
-<span class="fc" id="L167">								.multiply(2 * xi * xi))</span>
-<span class="fc" id="L168">						.sqrt();</span>
+<span class="fc" id="L177">				final Complex gamma = iargument.multiply(rho * xi).subtract(kappa).pow(2)</span>
+<span class="fc" id="L178">						.subtract(</span>
+<span class="fc" id="L179">								iargument.multiply(iargument)</span>
+<span class="fc" id="L180">								.add(iargument.multiply(-1)).multiply(0.5)</span>
+<span class="fc" id="L181">								.multiply(2 * xi * xi))</span>
+<span class="fc" id="L182">						.sqrt();</span>
 
-<span class="fc" id="L170">				final Complex a = iargument</span>
-<span class="fc" id="L171">						.multiply(rho * xi)</span>
-<span class="fc" id="L172">						.subtract(kappa)</span>
-<span class="fc" id="L173">						.subtract(gamma).multiply((-theta*kappa * time) / (xi * xi))</span>
-<span class="fc" id="L174">						.subtract(iargument.multiply(rho * xi).subtract(kappa).subtract(gamma)</span>
-<span class="fc" id="L175">								.multiply(new Complex(1).divide(gamma.multiply(time).exp()).subtract(1).divide(gamma))</span>
-<span class="fc" id="L176">								.multiply(0.5).add(new Complex(1).divide(gamma.multiply(time).exp())).log()</span>
-<span class="fc" id="L177">								.add(gamma.multiply(time)).multiply((2 * theta*kappa) / (xi * xi)));</span>
+<span class="fc" id="L184">				final Complex a = iargument</span>
+<span class="fc" id="L185">						.multiply(rho * xi)</span>
+<span class="fc" id="L186">						.subtract(kappa)</span>
+<span class="fc" id="L187">						.subtract(gamma).multiply((-theta*kappa * time) / (xi * xi))</span>
+<span class="fc" id="L188">						.subtract(iargument.multiply(rho * xi).subtract(kappa).subtract(gamma)</span>
+<span class="fc" id="L189">								.multiply(new Complex(1).divide(gamma.multiply(time).exp()).subtract(1).divide(gamma))</span>
+<span class="fc" id="L190">								.multiply(0.5).add(new Complex(1).divide(gamma.multiply(time).exp())).log()</span>
+<span class="fc" id="L191">								.add(gamma.multiply(time)).multiply((2 * theta*kappa) / (xi * xi)));</span>
 
-<span class="fc" id="L179">				final Complex b = iargument.multiply(iargument).add(iargument.multiply(-1)).multiply(-1)</span>
-<span class="fc" id="L180">						.divide(iargument.multiply(rho * xi).subtract(kappa)</span>
-<span class="fc" id="L181">								.add(gamma.multiply(new Complex(1).divide(gamma.multiply(time).exp()).add(1)</span>
-<span class="fc" id="L182">										.divide(new Complex(1).divide(gamma.multiply(time).exp()).subtract(1)))));</span>
+<span class="fc" id="L193">				final Complex b = iargument.multiply(iargument).add(iargument.multiply(-1)).multiply(-1)</span>
+<span class="fc" id="L194">						.divide(iargument.multiply(rho * xi).subtract(kappa)</span>
+<span class="fc" id="L195">								.add(gamma.multiply(new Complex(1).divide(gamma.multiply(time).exp()).add(1)</span>
+<span class="fc" id="L196">										.divide(new Complex(1).divide(gamma.multiply(time).exp()).subtract(1)))));</span>
 
-<span class="fc" id="L184">				return a.add(b.multiply(volatility*volatility)).add(iargument.multiply(Math.log(initialValue) - logDiscountFactorForForward)).add(logDiscountFactorForDiscounting).exp();</span>
+<span class="fc" id="L198">				return a.add(b.multiply(volatility*volatility)).add(iargument.multiply(Math.log(initialValue) - logDiscountFactorForForward)).add(logDiscountFactorForDiscounting).exp();</span>
 			}
 		};
 	}
@@ -193,7 +207,7 @@ public class HestonModel implements CharacteristicFunctionModel {
 	 * @return The log of the discount factor, i.e., - rate * time.
 	 */
 	private double getLogDiscountFactorForForward(final double time) {
-<span class="fc bfc" id="L196" title="All 2 branches covered.">		return discountCurveForForwardRate == null ? -riskFreeRate * time : Math.log(discountCurveForForwardRate.getDiscountFactor(null, time));</span>
+<span class="fc bfc" id="L210" title="All 2 branches covered.">		return discountCurveForForwardRate == null ? -riskFreeRate * time : Math.log(discountCurveForForwardRate.getDiscountFactorAsDouble(null, time));</span>
 	}
 
 	/**
@@ -203,7 +217,7 @@ public class HestonModel implements CharacteristicFunctionModel {
 	 * @return The log of the discount factor, i.e., - rate * time.
 	 */
 	private double getLogDiscountFactorForDiscounting(final double time) {
-<span class="fc bfc" id="L206" title="All 2 branches covered.">		return discountCurveForDiscountRate == null ? -discountRate * time : Math.log(discountCurveForDiscountRate.getDiscountFactor(null, time));</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">		return discountCurveForDiscountRate == null ? -discountRate * time : Math.log(discountCurveForDiscountRate.getDiscountFactorAsDouble(null, time));</span>
 	}
 
 	/**
@@ -211,7 +225,7 @@ public class HestonModel implements CharacteristicFunctionModel {
 	 */
 	@Override
 	public LocalDate getReferenceDate() {
-<span class="nc" id="L214">		return referenceDate;</span>
+<span class="nc" id="L228">		return referenceDate;</span>
 	}
 
 	/**
@@ -219,7 +233,7 @@ public class HestonModel implements CharacteristicFunctionModel {
 	 */
 	@Override
 	public double getInitialValue() {
-<span class="nc" id="L222">		return initialValue;</span>
+<span class="nc" id="L236">		return initialValue;</span>
 	}
 
 	/**
@@ -227,7 +241,7 @@ public class HestonModel implements CharacteristicFunctionModel {
 	 */
 	@Override
 	public DiscountCurve getDiscountCurveForForwardRate() {
-<span class="nc" id="L230">		return discountCurveForForwardRate;</span>
+<span class="nc" id="L244">		return discountCurveForForwardRate;</span>
 	}
 
 	/**
@@ -235,7 +249,7 @@ public class HestonModel implements CharacteristicFunctionModel {
 	 */
 	@Override
 	public double getRiskFreeRate() {
-<span class="nc" id="L238">		return riskFreeRate;</span>
+<span class="nc" id="L252">		return riskFreeRate;</span>
 	}
 
 	/**
@@ -243,7 +257,7 @@ public class HestonModel implements CharacteristicFunctionModel {
 	 */
 	@Override
 	public DiscountCurve getDiscountCurveForDiscountRate() {
-<span class="nc" id="L246">		return discountCurveForDiscountRate;</span>
+<span class="nc" id="L260">		return discountCurveForDiscountRate;</span>
 	}
 
 	/**
@@ -251,42 +265,42 @@ public class HestonModel implements CharacteristicFunctionModel {
 	 */
 	@Override
 	public double getDiscountRate() {
-<span class="nc" id="L254">		return discountRate;</span>
+<span class="nc" id="L268">		return discountRate;</span>
 	}
 
 	/**
 	 * @return the volatility
 	 */
 	public double getVolatility() {
-<span class="nc" id="L261">		return volatility;</span>
+<span class="nc" id="L275">		return volatility;</span>
 	}
 
 	/**
 	 * @return the theta
 	 */
 	public double getTheta() {
-<span class="nc" id="L268">		return theta;</span>
+<span class="nc" id="L282">		return theta;</span>
 	}
 
 	/**
 	 * @return the kappa
 	 */
 	public double getKappa() {
-<span class="nc" id="L275">		return kappa;</span>
+<span class="nc" id="L289">		return kappa;</span>
 	}
 
 	/**
 	 * @return the xi
 	 */
 	public double getXi() {
-<span class="nc" id="L282">		return xi;</span>
+<span class="nc" id="L296">		return xi;</span>
 	}
 
 	/**
 	 * @return the rho
 	 */
 	public double getRho() {
-<span class="nc" id="L289">		return rho;</span>
+<span class="nc" id="L303">		return rho;</span>
 	}
 
 	/* (non-Javadoc)
@@ -294,7 +308,7 @@ public class HestonModel implements CharacteristicFunctionModel {
 	 */
 	@Override
 	public String toString() {
-<span class="nc" id="L297">		return &quot;HestonModel [referenceDate=&quot; + referenceDate + &quot;, initialValue=&quot; + initialValue</span>
+<span class="nc" id="L311">		return &quot;HestonModel [referenceDate=&quot; + referenceDate + &quot;, initialValue=&quot; + initialValue</span>
 				+ &quot;, discountCurveForForwardRate=&quot; + discountCurveForForwardRate + &quot;, riskFreeRate=&quot; + riskFreeRate
 				+ &quot;, discountCurveForDiscountRate=&quot; + discountCurveForDiscountRate + &quot;, discountRate=&quot; + discountRate
 				+ &quot;, volatility=&quot; + volatility + &quot;, theta=&quot; + theta + &quot;, kappa=&quot; + kappa + &quot;, xi=&quot; + xi + &quot;, rho=&quot; + rho

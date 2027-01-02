@@ -53,55 +53,55 @@ public class DayCountConvention_ACT_ACT_AFB extends DayCountConvention_ACT imple
 	/**
 	 * Create an ACT/ACT FBA daycount convention.
 	 */
-<span class="nc" id="L56">	public DayCountConvention_ACT_ACT_AFB() {</span>
-<span class="nc" id="L57">	}</span>
+<span class="fc" id="L56">	public DayCountConvention_ACT_ACT_AFB() {</span>
+<span class="fc" id="L57">	}</span>
 
 	/* (non-Javadoc)
 	 * @see net.finmath.time.daycount.DayCountConvention#getDaycountFraction(java.time.LocalDate, java.time.LocalDate)
 	 */
 	@Override
 	public double getDaycountFraction(final LocalDate startDate, final LocalDate endDate) {
-<span class="nc bnc" id="L64" title="All 2 branches missed.">		if(startDate.isAfter(endDate)) {</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">		if(startDate.isAfter(endDate)) {</span>
 <span class="nc" id="L65">			return -getDaycountFraction(endDate,startDate);</span>
 		}
 
 		/*
 		 * Find the &quot;fractionalPeriodEnd&quot;, i.e. subtract whole years from endDate.
 		 */
-<span class="nc" id="L71">		LocalDate fractionalPeriodEnd = endDate.plusYears(startDate.getYear() - endDate.getYear());</span>
+<span class="fc" id="L71">		LocalDate fractionalPeriodEnd = endDate.plusYears(startDate.getYear() - endDate.getYear());</span>
 
 		// preserving 'end-of-month' if endDate is 28/Feb of non-leap-year or 29/Feb of non-leap-year.
-<span class="nc bnc" id="L74" title="All 2 branches missed.">		if (endDate.getDayOfMonth() == endDate.lengthOfMonth()) {</span>
-<span class="nc" id="L75">			fractionalPeriodEnd = fractionalPeriodEnd.withDayOfMonth(fractionalPeriodEnd.lengthOfMonth());</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">		if (endDate.getDayOfMonth() == endDate.lengthOfMonth()) {</span>
+<span class="fc" id="L75">			fractionalPeriodEnd = fractionalPeriodEnd.withDayOfMonth(fractionalPeriodEnd.lengthOfMonth());</span>
 		}
 
-<span class="nc bnc" id="L78" title="All 2 branches missed.">		if (fractionalPeriodEnd.isBefore(startDate)) {</span>
-<span class="nc" id="L79">			fractionalPeriodEnd.plusYears(1);</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">		if (fractionalPeriodEnd.isBefore(startDate)) {</span>
+<span class="fc" id="L79">			fractionalPeriodEnd = fractionalPeriodEnd.plusYears(1);</span>
 			// preserving 'end-of-month' if endDate is 28/Feb of non-leap-year or 29/Feb of non-leap-year, again after changing the years.
-<span class="nc bnc" id="L81" title="All 2 branches missed.">			if (endDate.getDayOfMonth() == endDate.lengthOfMonth()) {</span>
-<span class="nc" id="L82">				fractionalPeriodEnd = fractionalPeriodEnd.withDayOfMonth(fractionalPeriodEnd.lengthOfMonth());</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">			if (endDate.getDayOfMonth() == endDate.lengthOfMonth()) {</span>
+<span class="fc" id="L82">				fractionalPeriodEnd = fractionalPeriodEnd.withDayOfMonth(fractionalPeriodEnd.lengthOfMonth());</span>
 			}
 		}
 
-<span class="nc" id="L86">		double daycountFraction = endDate.getYear() - fractionalPeriodEnd.getYear();</span>
+<span class="fc" id="L86">		double daycountFraction = endDate.getYear() - fractionalPeriodEnd.getYear();</span>
 
-<span class="nc" id="L88">		double fractionPeriodDenominator = 365.0;</span>
-<span class="nc bnc" id="L89" title="All 2 branches missed.">		if(fractionalPeriodEnd.isLeapYear()) {</span>
-<span class="nc" id="L90">			final LocalDate feb29th = LocalDate.of(fractionalPeriodEnd.getYear(), Month.FEBRUARY, 29);</span>
-<span class="nc bnc" id="L91" title="All 4 branches missed.">			if(startDate.compareTo(feb29th) &lt;= 0 &amp;&amp; fractionalPeriodEnd.compareTo(feb29th) &gt; 0) {</span>
-<span class="nc" id="L92">				fractionPeriodDenominator = 366.0;</span>
+<span class="fc" id="L88">		double fractionPeriodDenominator = 365.0;</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">		if(fractionalPeriodEnd.isLeapYear()) {</span>
+<span class="fc" id="L90">			final LocalDate feb29th = LocalDate.of(fractionalPeriodEnd.getYear(), Month.FEBRUARY, 29);</span>
+<span class="pc bpc" id="L91" title="2 of 4 branches missed.">			if(startDate.compareTo(feb29th) &lt;= 0 &amp;&amp; fractionalPeriodEnd.compareTo(feb29th) &gt; 0) {</span>
+<span class="fc" id="L92">				fractionPeriodDenominator = 366.0;</span>
 			}
-<span class="nc" id="L94">		}</span>
-<span class="nc bnc" id="L95" title="All 2 branches missed.">		else if(startDate.isLeapYear()) {</span>
+<span class="fc" id="L94">		}</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">		else if(startDate.isLeapYear()) {</span>
 <span class="nc" id="L96">			final LocalDate feb29th = LocalDate.of(startDate.getYear(), Month.FEBRUARY, 29);</span>
 <span class="nc bnc" id="L97" title="All 4 branches missed.">			if(startDate.compareTo(feb29th) &lt;= 0 &amp;&amp; fractionalPeriodEnd.compareTo(feb29th) &gt; 0) {</span>
 <span class="nc" id="L98">				fractionPeriodDenominator = 366.0;</span>
 			}
 		}
 
-<span class="nc" id="L102">		daycountFraction += getDaycount(startDate, fractionalPeriodEnd) / fractionPeriodDenominator;</span>
+<span class="fc" id="L102">		daycountFraction += getDaycount(startDate, fractionalPeriodEnd) / fractionPeriodDenominator;</span>
 
-<span class="nc" id="L104">		return daycountFraction;</span>
+<span class="fc" id="L104">		return daycountFraction;</span>
 	}
 
 	@Override

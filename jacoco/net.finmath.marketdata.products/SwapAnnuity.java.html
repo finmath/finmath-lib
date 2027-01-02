@@ -5,12 +5,16 @@
  */
 package net.finmath.marketdata.products;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.AnalyticModelFromCurvesAndVols;
 import net.finmath.marketdata.model.curves.Curve;
-import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.DiscountCurveFromForwardCurve;
+import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.ForwardCurve;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.RegularSchedule;
 import net.finmath.time.Schedule;
 import net.finmath.time.TimeDiscretization;
@@ -26,7 +30,7 @@ import net.finmath.time.TimeDiscretization;
 public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProduct {
 
 	private final Schedule	schedule;
-	private final String	discountCurveName;
+	private final String			discountCurveName;
 
 	/**
 	 * Creates a swap annuity for a given schedule and discount curve.
@@ -35,16 +39,16 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	 * @param discountCurveName Name of the discount curve for the swap annuity.
 	 */
 	public SwapAnnuity(final Schedule schedule, final String discountCurveName) {
-<span class="nc" id="L38">		super();</span>
-<span class="nc" id="L39">		this.schedule = schedule;</span>
-<span class="nc" id="L40">		this.discountCurveName = discountCurveName;</span>
-<span class="nc" id="L41">	}</span>
+<span class="fc" id="L42">		super();</span>
+<span class="fc" id="L43">		this.schedule = schedule;</span>
+<span class="fc" id="L44">		this.discountCurveName = discountCurveName;</span>
+<span class="fc" id="L45">	}</span>
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
-<span class="nc" id="L45">		final DiscountCurve discountCurve = (DiscountCurve) model.getCurve(discountCurveName);</span>
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
+<span class="fc" id="L49">		final DiscountCurve discountCurve = (DiscountCurve) model.getCurve(discountCurveName);</span>
 
-<span class="nc" id="L47">		return getSwapAnnuity(evaluationTime, schedule, discountCurve, model);</span>
+<span class="fc" id="L51">		return getSwapAnnuity(evaluationTime, schedule, discountCurve, model);</span>
 	}
 
 	/**
@@ -54,8 +58,8 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	 * @param discountCurve The discount curve.
 	 * @return The swap annuity.
 	 */
-	public static double getSwapAnnuity(final TimeDiscretization tenor, final DiscountCurve discountCurve) {
-<span class="fc" id="L58">		return getSwapAnnuity(new RegularSchedule(tenor), discountCurve);</span>
+	public static RandomVariable getSwapAnnuity(final TimeDiscretization tenor, final DiscountCurve discountCurve) {
+<span class="fc" id="L62">		return getSwapAnnuity(new RegularSchedule(tenor), discountCurve);</span>
 	}
 
 	/**
@@ -67,8 +71,8 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	 * @param forwardCurve The forward curve.
 	 * @return The swap annuity.
 	 */
-	public static double getSwapAnnuity(final TimeDiscretization tenor, final ForwardCurve forwardCurve) {
-<span class="fc" id="L71">		return getSwapAnnuity(new RegularSchedule(tenor), forwardCurve);</span>
+	public static RandomVariable getSwapAnnuity(final TimeDiscretization tenor, final ForwardCurve forwardCurve) {
+<span class="fc" id="L75">		return getSwapAnnuity(new RegularSchedule(tenor), forwardCurve);</span>
 	}
 
 	/**
@@ -80,9 +84,9 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	 * @param discountCurve The discount curve.
 	 * @return The swap annuity.
 	 */
-	public static double getSwapAnnuity(final Schedule schedule, final DiscountCurve discountCurve) {
-<span class="fc" id="L84">		final double evaluationTime = 0.0;	// Consider only payment time &gt; 0</span>
-<span class="fc" id="L85">		return getSwapAnnuity(evaluationTime, schedule, discountCurve, null);</span>
+	public static RandomVariable getSwapAnnuity(final Schedule schedule, final DiscountCurve discountCurve) {
+<span class="fc" id="L88">		final double evaluationTime = 0.0;	// Consider only payment time &gt; 0</span>
+<span class="fc" id="L89">		return getSwapAnnuity(evaluationTime, schedule, discountCurve, null);</span>
 	}
 
 	/**
@@ -96,10 +100,10 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	 * @param forwardCurve The forward curve.
 	 * @return The swap annuity.
 	 */
-	public static double getSwapAnnuity(final Schedule schedule, final ForwardCurve forwardCurve) {
-<span class="fc" id="L100">		final DiscountCurve discountCurve = new DiscountCurveFromForwardCurve(forwardCurve.getName());</span>
-<span class="fc" id="L101">		final double evaluationTime = 0.0;	// Consider only payment time &gt; 0</span>
-<span class="fc" id="L102">		return getSwapAnnuity(evaluationTime, schedule, discountCurve, new AnalyticModelFromCurvesAndVols( new Curve[] {forwardCurve, discountCurve} ));</span>
+	public static RandomVariable getSwapAnnuity(final Schedule schedule, final ForwardCurve forwardCurve) {
+<span class="fc" id="L104">		final DiscountCurve discountCurve = new DiscountCurveFromForwardCurve(forwardCurve.getName());</span>
+<span class="fc" id="L105">		final double evaluationTime = 0.0;	// Consider only payment time &gt; 0</span>
+<span class="fc" id="L106">		return getSwapAnnuity(evaluationTime, schedule, discountCurve, new AnalyticModelFromCurvesAndVols( new Curve[] {forwardCurve, discountCurve} ));</span>
 	}
 
 	/**
@@ -114,25 +118,43 @@ public class SwapAnnuity extends AbstractAnalyticProduct implements AnalyticProd
 	 * @param model The model, needed only in case the discount curve evaluation depends on an additional curve.
 	 * @return The swap annuity.
 	 */
-	public static double getSwapAnnuity(final double evaluationTime, final Schedule schedule, final DiscountCurve discountCurve, final AnalyticModel model) {
-<span class="fc" id="L118">		double value = 0.0;</span>
-<span class="fc bfc" id="L119" title="All 2 branches covered.">		for(int periodIndex=0; periodIndex&lt;schedule.getNumberOfPeriods(); periodIndex++) {</span>
-<span class="fc" id="L120">			final double paymentDate		= schedule.getPayment(periodIndex);</span>
-<span class="pc bpc" id="L121" title="1 of 2 branches missed.">			if(paymentDate &lt;= evaluationTime) {</span>
-<span class="nc" id="L122">				continue;</span>
+	public static RandomVariable getSwapAnnuity(final double evaluationTime, final Schedule schedule, final DiscountCurve discountCurve, final AnalyticModel model) {
+<span class="fc" id="L122">		RandomVariable value = new Scalar(0.0);</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">		for(int periodIndex=0; periodIndex&lt;schedule.getNumberOfPeriods(); periodIndex++) {</span>
+<span class="fc" id="L124">			final double paymentDate		= schedule.getPayment(periodIndex);</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">			if(paymentDate &lt;= evaluationTime) {</span>
+<span class="nc" id="L126">				continue;</span>
 			}
 
-<span class="fc" id="L125">			final double periodLength		= schedule.getPeriodLength(periodIndex);</span>
-<span class="fc" id="L126">			final double discountFactor	= discountCurve.getDiscountFactor(model, paymentDate);</span>
-<span class="fc" id="L127">			value += periodLength * discountFactor;</span>
+<span class="fc" id="L129">			final double periodLength		= schedule.getPeriodLength(periodIndex);</span>
+<span class="fc" id="L130">			final RandomVariable discountFactor	= discountCurve.getDiscountFactor(model, paymentDate);</span>
+<span class="fc" id="L131">			value = discountFactor.mult(periodLength).add(value);</span>
 		}
-<span class="fc" id="L129">		return value / discountCurve.getDiscountFactor(model, evaluationTime);</span>
+<span class="fc" id="L133">		return value.div(discountCurve.getDiscountFactor(model, evaluationTime));</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="nc" id="L134">		return &quot;SwapAnnuity [schedule=&quot; + schedule + &quot;, discountCurveName=&quot;</span>
+<span class="nc" id="L138">		return &quot;SwapAnnuity [schedule=&quot; + schedule + &quot;, discountCurveName=&quot;</span>
 				+ discountCurveName + &quot;]&quot;;
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L142">	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L145">	public static double getSwapAnnuityAsDouble(final TimeDiscretization tenor, final DiscountCurve discountCurve) { return ScalarAdapter.toDouble(getSwapAnnuity(tenor, discountCurve)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L148">	public static double getSwapAnnuityAsDouble(final TimeDiscretization tenor, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getSwapAnnuity(tenor, forwardCurve)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L151">	public static double getSwapAnnuityAsDouble(final Schedule schedule, final DiscountCurve discountCurve) { return ScalarAdapter.toDouble(getSwapAnnuity(schedule, discountCurve)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L154">	public static double getSwapAnnuityAsDouble(final Schedule schedule, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getSwapAnnuity(schedule, forwardCurve)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L157">	public static double getSwapAnnuityAsDouble(final double evaluationTime, final Schedule schedule, final DiscountCurve discountCurve, final AnalyticModel model) { return ScalarAdapter.toDouble(getSwapAnnuity(evaluationTime, schedule, discountCurve, model)); }</span>
+
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

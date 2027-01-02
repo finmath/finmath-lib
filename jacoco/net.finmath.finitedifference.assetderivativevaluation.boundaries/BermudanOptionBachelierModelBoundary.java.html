@@ -49,7 +49,7 @@ implements FiniteDifferenceBoundary {
 		} else {
 <span class="nc" id="L50">			time = Math.max(time, EPSILON);</span>
 
-<span class="nc" id="L52">			final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L52">			final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L53">			final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;</span>
 
 <span class="nc" id="L55">			final double strike = option.getStrike();</span>
@@ -75,7 +75,7 @@ implements FiniteDifferenceBoundary {
 <span class="nc bnc" id="L75" title="All 2 branches missed.">		if (sign == CallOrPut.CALL) {</span>
 <span class="nc" id="L76">			time = Math.max(time, EPSILON);</span>
 
-<span class="nc" id="L78">			final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L78">			final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L79">			final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;</span>
 
 <span class="nc" id="L81">			final double strike = option.getStrike();</span>

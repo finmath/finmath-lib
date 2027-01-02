@@ -52,7 +52,7 @@ implements FiniteDifferenceBoundary {
 
 <span class="nc" id="L53">		time = Math.max(time, EPSILON);</span>
 
-<span class="nc" id="L55">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L55">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L56">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;</span>
 
 <span class="nc" id="L58">		final double strike = option.getStrike();</span>
@@ -84,10 +84,10 @@ implements FiniteDifferenceBoundary {
 
 <span class="nc" id="L85">		time = Math.max(time, EPSILON);</span>
 
-<span class="nc" id="L87">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L87">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L88">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;</span>
 
-<span class="nc" id="L90">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L90">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L91">		final double dividendYieldRate = -Math.log(discountFactorDividend) / time;</span>
 
 <span class="nc" id="L93">		final double strike = option.getStrike();</span>

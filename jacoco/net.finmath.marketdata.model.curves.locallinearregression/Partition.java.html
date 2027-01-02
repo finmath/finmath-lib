@@ -29,15 +29,23 @@ public class Partition {
 	public Partition(
 			final double[] points,
 			final double weight
-<span class="nc" id="L32">			){</span>
-<span class="nc" id="L33">		this.points=points;</span>
-<span class="nc" id="L34">		this.weight=weight;</span>
-<span class="nc" id="L35">		Arrays.sort(this.points);</span>
-<span class="nc" id="L36">		referencePoints=new double[points.length-1];</span>
-<span class="nc bnc" id="L37" title="All 2 branches missed.">		for(int i=0; i&lt;referencePoints.length;i++) {</span>
-<span class="nc" id="L38">			referencePoints[i]=(1-weight)*points[i]+weight*points[i+1];</span>
+<span class="fc" id="L32">			){</span>
+<span class="pc bpc" id="L33" title="3 of 6 branches missed.">		if(points == null || points.length &lt; 2 || !Double.isFinite(weight)) {</span>
+<span class="nc" id="L34">			throw new IllegalArgumentException(&quot;Partition requires at least two points and a finite weight.&quot;);</span>
 		}
-<span class="nc" id="L40">	}</span>
+<span class="fc" id="L36">		this.points=points.clone();</span>
+<span class="fc" id="L37">		this.weight=weight;</span>
+<span class="fc" id="L38">		Arrays.sort(this.points);</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">		for(int i=0;i&lt;this.points.length;i++) {</span>
+<span class="pc bpc" id="L40" title="2 of 6 branches missed.">			if(!Double.isFinite(this.points[i]) || i&gt;0 &amp;&amp; this.points[i]&lt;=this.points[i-1]) {</span>
+<span class="nc" id="L41">				throw new IllegalArgumentException(&quot;Partition points must be finite and distinct.&quot;);</span>
+			}
+		}
+<span class="fc" id="L44">		referencePoints=new double[points.length-1];</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">		for(int i=0; i&lt;referencePoints.length;i++) {</span>
+<span class="fc" id="L46">			referencePoints[i]=(1-weight)*this.points[i]+weight*this.points[i+1];</span>
+		}
+<span class="fc" id="L48">	}</span>
 
 	/**
 	 * Creates a partition with fixed weight=0.5.
@@ -48,8 +56,8 @@ public class Partition {
 	public Partition(
 			final double[] points
 			){
-<span class="nc" id="L51">		this(points,0.5);</span>
-<span class="nc" id="L52">	}</span>
+<span class="nc" id="L59">		this(points,0.5);</span>
+<span class="nc" id="L60">	}</span>
 
 	/**
 	 * Returns for a given x the number of the interval where x is included. Note that the intervals are of the type
@@ -61,17 +69,17 @@ public class Partition {
 	 * @return The number of the intervals which contains x.
 	 */
 	public int getIntervalNumber(final double x) {
-<span class="nc bnc" id="L64" title="All 2 branches missed.">		if (x&lt;points[0]) {</span>
-<span class="nc" id="L65">			return 0;</span>
-<span class="nc bnc" id="L66" title="All 2 branches missed.">		} else if (x&gt;=points[points.length-1]) {</span>
-<span class="nc" id="L67">			return points.length;</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">		if (x&lt;points[0]) {</span>
+<span class="fc" id="L73">			return 0;</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">		} else if (x&gt;=points[points.length-1]) {</span>
+<span class="fc" id="L75">			return points.length;</span>
 		}
-<span class="nc bnc" id="L69" title="All 2 branches missed.">		for(int i=0; i&lt;points.length-2;i++) {</span>
-<span class="nc bnc" id="L70" title="All 2 branches missed.">			if ( x&lt; points[i+1]) {</span>
-<span class="nc" id="L71">				return i+1;</span>
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">		for(int i=0; i&lt;points.length-2;i++) {</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">			if ( x&lt; points[i+1]) {</span>
+<span class="fc" id="L79">				return i+1;</span>
 			}
 		}
-<span class="nc" id="L74">		return points.length-1;</span>
+<span class="nc" id="L82">		return points.length-1;</span>
 	}
 
 	/**
@@ -82,44 +90,44 @@ public class Partition {
 	 * @return The discretized value.
 	 */
 	public double d(final double x){
-<span class="nc" id="L85">		final int intervalNumber =getIntervalNumber(x);</span>
-<span class="nc bnc" id="L86" title="All 4 branches missed.">		if (intervalNumber==0 || intervalNumber==points.length) {</span>
-<span class="nc" id="L87">			return x;</span>
+<span class="nc" id="L93">		final int intervalNumber =getIntervalNumber(x);</span>
+<span class="nc bnc" id="L94" title="All 4 branches missed.">		if (intervalNumber==0 || intervalNumber==points.length) {</span>
+<span class="nc" id="L95">			return x;</span>
 		}
-<span class="nc" id="L89">		return getIntervalReferencePoint(intervalNumber-1);</span>
+<span class="nc" id="L97">		return getIntervalReferencePoint(intervalNumber-1);</span>
 	}
 
 
 	public double[] getReferencePoints(){
-<span class="nc" id="L94">		return referencePoints;</span>
+<span class="fc" id="L102">		return referencePoints.clone();</span>
 	}
 
 	public double getIntervalReferencePoint(final int intervalIndex) {
-<span class="nc" id="L98">		return referencePoints[intervalIndex];</span>
+<span class="fc" id="L106">		return referencePoints[intervalIndex];</span>
 	}
 
 	public double[] getPoints() {
-<span class="nc" id="L102">		return points;</span>
+<span class="fc" id="L110">		return points.clone();</span>
 	}
 
 	public double getPoint(final int pointIndex) {
-<span class="nc" id="L106">		return points[pointIndex];</span>
+<span class="fc" id="L114">		return points[pointIndex];</span>
 	}
 
 	public int getLength() {
-<span class="nc" id="L110">		return points.length;</span>
+<span class="fc" id="L118">		return points.length;</span>
 	}
 
 	public int getNumberOfIntervals() {
-<span class="nc" id="L114">		return points.length-1;</span>
+<span class="nc" id="L122">		return points.length-1;</span>
 	}
 
 	public double getIntervalLength(final int intervalIndex) {
-<span class="nc" id="L118">		return points[intervalIndex+1]-points[intervalIndex];</span>
+<span class="fc" id="L126">		return points[intervalIndex+1]-points[intervalIndex];</span>
 	}
 
 	public double getWeight() {
-<span class="nc" id="L122">		return weight;</span>
+<span class="nc" id="L130">		return weight;</span>
 	}
 
 

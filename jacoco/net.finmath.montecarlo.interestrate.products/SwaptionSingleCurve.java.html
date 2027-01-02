@@ -183,8 +183,8 @@ public class SwaptionSingleCurve extends AbstractTermStructureMonteCarloProduct 
 <span class="nc" id="L183">		System.arraycopy(fixingDates, 0, swapTenor, 0, fixingDates.length);</span>
 <span class="nc" id="L184">		swapTenor[swapTenor.length-1] = paymentDates[paymentDates.length-1];</span>
 
-<span class="nc" id="L186">		final double forwardSwapRate = net.finmath.marketdata.products.Swap.getForwardSwapRate(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurve);</span>
-<span class="nc" id="L187">		final double swapAnnuity = SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor), forwardCurve);</span>
+<span class="nc" id="L186">		final double forwardSwapRate = net.finmath.marketdata.products.Swap.getForwardSwapRateAsDouble(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurve);</span>
+<span class="nc" id="L187">		final double swapAnnuity = SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor), forwardCurve);</span>
 
 <span class="nc" id="L189">		return AnalyticFormulas.blackModelSwaptionValue(forwardSwapRate, swaprateVolatility, exerciseDate, swaprate, swapAnnuity);</span>
 	}

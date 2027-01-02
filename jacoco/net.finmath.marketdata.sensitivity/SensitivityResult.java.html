@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SensitivityResult.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.sensitivity</a> &gt; <span class="el_source">SensitivityResult.java</span></div><h1>SensitivityResult.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.sensitivity;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiable;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
+
+/**
+ * A labelled value and one explicitly named sensitivity layer, detached from its
+ * AAD graph. Values and derivatives may be scenario-valued; implicit quote mapping
+ * is deterministic. Coordinates include economic identity and input unit, in
+ * insertion order. Results from different layers must not be summed as independent
+ * risk factors. Neither this result nor its keys retain calculation-local node IDs.
+ */
+public final class SensitivityResult {
+	/** Coordinate representation of the reported derivatives. */
+<span class="fc" id="L23">	public enum Layer { OBSERVATION, PARAMETER, MARKET_QUOTE }</span>
+	private final RandomVariable value;
+	private final Layer layer;
+	private final Map&lt;String,RandomVariable&gt; sensitivities;
+
+<span class="fc" id="L28">	private SensitivityResult(final RandomVariable value, final Layer layer, final Map&lt;String,RandomVariable&gt; sensitivities) {</span>
+<span class="fc" id="L29">		this.value=passive(value);</span>
+<span class="fc" id="L30">		this.layer=layer;</span>
+<span class="fc" id="L31">		this.sensitivities=Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(sensitivities));</span>
+<span class="fc" id="L32">	}</span>
+
+	/**
+	 * Extract a parameter gradient; every required dependency must be present.
+	 * @param value Valuation result.
+	 * @param inputs Ordered selected parameter leaves with identifiers and units.
+	 * @param dependencies True for required graph edges; false declares structural independence.
+	 * @return Parameter report without retained AAD graph.
+	 */
+	public static SensitivityResult parameters(final RandomVariable value, final List&lt;MarketDataInputs.Input&gt; inputs, final boolean[] dependencies) {
+<span class="fc" id="L42">		return extract(value,inputs,dependencies,Layer.PARAMETER);</span>
+	}
+
+	/**
+	 * Extract partials from a deliberately independent observation-stage valuation.
+	 * @param value Observation-stage valuation result.
+	 * @param inputs Ordered independent observation leaves and their declared units/representation.
+	 * @param dependencies Required graph edges versus declared structural independence.
+	 * @return Observation report. Map these partials through observation dependencies before aggregating market risk.
+	 */
+	public static SensitivityResult observations(final RandomVariable value, final List&lt;MarketDataInputs.Input&gt; inputs, final boolean[] dependencies) {
+<span class="fc" id="L53">		return extract(value,inputs,dependencies,Layer.OBSERVATION);</span>
+	}
+
+	/**
+	 * Map deterministic solver-coordinate sensitivities to calibrated quote coordinates.
+	 * @param operator Converged calibration operator with exactly matching ordered parameter labels.
+	 * @param directQuoteSensitivity Direct quote partials, holding solver coordinates fixed, in operator order.
+	 * @return Total market-quote report; the parameter report remains a separate layer.
+	 */
+	public SensitivityResult toMarketQuotes(final CalibrationSensitivity operator, final double[] directQuoteSensitivity) {
+<span class="pc bpc" id="L63" title="1 of 4 branches missed.">		if(layer!=Layer.PARAMETER || !operator.getParameterCoordinates().equals(new ArrayList&lt;&gt;(sensitivities.keySet()))) {</span>
+<span class="fc" id="L64">			throw new IllegalArgumentException(&quot;Quote mapping requires matching ordered solver-coordinate parameter sensitivities.&quot;);</span>
+		}
+<span class="fc" id="L66">		final double[] adjoint=new double[sensitivities.size()];</span>
+<span class="fc" id="L67">		int i=0;</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">		for(final RandomVariable derivative:sensitivities.values()) {</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">			if(!derivative.isDeterministic()) { throw new IllegalArgumentException(&quot;Implicit quote mapping is deterministic.&quot;); }</span>
+<span class="fc" id="L70">			adjoint[i++]=derivative.doubleValue();</span>
+<span class="fc" id="L71">		}</span>
+<span class="fc" id="L72">		final double[] mapped=operator.totalQuoteSensitivity(adjoint,directQuoteSensitivity);</span>
+<span class="fc" id="L73">		final Map&lt;String,RandomVariable&gt; result=new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">		for(i=0;i&lt;mapped.length;i++) { result.put(operator.getQuoteCoordinates().get(i),new Scalar(mapped[i])); }</span>
+<span class="fc" id="L75">		return new SensitivityResult(value,Layer.MARKET_QUOTE,result);</span>
+	}
+
+	/** @return Passive value, with original scenario semantics. */
+<span class="fc" id="L79">	public RandomVariable getValue() { return value; }</span>
+	/** @return Explicit coordinate representation. */
+<span class="fc" id="L81">	public Layer getLayer() { return layer; }</span>
+	/** @return Immutable ordered map from economic coordinate/unit to passive derivative. */
+<span class="fc" id="L83">	public Map&lt;String,RandomVariable&gt; getSensitivities() { return sensitivities; }</span>
+
+	private static SensitivityResult extract(final RandomVariable value, final List&lt;MarketDataInputs.Input&gt; inputs, final boolean[] dependencies, final Layer layer) {
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">		if(dependencies.length!=inputs.size()) { throw new IllegalArgumentException(&quot;Dependency mask has wrong size.&quot;); }</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">		final Map&lt;Long,RandomVariable&gt; gradient=value instanceof RandomVariableDifferentiable ? ((RandomVariableDifferentiable)value).getGradient() : Collections.emptyMap();</span>
+<span class="fc" id="L88">		final Map&lt;String,RandomVariable&gt; result=new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L89">		final HashSet&lt;Long&gt; identities=new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">		for(int i=0;i&lt;inputs.size();i++) {</span>
+<span class="fc" id="L91">			final MarketDataInputs.Input input=inputs.get(i);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">			if(!identities.add(input.getValue().getID())) { throw new IllegalArgumentException(&quot;A selected input identity may only appear once in a sensitivity layer.&quot;); }</span>
+<span class="fc" id="L93">			final RandomVariable derivative=gradient.get(input.getValue().getID());</span>
+<span class="pc bpc" id="L94" title="1 of 4 branches missed.">			if(dependencies[i] &amp;&amp; derivative==null) { throw new IllegalArgumentException(&quot;Missing required derivative for &quot;+input.getCoordinate()); }</span>
+<span class="pc bpc" id="L95" title="5 of 6 branches missed.">			if(!dependencies[i] &amp;&amp; derivative!=null &amp;&amp; derivative.abs().getMax()!=0) { throw new IllegalArgumentException(&quot;Nonzero derivative at declared structural zero.&quot;); }</span>
+<span class="pc bpc" id="L96" title="2 of 4 branches missed.">			if(result.put(input.getCoordinate(),derivative==null ? new Scalar(0) : passive(derivative))!=null) { throw new IllegalArgumentException(&quot;Duplicate economic input coordinate.&quot;); }</span>
+		}
+<span class="fc" id="L98">		return new SensitivityResult(value,layer,result);</span>
+	}
+	private static RandomVariable passive(final RandomVariable value) {
+<span class="fc" id="L101">		final RandomVariable result=value.getValues();</span>
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">		if(result instanceof RandomVariableDifferentiable) { throw new IllegalArgumentException(&quot;Backend must expose passive values for graph-free reporting.&quot;); }</span>
+<span class="fc" id="L103">		return result;</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

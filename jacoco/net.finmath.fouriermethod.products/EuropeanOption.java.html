@@ -143,7 +143,7 @@ public class EuropeanOption extends AbstractFourierTransformProduct {
 		}else {
 <span class="pc bpc" id="L144" title="1 of 2 branches missed.">			final double df = model.getDiscountCurveForDiscountRate() == null ?</span>
 <span class="fc" id="L145">					Math.exp(- model.getDiscountRate())</span>
-<span class="pc" id="L146">					: model.getDiscountCurveForDiscountRate().getDiscountFactor(maturity);</span>
+<span class="pc" id="L146">					: model.getDiscountCurveForDiscountRate().getDiscountFactorAsDouble(maturity);</span>
 			//It is a put, use the put call parity
 <span class="fc" id="L148">			return super.getValue(model) - model.getInitialValue() + this.strike * df;</span>
 		}

@@ -112,9 +112,9 @@ public class DoubleBarrierBinaryOptionBachelierModelBoundary implements FiniteDi
 		}
 
 <span class="nc" id="L114">		final double discountFactorAtTime =</span>
-<span class="nc" id="L115">				model.getRiskFreeCurve().getDiscountFactor(effectiveTime);</span>
+<span class="nc" id="L115">				model.getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime);</span>
 <span class="nc" id="L116">		final double discountFactorAtMaturity =</span>
-<span class="nc" id="L117">				model.getRiskFreeCurve().getDiscountFactor(option.getMaturity());</span>
+<span class="nc" id="L117">				model.getRiskFreeCurve().getDiscountFactorAsDouble(option.getMaturity());</span>
 
 <span class="nc" id="L119">		return option.getCashPayoff() * discountFactorAtMaturity / discountFactorAtTime;</span>
 	}

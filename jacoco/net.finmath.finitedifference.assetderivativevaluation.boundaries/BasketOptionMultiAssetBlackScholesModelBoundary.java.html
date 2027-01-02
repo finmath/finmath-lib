@@ -410,27 +410,27 @@ public class BasketOptionMultiAssetBlackScholesModelBoundary implements FiniteDi
 	private double getRiskFreeRate(final double tau) {
 <span class="nc" id="L411">		final double safeTau = Math.max(tau, TIME_FLOOR);</span>
 <span class="nc" id="L412">		final DiscountCurve curve = model.getRiskFreeCurve();</span>
-<span class="nc" id="L413">		return -Math.log(curve.getDiscountFactor(safeTau)) / safeTau;</span>
+<span class="nc" id="L413">		return -Math.log(curve.getDiscountFactorAsDouble(safeTau)) / safeTau;</span>
 	}
 
 	private double getDividendYieldRate(final int assetIndex, final double tau) {
 <span class="nc" id="L417">		final double safeTau = Math.max(tau, TIME_FLOOR);</span>
 <span class="nc" id="L418">		final DiscountCurve curve = model.getDividendYieldCurves()[assetIndex];</span>
-<span class="nc" id="L419">		return -Math.log(curve.getDiscountFactor(safeTau)) / safeTau;</span>
+<span class="nc" id="L419">		return -Math.log(curve.getDiscountFactorAsDouble(safeTau)) / safeTau;</span>
 	}
 
 	private double getRiskFreeDiscountFactor(final double tau) {
 <span class="nc bnc" id="L423" title="All 2 branches missed.">		if (tau &lt;= 0.0) {</span>
 <span class="nc" id="L424">			return 1.0;</span>
 		}
-<span class="nc" id="L426">		return model.getRiskFreeCurve().getDiscountFactor(tau);</span>
+<span class="nc" id="L426">		return model.getRiskFreeCurve().getDiscountFactorAsDouble(tau);</span>
 	}
 
 	private double getDividendDiscountFactor(final int assetIndex, final double tau) {
 <span class="nc bnc" id="L430" title="All 2 branches missed.">		if (tau &lt;= 0.0) {</span>
 <span class="nc" id="L431">			return 1.0;</span>
 		}
-<span class="nc" id="L433">		return model.getDividendYieldCurves()[assetIndex].getDiscountFactor(tau);</span>
+<span class="nc" id="L433">		return model.getDividendYieldCurves()[assetIndex].getDiscountFactorAsDouble(tau);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

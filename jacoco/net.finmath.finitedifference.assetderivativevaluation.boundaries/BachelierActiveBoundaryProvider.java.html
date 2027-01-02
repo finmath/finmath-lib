@@ -77,7 +77,7 @@ public class BachelierActiveBoundaryProvider implements TwoStateActiveBoundaryPr
 	@Override
 	public double getLowerBoundaryValue(final double time, final double stateVariable) {
 <span class="nc" id="L79">		final double t = Math.max(time, EPSILON);</span>
-<span class="nc" id="L80">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(t);</span>
+<span class="nc" id="L80">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(t);</span>
 <span class="nc" id="L81">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / t;</span>
 
 <span class="nc bnc" id="L83" title="All 2 branches missed.">		if (callOrPut == CallOrPut.CALL) {</span>
@@ -90,7 +90,7 @@ public class BachelierActiveBoundaryProvider implements TwoStateActiveBoundaryPr
 	@Override
 	public double getUpperBoundaryValue(final double time, final double stateVariable) {
 <span class="nc" id="L92">		final double t = Math.max(time, EPSILON);</span>
-<span class="nc" id="L93">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(t);</span>
+<span class="nc" id="L93">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(t);</span>
 <span class="nc" id="L94">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / t;</span>
 
 <span class="nc bnc" id="L96" title="All 2 branches missed.">		if (callOrPut == CallOrPut.CALL) {</span>

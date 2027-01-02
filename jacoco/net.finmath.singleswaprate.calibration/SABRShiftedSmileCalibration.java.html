@@ -370,11 +370,11 @@ public class SABRShiftedSmileCalibration {
 <span class="fc" id="L370">				final LocalDate terminationDate = maturityDate.plusMonths(termination);</span>
 
 <span class="fc" id="L372">				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);</span>
-<span class="fc" id="L373">				final double annuity = SwapAnnuity.getSwapAnnuity(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);</span>
+<span class="fc" id="L373">				final double annuity = SwapAnnuity.getSwapAnnuityAsDouble(fixSchedule.getFixing(0), fixSchedule, model.getDiscountCurve(discountCurveName), model);</span>
 <span class="fc" id="L374">				final double swapRate = swapRateTable.getValue(maturity, termination);</span>
 
 <span class="fc" id="L376">				volatilitiesArray[index++] = AnalyticFormulas.bachelierOptionImpliedVolatility(swapRate, fixSchedule.getFixing(0), swapRate, annuity,</span>
-<span class="fc" id="L377">						physicalPremiumsATM.getValue(maturity, termination, 0));</span>
+<span class="fc" id="L377">						physicalPremiumsATM.getValueAsDouble(maturity, termination, 0));</span>
 <span class="fc" id="L378">			}</span>
 <span class="fc" id="L379">		}</span>
 
@@ -470,7 +470,7 @@ public class SABRShiftedSmileCalibration {
 <span class="fc" id="L470">						maturities.add(maturity);</span>
 <span class="fc" id="L471">						terminations.add(termination);</span>
 <span class="fc" id="L472">						values.add(AnalyticFormulas.bachelierOptionImpliedVolatility(swapRate, fixSchedule.getFixing(0), swapRate + moneyness /10000.0,</span>
-<span class="fc" id="L473">								cashAnnuity, cashPayerPremiums.getValue(maturity, termination, moneyness)));</span>
+<span class="fc" id="L473">								cashAnnuity, cashPayerPremiums.getValueAsDouble(maturity, termination, moneyness)));</span>
 					}
 <span class="fc" id="L475">				}</span>
 <span class="fc" id="L476">			}</span>
@@ -507,7 +507,7 @@ public class SABRShiftedSmileCalibration {
 <span class="fc" id="L507">						maturities.add(maturity);</span>
 <span class="fc" id="L508">						terminations.add(termination);</span>
 <span class="fc" id="L509">						values.add(AnalyticFormulas.bachelierOptionImpliedVolatility(swapRate, fixSchedule.getFixing(0), swapRate-moneyness/10000.0,</span>
-<span class="fc" id="L510">								cashAnnuity, cashReceiverPremiums.getValue(maturity, termination, moneyness) + moneyness/10000.0 * cashAnnuity));</span>
+<span class="fc" id="L510">								cashAnnuity, cashReceiverPremiums.getValueAsDouble(maturity, termination, moneyness) + moneyness/10000.0 * cashAnnuity));</span>
 					}
 <span class="fc" id="L512">				}</span>
 <span class="fc" id="L513">			}</span>
@@ -536,7 +536,7 @@ public class SABRShiftedSmileCalibration {
 
 <span class="fc" id="L537">				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);</span>
 <span class="fc" id="L538">				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);</span>
-<span class="fc" id="L539">				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);</span>
+<span class="fc" id="L539">				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);</span>
 
 <span class="fc" id="L541">				swapRateArray[index++] = swapRate;</span>
 <span class="fc" id="L542">			}</span>

@@ -189,10 +189,10 @@ public abstract class LogNormalProcess {
 	}
 
 	/**
-	 * This method returns the weights of a weighted Monte Carlo method (the probability density).
+	 * Returns the equal path weights used by this process at every time step.
 	 *
 	 * @param timeIndex Time index at which the process should be observed
-	 * @return A vector of positive weights which sums up to one
+	 * @return The probability mass {@code 1.0 / getNumberOfPaths()} on each path.
 	 */
 	public RandomVariable getMonteCarloWeights(final int timeIndex)
 	{

@@ -5,13 +5,19 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Date;
-import java.util.logging.Logger;
 
+import net.finmath.exception.CalculationException;
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.montecarlo.interestrate.LIBORModelMonteCarloSimulationModel;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendar;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingWeekends;
 
@@ -29,23 +35,22 @@ import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingWeekends
 public class ForwardCurveInterpolation extends AbstractForwardCurve implements Serializable {
 
 	private static final long serialVersionUID = -4126228588123963885L;
-<span class="fc" id="L32">	private static Logger logger = Logger.getLogger(&quot;net.finmath&quot;);</span>
 
 	/**
 	 * Additional choice of interpolation entities for forward curves.
 	 */
-<span class="fc" id="L37">	public enum InterpolationEntityForward {</span>
+<span class="fc" id="L42">	public enum InterpolationEntityForward {</span>
 		/** Interpolation is performed on the forward **/
-<span class="fc" id="L39">		FORWARD,</span>
+<span class="fc" id="L44">		FORWARD,</span>
 		/** Interpolation is performed on the value = forward * discount factor **/
-<span class="fc" id="L41">		FORWARD_TIMES_DISCOUNTFACTOR,</span>
+<span class="fc" id="L46">		FORWARD_TIMES_DISCOUNTFACTOR,</span>
 		/** Interpolation is performed on the zero rate **/
-<span class="fc" id="L43">		ZERO,</span>
+<span class="fc" id="L48">		ZERO,</span>
 		/** Interpolation is performed on the (synthetic) discount factor **/
-<span class="fc" id="L45">		DISCOUNTFACTOR</span>
+<span class="fc" id="L50">		DISCOUNTFACTOR</span>
 	}
 
-<span class="fc" id="L48">	private InterpolationEntityForward	interpolationEntityForward = InterpolationEntityForward.FORWARD;</span>
+<span class="fc" id="L53">	private InterpolationEntityForward	interpolationEntityForward = InterpolationEntityForward.FORWARD;</span>
 
 	/**
 	 * Generate a forward curve using a given discount curve and payment offset.
@@ -61,18 +66,24 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @param interpolationEntityForward Interpolation entity used for forward rate interpolation.
 	 * @param discountCurveName The name of a discount curve associated with this index (associated with it's funding or collateralization), if any.
 	 */
-	public ForwardCurveInterpolation(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar,
-			final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final InterpolationMethod interpolationMethod,
-			final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity,
-			final InterpolationEntityForward interpolationEntityForward, final String discountCurveName) {
-<span class="fc" id="L68">		super(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, interpolationMethod,</span>
+	public ForwardCurveInterpolation(final String name,
+			final LocalDate referenceDate,
+			final String paymentOffsetCode,
+			final BusinessdayCalendar paymentBusinessdayCalendar,
+			final BusinessdayCalendar.DateRollConvention paymentDateRollConvention,
+			final InterpolationMethod interpolationMethod,
+			final ExtrapolationMethod extrapolationMethod,
+			final InterpolationEntity interpolationEntity,
+			final InterpolationEntityForward interpolationEntityForward,
+			final String discountCurveName) {
+<span class="fc" id="L79">		super(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, interpolationMethod,</span>
 				extrapolationMethod, interpolationEntity, discountCurveName);
-<span class="fc" id="L70">		this.interpolationEntityForward	= interpolationEntityForward;</span>
+<span class="fc" id="L81">		this.interpolationEntityForward	= interpolationEntityForward;</span>
 
-<span class="pc bpc" id="L72" title="1 of 2 branches missed.">		if(interpolationEntityForward == InterpolationEntityForward.DISCOUNTFACTOR) {</span>
-<span class="nc" id="L73">			super.addPoint(0.0, 1.0, false);</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">		if(interpolationEntityForward == InterpolationEntityForward.DISCOUNTFACTOR) {</span>
+<span class="nc" id="L84">			super.addPoint(0.0, new Scalar(1.0), false);</span>
 		}
-<span class="fc" id="L75">	}</span>
+<span class="fc" id="L86">	}</span>
 
 	/**
 	 * Generate a forward curve using a given discount curve and payment offset.
@@ -84,8 +95,8 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @param discountCurveName The name of a discount curve associated with this index (associated with it's funding or collateralization), if any.
 	 */
 	public ForwardCurveInterpolation(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final InterpolationEntityForward interpolationEntityForward, final String discountCurveName) {
-<span class="fc" id="L87">		this(name, referenceDate, paymentOffsetCode, new BusinessdayCalendarExcludingWeekends(), BusinessdayCalendar.DateRollConvention.FOLLOWING, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE, interpolationEntityForward, discountCurveName);</span>
-<span class="fc" id="L88">	}</span>
+<span class="fc" id="L98">		this(name, referenceDate, paymentOffsetCode, new BusinessdayCalendarExcludingWeekends(), BusinessdayCalendar.DateRollConvention.FOLLOWING, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE, interpolationEntityForward, discountCurveName);</span>
+<span class="fc" id="L99">	}</span>
 
 	/**
 	 * Generate a forward curve using a given discount curve and payment offset.
@@ -96,8 +107,8 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @param discountCurveName The name of a discount curve associated with this index (associated with it's funding or collateralization), if any.
 	 */
 	public ForwardCurveInterpolation(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final String discountCurveName) {
-<span class="nc" id="L99">		this(name, referenceDate, paymentOffsetCode, InterpolationEntityForward.FORWARD, discountCurveName);</span>
-<span class="nc" id="L100">	}</span>
+<span class="nc" id="L110">		this(name, referenceDate, paymentOffsetCode, InterpolationEntityForward.FORWARD, discountCurveName);</span>
+<span class="nc" id="L111">	}</span>
 
 	/**
 	 * Generate a forward curve using a given discount curve and payment offset.
@@ -108,10 +119,9 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @param discountCurveName The name of a discount curve associated with this index (associated with it's funding or collateralization), if any.
 	 */
 	public ForwardCurveInterpolation(final String name, final double paymentOffset, final InterpolationEntityForward interpolationEntityForward, final String discountCurveName) {
-		// What is the use case of this constructor? Can it be deleted?
-<span class="fc" id="L112">		super(name, null, paymentOffset, discountCurveName);</span>
-<span class="fc" id="L113">		this.interpolationEntityForward	= interpolationEntityForward;</span>
-<span class="fc" id="L114">	}</span>
+<span class="fc" id="L122">		super(name, null, paymentOffset, discountCurveName);</span>
+<span class="fc" id="L123">		this.interpolationEntityForward	= interpolationEntityForward;</span>
+<span class="fc" id="L124">	}</span>
 
 	/**
 	 * Create a forward curve from given times and given forwards.
@@ -134,16 +144,16 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final LocalDate referenceDate, final String paymentOffsetCode,
 			final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention,
 			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity,
-			final InterpolationEntityForward interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final double[] givenForwards) {
+			final InterpolationEntityForward interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final RandomVariable[] givenForwards) {
 
-<span class="fc" id="L139">		final ForwardCurveInterpolation forwardCurveInterpolation = new ForwardCurveInterpolation(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention,</span>
+<span class="fc" id="L149">		final ForwardCurveInterpolation forwardCurveInterpolation = new ForwardCurveInterpolation(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention,</span>
 				interpolationMethod, extrapolationMethod, interpolationEntity, interpolationEntityForward, discountCurveName);
 
-<span class="fc bfc" id="L142" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="fc" id="L143">			forwardCurveInterpolation.addForward(model, times[timeIndex], givenForwards[timeIndex], false);</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="fc" id="L153">			forwardCurveInterpolation.addForward(model, times[timeIndex], givenForwards[timeIndex], false);</span>
 		}
 
-<span class="fc" id="L146">		return forwardCurveInterpolation;</span>
+<span class="fc" id="L156">		return forwardCurveInterpolation;</span>
 	}
 
 	/**
@@ -167,9 +177,9 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final Date referenceDate, final String paymentOffsetCode,
 			final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention,
 			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity,
-			final InterpolationEntityForward interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final double[] givenForwards) {
+			final InterpolationEntityForward interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final RandomVariable[] givenForwards) {
 
-<span class="nc" id="L172">		return createForwardCurveFromForwards(name, referenceDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate(), paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, interpolationMethod, extrapolationMethod, interpolationEntity, interpolationEntityForward, discountCurveName, model, times, givenForwards);</span>
+<span class="nc" id="L182">		return createForwardCurveFromForwards(name, referenceDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate(), paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, interpolationMethod, extrapolationMethod, interpolationEntity, interpolationEntityForward, discountCurveName, model, times, givenForwards);</span>
 	}
 
 	/**
@@ -185,8 +195,8 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @param givenForwards A vector of given forwards (corresponding to the given time points).
 	 * @return A new ForwardCurve object.
 	 */
-	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final String interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final double[] givenForwards) {
-<span class="nc" id="L189">		return createForwardCurveFromForwards(name, referenceDate, paymentOffsetCode, InterpolationEntityForward.valueOf(interpolationEntityForward), discountCurveName, model, times, givenForwards);</span>
+	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final String interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final RandomVariable[] givenForwards) {
+<span class="nc" id="L199">		return createForwardCurveFromForwards(name, referenceDate, paymentOffsetCode, InterpolationEntityForward.valueOf(interpolationEntityForward), discountCurveName, model, times, givenForwards);</span>
 	}
 
 	/**
@@ -202,14 +212,14 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @param givenForwards A vector of given forwards (corresponding to the given time points).
 	 * @return A new ForwardCurve object.
 	 */
-	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final InterpolationEntityForward interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final double[] givenForwards) {
-<span class="fc" id="L206">		final ForwardCurveInterpolation forwardCurveInterpolation = new ForwardCurveInterpolation(name, referenceDate, paymentOffsetCode, interpolationEntityForward, discountCurveName);</span>
+	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final InterpolationEntityForward interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final RandomVariable[] givenForwards) {
+<span class="fc" id="L216">		final ForwardCurveInterpolation forwardCurveInterpolation = new ForwardCurveInterpolation(name, referenceDate, paymentOffsetCode, interpolationEntityForward, discountCurveName);</span>
 
-<span class="fc bfc" id="L208" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="fc" id="L209">			forwardCurveInterpolation.addForward(model, times[timeIndex], givenForwards[timeIndex], false);</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="fc" id="L219">			forwardCurveInterpolation.addForward(model, times[timeIndex], givenForwards[timeIndex], false);</span>
 		}
 
-<span class="fc" id="L212">		return forwardCurveInterpolation;</span>
+<span class="fc" id="L222">		return forwardCurveInterpolation;</span>
 	}
 
 	/**
@@ -221,23 +231,22 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @param paymentOffset The maturity of the underlying index modeled by this curve.
 	 * @return A new ForwardCurve object.
 	 */
-	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final double[] times, final double[] givenForwards, final double paymentOffset) {
-<span class="fc" id="L225">		final ForwardCurveInterpolation forwardCurveInterpolation = new ForwardCurveInterpolation(name, paymentOffset, InterpolationEntityForward.FORWARD, null);</span>
+	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final double[] times, final RandomVariable[] givenForwards, final double paymentOffset) {
+<span class="fc" id="L235">		final ForwardCurveInterpolation forwardCurveInterpolation = new ForwardCurveInterpolation(name, paymentOffset, InterpolationEntityForward.FORWARD, null);</span>
 
-<span class="fc bfc" id="L227" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="fc" id="L228">			final double	fixingTime	= times[timeIndex];</span>
-<span class="fc bfc" id="L229" title="All 2 branches covered.">			final boolean	isParameter	= (fixingTime &gt; 0);</span>
-<span class="fc" id="L230">			forwardCurveInterpolation.addForward(null, fixingTime, givenForwards[timeIndex], isParameter);</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="fc" id="L238">			final double	fixingTime	= times[timeIndex];</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">			final boolean	isParameter	= (fixingTime &gt; 0);</span>
+<span class="fc" id="L240">			forwardCurveInterpolation.addForward(null, fixingTime, givenForwards[timeIndex], isParameter);</span>
 		}
 
-<span class="fc" id="L233">		return forwardCurveInterpolation;</span>
+<span class="fc" id="L243">		return forwardCurveInterpolation;</span>
 	}
 
 	/**
 	 * Create a forward curve from given times and discount factors.
 	 *
 	 * The forward curve will have times.length-1 fixing times from times[0] to times[times.length-2]
-	 * where the forwards are calculated via
 	 * &lt;code&gt;
 	 * 			forward[timeIndex] = (givenDiscountFactors[timeIndex]/givenDiscountFactors[timeIndex+1]-1.0) / (times[timeIndex+1] - times[timeIndex]);
 	 * &lt;/code&gt;
@@ -249,27 +258,49 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @param paymentOffset The maturity of the underlying index modeled by this curve.
 	 * @return A new ForwardCurve object.
 	 */
-	public static ForwardCurveInterpolation createForwardCurveFromDiscountFactors(final String name, final double[] times, final double[] givenDiscountFactors, final double paymentOffset) {
-<span class="nc" id="L253">		final ForwardCurveInterpolation forwardCurveInterpolation = new ForwardCurveInterpolation(name, paymentOffset, InterpolationEntityForward.FORWARD, null);</span>
+	public static ForwardCurveInterpolation createForwardCurveFromDiscountFactors(final String name, final double[] times, final RandomVariable[] givenDiscountFactors, final double paymentOffset) {
+<span class="fc" id="L262">		final ForwardCurveInterpolation forwardCurveInterpolation = new ForwardCurveInterpolation(name, paymentOffset, InterpolationEntityForward.FORWARD, null);</span>
 
-<span class="nc bnc" id="L255" title="All 2 branches missed.">		if(times.length == 0) {</span>
-<span class="nc" id="L256">			throw new IllegalArgumentException(&quot;Vector of times must not be empty.&quot;);</span>
+<span class="pc bpc" id="L264" title="1 of 2 branches missed.">		if(times.length == 0) {</span>
+<span class="nc" id="L265">			throw new IllegalArgumentException(&quot;Vector of times must not be empty.&quot;);</span>
 		}
 
-<span class="nc bnc" id="L259" title="All 2 branches missed.">		if(times[0] &gt; 0) {</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">		if(times[0] &gt; 0) {</span>
 			// Add first forward
-<span class="nc" id="L261">			final double forward = (1.0/givenDiscountFactors[0]-1.0) / (times[0] - 0);</span>
-<span class="nc" id="L262">			forwardCurveInterpolation.addForward(null, 0.0, forward, true);</span>
+<span class="fc" id="L270">			final RandomVariable forward = givenDiscountFactors[0].invert().sub(1.0).div(times[0]);</span>
+<span class="fc" id="L271">			forwardCurveInterpolation.addForward(null, 0.0, forward, true);</span>
 		}
 
-<span class="nc bnc" id="L265" title="All 2 branches missed.">		for(int timeIndex=0; timeIndex&lt;times.length-1;timeIndex++) {</span>
-<span class="nc" id="L266">			final double 	forward		= (givenDiscountFactors[timeIndex]/givenDiscountFactors[timeIndex+1]-1.0) / (times[timeIndex+1] - times[timeIndex]);</span>
-<span class="nc" id="L267">			final double	fixingTime	= times[timeIndex];</span>
-<span class="nc bnc" id="L268" title="All 2 branches missed.">			final boolean	isParameter	= (fixingTime &gt; 0);</span>
-<span class="nc" id="L269">			forwardCurveInterpolation.addForward(null, fixingTime, forward, isParameter);</span>
+<span class="fc bfc" id="L274" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length-1;timeIndex++) {</span>
+<span class="fc" id="L275">			final RandomVariable 	forward		= givenDiscountFactors[timeIndex].div(givenDiscountFactors[timeIndex+1]).sub(1.0).div(times[timeIndex+1] - times[timeIndex]);</span>
+<span class="fc" id="L276">			final double	fixingTime	= times[timeIndex];</span>
+<span class="fc bfc" id="L277" title="All 2 branches covered.">			final boolean	isParameter	= (fixingTime &gt; 0);</span>
+<span class="fc" id="L278">			forwardCurveInterpolation.addForward(null, fixingTime, forward, isParameter);</span>
 		}
 
-<span class="nc" id="L272">		return forwardCurveInterpolation;</span>
+<span class="fc" id="L281">		return forwardCurveInterpolation;</span>
+	}
+
+	/**
+	 * Create a forward curve from given times and given forwards with respect to an associated discount curve and payment offset.
+	 *
+	 * @param name The name of this curve.
+	 * @param times A vector of given time points.
+	 * @param givenForwards A vector of given forwards (corresponding to the given time points).
+	 * @param model An analytic model providing a context. The discount curve (if needed) is obtained from this model.
+	 * @param discountCurveName Name of the discount curve associated with this index (associated with it's funding or collateralization).
+	 * @param paymentOffset Time between fixing and payment.
+	 * @return A new ForwardCurve object.
+	 */
+	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final double[] times, final RandomVariable[] givenForwards, final AnalyticModel model, final String discountCurveName, final double paymentOffset) {
+<span class="fc" id="L296">		final ForwardCurveInterpolation forwardCurveInterpolation = new ForwardCurveInterpolation(name, paymentOffset, InterpolationEntityForward.FORWARD, discountCurveName);</span>
+
+<span class="fc bfc" id="L298" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
+<span class="fc" id="L299">			final double	fixingTime	= times[timeIndex];</span>
+<span class="pc bpc" id="L300" title="1 of 2 branches missed.">			final boolean	isParameter	= (fixingTime &gt; 0);</span>
+<span class="fc" id="L301">			forwardCurveInterpolation.addForward(model, fixingTime, givenForwards[timeIndex], isParameter);</span>
+		}
+<span class="fc" id="L303">		return forwardCurveInterpolation;</span>
 	}
 
 	/**
@@ -284,40 +315,67 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @return A new ForwardCurve object.
 	 */
 	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final double[] times, final double[] givenForwards, final AnalyticModel model, final String discountCurveName, final double paymentOffset) {
-<span class="fc" id="L287">		final ForwardCurveInterpolation forwardCurveInterpolation = new ForwardCurveInterpolation(name, paymentOffset, InterpolationEntityForward.FORWARD, discountCurveName);</span>
+<span class="fc" id="L318">		final RandomVariable[] givenForwardsAsRandomVariables = ScalarAdapter.toRandomVariableArray(givenForwards);</span>
+<span class="fc" id="L319">		return createForwardCurveFromForwards(name, times, givenForwardsAsRandomVariables, model, discountCurveName, paymentOffset);</span>
+	}
 
-<span class="fc bfc" id="L289" title="All 2 branches covered.">		for(int timeIndex=0; timeIndex&lt;times.length;timeIndex++) {</span>
-<span class="fc" id="L290">			final double	fixingTime	= times[timeIndex];</span>
-<span class="pc bpc" id="L291" title="1 of 2 branches missed.">			final boolean	isParameter	= (fixingTime &gt; 0);</span>
-<span class="fc" id="L292">			forwardCurveInterpolation.addForward(model, fixingTime, givenForwards[timeIndex], isParameter);</span>
+	/**
+	 * Create a forward curve from forwards given by a LIBORMonteCarloModel.
+	 *
+	 * @param name      name of the forward curve.
+	 * @param model     Monte Carlo model providing the forwards.
+	 * @param startTime time at which the curve starts, i.e. zero time for the curve
+	 * @return a forward curve from forwards given by a LIBORMonteCarloModel.
+	 * @throws CalculationException Thrown if the model failed to provide the forward rates.
+	 */
+	public static ForwardCurveInterpolation createForwardCurveFromMonteCarloLiborModel(final String name, final LIBORModelMonteCarloSimulationModel model, final double startTime) throws CalculationException{
+
+<span class="fc" id="L333">		final int timeIndex	= model.getTimeIndex(startTime);</span>
+		// Get all Libors at timeIndex which are not yet fixed (others null) and times for the timeDiscretizationFromArray of the curves
+<span class="fc" id="L335">		final ArrayList&lt;RandomVariable&gt; liborsAtTimeIndex = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L336">		final int firstLiborIndex = model.getLiborPeriodDiscretization().getTimeIndexNearestGreaterOrEqual(startTime);</span>
+<span class="fc" id="L337">		final double firstLiborTime = model.getLiborPeriodDiscretization().getTime(firstLiborIndex);</span>
+<span class="pc bpc" id="L338" title="1 of 2 branches missed.">		if(firstLiborTime&gt;startTime) {</span>
+<span class="nc" id="L339">			liborsAtTimeIndex.add(model.getForwardRate(startTime, startTime, firstLiborTime));</span>
 		}
-<span class="fc" id="L294">		return forwardCurveInterpolation;</span>
+		// Vector of times for the forward curve
+<span class="pc bpc" id="L342" title="1 of 2 branches missed.">		final double[] times = new double[firstLiborTime==startTime ? (model.getNumberOfLibors()-firstLiborIndex) : (model.getNumberOfLibors()-firstLiborIndex+1)];</span>
+<span class="fc" id="L343">		times[0]=0;</span>
+<span class="pc bpc" id="L344" title="1 of 2 branches missed.">		final int indexOffset = firstLiborTime==startTime ? 0 : 1;</span>
+<span class="fc bfc" id="L345" title="All 2 branches covered.">		for(int i=firstLiborIndex;i&lt;model.getNumberOfLibors();i++) {</span>
+<span class="fc" id="L346">			liborsAtTimeIndex.add(model.getLIBOR(timeIndex,i));</span>
+<span class="fc" id="L347">			times[i-firstLiborIndex+indexOffset]=model.getLiborPeriodDiscretization().getTime(i)-startTime;</span>
+		}
+
+<span class="fc" id="L350">		final RandomVariable[] libors = liborsAtTimeIndex.toArray(new RandomVariable[liborsAtTimeIndex.size()]);</span>
+<span class="fc" id="L351">		return ForwardCurveInterpolation.createForwardCurveFromForwards(name, times, libors, model.getLiborPeriodDiscretization().getTimeStep(firstLiborIndex));</span>
+
 	}
 
 	@Override
-	public double getForward(final AnalyticModel model, final double fixingTime)
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime)
 	{
-<span class="fc" id="L300">		final double paymentOffset = this.getPaymentOffset(fixingTime);</span>
+<span class="fc" id="L358">		final double paymentOffset = this.getPaymentOffset(fixingTime);</span>
 
-<span class="fc" id="L302">		final double interpolationEntityForwardValue = this.getValue(model, fixingTime);</span>
-<span class="pc bpc" id="L303" title="3 of 4 branches missed.">		switch(interpolationEntityForward) {</span>
+<span class="fc" id="L360">		final RandomVariable interpolationEntityForwardValue = this.getValue(model, fixingTime);</span>
+<span class="pc bpc" id="L361" title="3 of 4 branches missed.">		switch(interpolationEntityForward) {</span>
 		case FORWARD:
 		default:
-<span class="fc" id="L306">			return interpolationEntityForwardValue;</span>
+<span class="fc" id="L364">			return interpolationEntityForwardValue;</span>
 		case FORWARD_TIMES_DISCOUNTFACTOR:
-<span class="nc bnc" id="L308" title="All 2 branches missed.">			if(model==null) {</span>
-<span class="nc" id="L309">				throw new IllegalArgumentException(&quot;model==null. Not allowed for interpolationEntityForward &quot; + interpolationEntityForward);</span>
+<span class="nc bnc" id="L366" title="All 2 branches missed.">			if(model==null) {</span>
+<span class="nc" id="L367">				throw new IllegalArgumentException(&quot;model==null. Not allowed for interpolationEntityForward &quot; + interpolationEntityForward);</span>
 			}
-<span class="nc" id="L311">			return interpolationEntityForwardValue / model.getDiscountCurve(getDiscountCurveName()).getValue(model, fixingTime+paymentOffset);</span>
+<span class="nc" id="L369">			return interpolationEntityForwardValue.div(model.getDiscountCurve(getDiscountCurveName()).getValue(model, fixingTime+paymentOffset));</span>
 		case ZERO:
 		{
-<span class="nc" id="L314">			final double interpolationEntityForwardValue2 = this.getValue(model, fixingTime+paymentOffset);</span>
-<span class="nc" id="L315">			return (Math.exp(interpolationEntityForwardValue2 * (fixingTime+paymentOffset) - interpolationEntityForwardValue * fixingTime) - 1.0) / (paymentOffset);</span>
+<span class="nc" id="L372">			final RandomVariable interpolationEntityForwardValue2 = this.getValue(model, fixingTime+paymentOffset);</span>
+<span class="nc" id="L373">			return interpolationEntityForwardValue2.mult(fixingTime+paymentOffset).sub(interpolationEntityForwardValue.mult(fixingTime)).exp().sub(1.0).div(paymentOffset);</span>
 		}
 		case DISCOUNTFACTOR:
 		{
-<span class="nc" id="L319">			final double interpolationEntityForwardValue2 = this.getValue(model, fixingTime+paymentOffset);</span>
-<span class="nc" id="L320">			return (interpolationEntityForwardValue / interpolationEntityForwardValue2 - 1.0) / (paymentOffset);</span>
+<span class="nc" id="L377">			final RandomVariable interpolationEntityForwardValue2 = this.getValue(model, fixingTime+paymentOffset);</span>
+<span class="nc" id="L378">			return interpolationEntityForwardValue.div(interpolationEntityForwardValue2).sub(1.0).div(paymentOffset);</span>
 		}
 		}
 	}
@@ -325,8 +383,9 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	/**
 	 * Returns the forward for the corresponding fixing time.
 	 *
-	 * &lt;b&gt;Note:&lt;/b&gt; This implementation currently ignores the provided &lt;code&gt;paymentOffset&lt;/code&gt;.
-	 * Instead it uses the payment offset calculate from the curve specification.
+	 * For a payment offset different from the curve tenor, the accrual factor is
+	 * rescaled using a constant continuously compounded rate over the requested period.
+	 * The transformation retains the forward's random-variable dependencies.
 	 *
 	 * @param model An analytic model providing a context. Some curves do not need this (can be null).
 	 * @param fixingTime The fixing time of the index associated with this forward curve.
@@ -335,15 +394,17 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @return The forward.
 	 */
 	@Override
-	public double getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset)
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset)
 	{
-<span class="fc" id="L340">		double forward = this.getForward(model, fixingTime);</span>
-<span class="fc" id="L341">		final double curvePaymentOffset = this.getPaymentOffset(fixingTime);</span>
-<span class="fc bfc" id="L342" title="All 2 branches covered.">		if(paymentOffset != curvePaymentOffset) {</span>
-<span class="fc" id="L343">			forward = (Math.exp(Math.log(1+forward*curvePaymentOffset) * paymentOffset/curvePaymentOffset)-1.0)/paymentOffset;</span>
-			// logger.warning(&quot;Requesting forward with paymentOffsets not agreeing with original calibration. Requested: &quot; + paymentOffset +&quot;. Calibrated: &quot; + curvePaymentOffset + &quot;.&quot;);
+<span class="fc" id="L399">		final RandomVariable forward = getForward(model, fixingTime);</span>
+<span class="fc" id="L400">		final double curvePaymentOffset = getPaymentOffset(fixingTime);</span>
+<span class="fc bfc" id="L401" title="All 2 branches covered.">		if(paymentOffset != curvePaymentOffset) {</span>
+<span class="pc bpc" id="L402" title="2 of 4 branches missed.">			if(!(paymentOffset &gt; 0.0) || !(curvePaymentOffset &gt; 0.0)) {</span>
+<span class="nc" id="L403">				throw new IllegalArgumentException(&quot;Requested and curve payment offsets must be positive.&quot;);</span>
+			}
+<span class="fc" id="L405">			return forward.mult(curvePaymentOffset).add(1.0).log().mult(paymentOffset/curvePaymentOffset).exp().sub(1.0).div(paymentOffset);</span>
 		}
-<span class="fc" id="L346">		return forward;</span>
+<span class="fc" id="L407">		return forward;</span>
 	}
 
 	/**
@@ -352,46 +413,46 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @param model An analytic model providing a context. The discount curve (if needed) is obtained from this model.
 	 * @param fixingTime The given fixing time.
 	 * @param forward The given forward.
-	 * @param isParameter If true, then this point is server via {@link #getParameter()} and changed via {@link #setParameter(double[])} and {@link #getCloneForParameter(double[])}, i.e., it can be calibrated.
+	 * @param isParameter If true, then this point is server via {@link #getParameter()} and changed via {@link #setParameter(RandomVariable[])} and {@link #getCloneForParameter(RandomVariable[])}, i.e., it can be calibrated.
 	 */
-	private void addForward(final AnalyticModel model, final double fixingTime, final double forward, final boolean isParameter) {
+	private void addForward(final AnalyticModel model, final double fixingTime, final RandomVariable forward, final boolean isParameter) {
 		double interpolationEntitiyTime;
-		double interpolationEntityForwardValue;
-<span class="pc bpc" id="L360" title="3 of 4 branches missed.">		switch(interpolationEntityForward) {</span>
+		RandomVariable interpolationEntityForwardValue;
+<span class="pc bpc" id="L421" title="3 of 4 branches missed.">		switch(interpolationEntityForward) {</span>
 		case FORWARD:
 		default:
-<span class="fc" id="L363">			interpolationEntitiyTime = fixingTime;</span>
-<span class="fc" id="L364">			interpolationEntityForwardValue = forward;</span>
-<span class="fc" id="L365">			break;</span>
+<span class="fc" id="L424">			interpolationEntitiyTime = fixingTime;</span>
+<span class="fc" id="L425">			interpolationEntityForwardValue = forward;</span>
+<span class="fc" id="L426">			break;</span>
 		case FORWARD_TIMES_DISCOUNTFACTOR:
-<span class="nc" id="L367">			interpolationEntitiyTime = fixingTime;</span>
-<span class="nc" id="L368">			interpolationEntityForwardValue = forward * model.getDiscountCurve(getDiscountCurveName()).getValue(model, fixingTime+getPaymentOffset(fixingTime));</span>
-<span class="nc" id="L369">			break;</span>
+<span class="nc" id="L428">			interpolationEntitiyTime = fixingTime;</span>
+<span class="nc" id="L429">			interpolationEntityForwardValue = forward.mult(model.getDiscountCurve(getDiscountCurveName()).getValue(model, fixingTime+getPaymentOffset(fixingTime)));</span>
+<span class="nc" id="L430">			break;</span>
 		case ZERO:
 		{
-<span class="nc" id="L372">			final double paymentOffset = getPaymentOffset(fixingTime);</span>
-<span class="nc" id="L373">			interpolationEntitiyTime = fixingTime+paymentOffset;</span>
-<span class="nc" id="L374">			interpolationEntityForwardValue = Math.log(1.0 + forward * paymentOffset) / paymentOffset;</span>
-<span class="nc" id="L375">			break;</span>
+<span class="nc" id="L433">			final double paymentOffset = getPaymentOffset(fixingTime);</span>
+<span class="nc" id="L434">			interpolationEntitiyTime = fixingTime+paymentOffset;</span>
+<span class="nc" id="L435">			interpolationEntityForwardValue = forward.mult(paymentOffset).add(1.0).log().div(paymentOffset);</span>
+<span class="nc" id="L436">			break;</span>
 		}
 		case DISCOUNTFACTOR:
 		{
-<span class="nc" id="L379">			final double paymentOffset = getPaymentOffset(fixingTime);</span>
-<span class="nc" id="L380">			interpolationEntitiyTime		= fixingTime+paymentOffset;</span>
-<span class="nc" id="L381">			interpolationEntityForwardValue = getValue(fixingTime) / (1.0 + forward * paymentOffset);</span>
-<span class="nc" id="L382">			break;</span>
+<span class="nc" id="L440">			final double paymentOffset = getPaymentOffset(fixingTime);</span>
+<span class="nc" id="L441">			interpolationEntitiyTime		= fixingTime+paymentOffset;</span>
+<span class="nc" id="L442">			interpolationEntityForwardValue = getValue(fixingTime).div(forward.mult(paymentOffset).add(1.0));</span>
+<span class="nc" id="L443">			break;</span>
 		}
 		}
-<span class="fc" id="L385">		super.addPoint(interpolationEntitiyTime, interpolationEntityForwardValue, isParameter);</span>
-<span class="fc" id="L386">	}</span>
+<span class="fc" id="L446">		super.addPoint(interpolationEntitiyTime, interpolationEntityForwardValue, isParameter);</span>
+<span class="fc" id="L447">	}</span>
 
 	@Override
-	protected void addPoint(double time, final double value, final boolean isParameter) {
-<span class="pc bpc" id="L390" title="1 of 2 branches missed.">		if(interpolationEntityForward == InterpolationEntityForward.DISCOUNTFACTOR) {</span>
-<span class="nc" id="L391">			time += getPaymentOffset(time);</span>
+	protected void addPoint(double time, final RandomVariable value, final boolean isParameter) {
+<span class="pc bpc" id="L451" title="1 of 2 branches missed.">		if(interpolationEntityForward == InterpolationEntityForward.DISCOUNTFACTOR) {</span>
+<span class="nc" id="L452">			time += getPaymentOffset(time);</span>
 		}
-<span class="fc" id="L393">		super.addPoint(time, value, isParameter);</span>
-<span class="fc" id="L394">	}</span>
+<span class="fc" id="L454">		super.addPoint(time, value, isParameter);</span>
+<span class="fc" id="L455">	}</span>
 
 	/**
 	 * Returns the special interpolation method used for this forward curve.
@@ -399,12 +460,41 @@ public class ForwardCurveInterpolation extends AbstractForwardCurve implements S
 	 * @return The interpolation method used for the forward.
 	 */
 	public InterpolationEntityForward getInterpolationEntityForward() {
-<span class="nc" id="L402">		return interpolationEntityForward;</span>
+<span class="nc" id="L463">		return interpolationEntityForward;</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="fc" id="L407">		return &quot;ForwardCurve [&quot; + super.toString() + &quot;, interpolationEntityForward=&quot; + interpolationEntityForward + &quot;]&quot;;</span>
+<span class="fc" id="L468">		return &quot;ForwardCurve [&quot; + super.toString() + &quot;, interpolationEntityForward=&quot; + interpolationEntityForward + &quot;]&quot;;</span>
 	}
+
+
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L474">	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity, final InterpolationEntityForward interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final double[] givenForwards) { return createForwardCurveFromForwards(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, interpolationMethod, extrapolationMethod, interpolationEntity, interpolationEntityForward, discountCurveName, model, times, ScalarAdapter.toRandomVariableArray(givenForwards)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L477">	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final Date referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod, final InterpolationEntity interpolationEntity, final InterpolationEntityForward interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final double[] givenForwards) { return createForwardCurveFromForwards(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, interpolationMethod, extrapolationMethod, interpolationEntity, interpolationEntityForward, discountCurveName, model, times, ScalarAdapter.toRandomVariableArray(givenForwards)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L480">	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final String interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final double[] givenForwards) { return createForwardCurveFromForwards(name, referenceDate, paymentOffsetCode, interpolationEntityForward, discountCurveName, model, times, ScalarAdapter.toRandomVariableArray(givenForwards)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L483">	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final InterpolationEntityForward interpolationEntityForward, final String discountCurveName, final AnalyticModel model, final double[] times, final double[] givenForwards) { return createForwardCurveFromForwards(name, referenceDate, paymentOffsetCode, interpolationEntityForward, discountCurveName, model, times, ScalarAdapter.toRandomVariableArray(givenForwards)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L486">	public static ForwardCurveInterpolation createForwardCurveFromForwards(final String name, final double[] times, final double[] givenForwards, final double paymentOffset) { return createForwardCurveFromForwards(name, times, ScalarAdapter.toRandomVariableArray(givenForwards), paymentOffset); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L489">	public static ForwardCurveInterpolation createForwardCurveFromDiscountFactors(final String name, final double[] times, final double[] givenDiscountFactors, final double paymentOffset) { return createForwardCurveFromDiscountFactors(name, times, ScalarAdapter.toRandomVariableArray(givenDiscountFactors), paymentOffset); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L492">	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForward(model, fixingTime)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L495">	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForward(model, fixingTime, paymentOffset)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L498">	protected void addPoint(double time, final double value, final boolean isParameter) { addPoint(time, ScalarAdapter.toRandomVariable(value), isParameter); }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

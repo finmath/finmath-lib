@@ -63,17 +63,17 @@ public class InterestRateSwapLegProductDescriptor implements InterestRateProduct
 	 * @param isNotionalExchanged If true, the leg will pay notional at the beginning of the swap and receive notional at the end of the swap.
 	 */
 	public InterestRateSwapLegProductDescriptor(final String forwardCurveName, final String discountCurveName, final ScheduleDescriptor legSchedule, final double[] notionals, final double[] spreads, final boolean isNotionalExchanged) {
-<span class="nc" id="L66">		super();</span>
-<span class="nc" id="L67">		this.forwardCurveName = forwardCurveName;</span>
-<span class="nc" id="L68">		this.discountCurveName = discountCurveName;</span>
+<span class="fc" id="L66">		super();</span>
+<span class="fc" id="L67">		this.forwardCurveName = forwardCurveName;</span>
+<span class="fc" id="L68">		this.discountCurveName = discountCurveName;</span>
 
-<span class="nc" id="L70">		this.legSchedule = legSchedule;</span>
-<span class="nc" id="L71">		this.notionals = notionals;</span>
-<span class="nc" id="L72">		this.spreads = spreads;</span>
+<span class="fc" id="L70">		this.legSchedule = legSchedule;</span>
+<span class="fc" id="L71">		this.notionals = notionals;</span>
+<span class="fc" id="L72">		this.spreads = spreads;</span>
 		//		this.couponFlow = couponFlow;
-<span class="nc" id="L74">		this.isNotionalExchanged = isNotionalExchanged;</span>
+<span class="fc" id="L74">		this.isNotionalExchanged = isNotionalExchanged;</span>
 		//		this.isNotionalAccruing = isNotionalAccruing;
-<span class="nc" id="L76">	}</span>
+<span class="fc" id="L76">	}</span>
 
 	/**
 	 * Return the name of the forward curve in this descriptor.

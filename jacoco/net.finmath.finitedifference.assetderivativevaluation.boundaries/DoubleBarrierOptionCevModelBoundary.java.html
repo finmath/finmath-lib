@@ -57,7 +57,7 @@ public class DoubleBarrierOptionCevModelBoundary implements FiniteDifferenceBoun
 <span class="nc" id="L57">			time = Math.max(time, EPSILON);</span>
 
 <span class="nc" id="L59">			final double discountFactorRiskFree =</span>
-<span class="nc" id="L60">					model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L60">					model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L61">			final double riskFreeRate =</span>
 <span class="nc" id="L62">					-Math.log(discountFactorRiskFree) / time;</span>
 
@@ -86,12 +86,12 @@ public class DoubleBarrierOptionCevModelBoundary implements FiniteDifferenceBoun
 <span class="nc" id="L86">			time = Math.max(time, EPSILON);</span>
 
 <span class="nc" id="L88">			final double discountFactorRiskFree =</span>
-<span class="nc" id="L89">					model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L89">					model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L90">			final double riskFreeRate =</span>
 <span class="nc" id="L91">					-Math.log(discountFactorRiskFree) / time;</span>
 
 <span class="nc" id="L93">			final double discountFactorDividend =</span>
-<span class="nc" id="L94">					model.getDividendYieldCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L94">					model.getDividendYieldCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L95">			final double dividendYieldRate =</span>
 <span class="nc" id="L96">					-Math.log(discountFactorDividend) / time;</span>
 

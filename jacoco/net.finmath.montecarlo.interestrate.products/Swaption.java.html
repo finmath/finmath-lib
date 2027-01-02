@@ -170,8 +170,8 @@ public class Swaption extends AbstractTermStructureMonteCarloProduct implements 
 <span class="fc" id="L170">				final DiscountCurve discountCurveFromForwardCurve = new DiscountCurveFromForwardCurve(forwardCurve);</span>
 
 				// @TODO Need to add functional dependency for ADD on discounting adjustment
-<span class="fc" id="L173">				final double forwardBondOnForwardCurve = discountCurveFromForwardCurve.getDiscountFactor(analyticModel, discountingDate) / discountCurveFromForwardCurve.getDiscountFactor(analyticModel, paymentDate);</span>
-<span class="fc" id="L174">				final double forwardBondOnDiscountCurve = discountCurve.getDiscountFactor(analyticModel, discountingDate) / discountCurve.getDiscountFactor(analyticModel, paymentDate);</span>
+<span class="fc" id="L173">				final double forwardBondOnForwardCurve = discountCurveFromForwardCurve.getDiscountFactorAsDouble(analyticModel, discountingDate) / discountCurveFromForwardCurve.getDiscountFactorAsDouble(analyticModel, paymentDate);</span>
+<span class="fc" id="L174">				final double forwardBondOnDiscountCurve = discountCurve.getDiscountFactorAsDouble(analyticModel, discountingDate) / discountCurve.getDiscountFactorAsDouble(analyticModel, paymentDate);</span>
 <span class="fc" id="L175">				discountingAdjustment = forwardBondOnForwardCurve / forwardBondOnDiscountCurve;</span>
 			}
 
@@ -218,8 +218,8 @@ public class Swaption extends AbstractTermStructureMonteCarloProduct implements 
 <span class="fc" id="L218">		System.arraycopy(fixingDates, 0, swapTenor, 0, fixingDates.length);</span>
 <span class="fc" id="L219">		swapTenor[swapTenor.length-1] = paymentDates[paymentDates.length-1];</span>
 
-<span class="fc" id="L221">		final double forwardSwapRate = Swap.getForwardSwapRate(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurve);</span>
-<span class="fc" id="L222">		final double swapAnnuity = SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor), forwardCurve);</span>
+<span class="fc" id="L221">		final double forwardSwapRate = Swap.getForwardSwapRateAsDouble(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), forwardCurve);</span>
+<span class="fc" id="L222">		final double swapAnnuity = SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor), forwardCurve);</span>
 
 <span class="fc" id="L224">		return AnalyticFormulas.blackModelSwaptionValue(forwardSwapRate, swaprateVolatility, exerciseDate, swaprate, swapAnnuity);</span>
 	}

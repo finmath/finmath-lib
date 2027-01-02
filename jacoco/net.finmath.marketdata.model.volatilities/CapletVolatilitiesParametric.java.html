@@ -1,201 +1,216 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CapletVolatilitiesParametric.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatilities</a> &gt; <span class="el_source">CapletVolatilitiesParametric.java</span></div><h1>CapletVolatilitiesParametric.java</h1><pre class="source lang-java linenums">/*
- * (c) Copyright Christian P. Fries, Germany. Contact: email@christian-fries.de.
- *
- * Created on 30.08.2014
- */
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CapletVolatilitiesParametric.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatilities</a> &gt; <span class="el_source">CapletVolatilitiesParametric.java</span></div><h1>CapletVolatilitiesParametric.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatilities;
 
-package net.finmath.marketdata.model.volatilities;
+import net.finmath.marketdata.internal.ScalarAdapter;
 
 import java.time.LocalDate;
-import java.util.function.DoubleUnaryOperator;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.ForwardCurve;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
- * A parametric caplet volatility surface created form the four parameter model
- * for the instantaneous forward rate lognormal volatility given by
- * \( \sigma(t) = (a + b t) \exp(- c t) + d \).
- *
- * In other words, the Black volatility for maturity T is given by
- * \[ \sqrt{ \frac{1}{T} \int_0^T ((a + b t) \exp(- c t) + d)^2 dt } \].
- *
- * Note: quoting convention of the functional form is LOGNORMAL, but container may
- * provide data in other conventions.
- *
- * @author Christian Fries
- * @version 1.0
+ * Integrated four-parameter volatility ((a+b*t)*exp(-c*t)+d).
+ * All four parameters retain their first-order and pathwise dependencies, including
+ * c=0. The exponential integral uses a convergent Taylor evaluation near zero
+ * instead of freezing c. Maturity and time scaling are passive conventions.
+ * The integrated root-mean-square output is interpreted in the supplied native
+ * quoting convention, including PRICE as supported by the primitive API. Price
+ * conversion diagnoses values outside the option inversion domain.
+ * At an identically zero integrated shape the norm has no unique classical
+ * derivative; this implementation selects the zero subgradient on each such path.
+ * Negative or nonfinite computed integrated variance is diagnosed explicitly.
  */
 public class CapletVolatilitiesParametric extends AbstractVolatilitySurfaceParametric {
-
+	private final RandomVariable a,b,c,d;
 	private final double timeScaling;
-	private final double a,b,c,d;
 
 	/**
-	 * Create a model with parameters a,b,c,d defining a lognormal volatility surface.
-	 *
-	 * @param name The name of this volatility surface.
-	 * @param referenceDate The reference date for this volatility surface, i.e., the date which defined t=0.
-	 * @param forwardCurve The underlying forward curve.
-	 * @param discountCurve The associated discount curve.
-	 * @param a The parameter a
-	 * @param b The parameter b
-	 * @param c The parameter c
-	 * @param d The parameter d
-	 * @param timeScaling A scaling factor applied to t when converting from global double time to the parametric function argument t.
-	 * @param quotingConvention The quoting convention reflected by the parametetric form (e.g. lognormal or normal).
+	 * Create a surface with selected RV parameters.
+	 * @param name Surface identity.
+	 * @param referenceDate Time origin.
+	 * @param forwardCurve Underlying forward curve for quote conversion.
+	 * @param discountCurve Discount curve for quote conversion.
+	 * @param a Constant exponential coefficient.
+	 * @param b Linear exponential coefficient.
+	 * @param c Decay rate.
+	 * @param d Constant volatility coefficient.
+	 * @param timeScaling Positive time scale.
+	 * @param quotingConvention Native quote convention, including PRICE.
 	 */
+	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
+			final ForwardCurve forwardCurve, final DiscountCurve discountCurve,
+			final RandomVariable a, final RandomVariable b, final RandomVariable c, final RandomVariable d,
+			final double timeScaling, final QuotingConvention quotingConvention) {
+<span class="fc" id="L46">		super(name,referenceDate,forwardCurve,discountCurve,quotingConvention,null);</span>
+<span class="pc bpc" id="L47" title="3 of 6 branches missed.">		if(!Double.isFinite(timeScaling) || timeScaling &lt;= 0 || quotingConvention == null) {</span>
+<span class="nc" id="L48">			throw new IllegalArgumentException(&quot;Positive time scale and native quote convention required.&quot;);</span>
+		}
+<span class="fc" id="L50">		this.a=a; this.b=b; this.c=c; this.d=d; this.timeScaling=timeScaling;</span>
+<span class="fc" id="L51">	}</span>
+
+	/**
+	 * Create a lognormal surface with unit time scale and no conversion curves.
+	 * @param name Surface identity.
+	 * @param referenceDate Time origin.
+	 * @param a Constant exponential coefficient.
+	 * @param b Linear exponential coefficient.
+	 * @param c Decay rate.
+	 * @param d Constant volatility coefficient.
+	 */
+	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
+			final RandomVariable a, final RandomVariable b, final RandomVariable c, final RandomVariable d) {
+<span class="fc" id="L64">		this(name,referenceDate,null,null,a,b,c,d,1,QuotingConvention.VOLATILITYLOGNORMAL);</span>
+<span class="fc" id="L65">	}</span>
+
+	/**
+	 * Creates a lognormal surface with explicit conversion curves and time scaling.
+	 * @param name Surface name.
+	 * @param referenceDate Time origin.
+	 * @param forwardCurve Underlying forward curve.
+	 * @param discountCurve Associated discount curve.
+	 * @param a Constant exponential coefficient.
+	 * @param b Linear exponential coefficient.
+	 * @param c Decay rate.
+	 * @param d Constant volatility coefficient.
+	 * @param timeScaling Positive passive time scale.
+	 */
+	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
+			final ForwardCurve forwardCurve, final DiscountCurve discountCurve,
+			final RandomVariable a, final RandomVariable b, final RandomVariable c, final RandomVariable d, final double timeScaling) {
+<span class="fc" id="L82">		this(name,referenceDate,forwardCurve,discountCurve,a,b,c,d,timeScaling,QuotingConvention.VOLATILITYLOGNORMAL);</span>
+<span class="fc" id="L83">	}</span>
+
+	/**
+	 * Creates a lognormal surface without conversion curves and with explicit time scaling.
+	 * @param name Surface name.
+	 * @param referenceDate Time origin.
+	 * @param a Constant exponential coefficient.
+	 * @param b Linear exponential coefficient.
+	 * @param c Decay rate.
+	 * @param d Constant volatility coefficient.
+	 * @param timeScaling Positive passive time scale.
+	 */
+	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
+			final RandomVariable a, final RandomVariable b, final RandomVariable c, final RandomVariable d, final double timeScaling) {
+<span class="fc" id="L97">		this(name,referenceDate,null,null,a,b,c,d,timeScaling,QuotingConvention.VOLATILITYLOGNORMAL);</span>
+<span class="fc" id="L98">	}</span>
+
+	@Override
+	public RandomVariable getValue(final double maturity, final double strike, final QuotingConvention convention) {
+<span class="fc" id="L102">		return getValue(null,maturity,strike,convention);</span>
+	}
+
+	@Override
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention convention) {
+<span class="fc" id="L107">		return getValue(model,maturity,new Scalar(strike),convention);</span>
+	}
+
+	@Override
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
+<span class="fc bfc" id="L112" title="All 2 branches covered.">		if(maturity &lt;= 0) { return new Scalar(0); }</span>
+<span class="fc" id="L113">		final double t=maturity*timeScaling;</span>
+<span class="fc" id="L114">		final RandomVariable variance=a.squared().mult(moment(c.mult(2),t,0))</span>
+<span class="fc" id="L115">				.add(a.mult(b).mult(2).mult(moment(c.mult(2),t,1)))</span>
+<span class="fc" id="L116">				.add(b.squared().mult(moment(c.mult(2),t,2)))</span>
+<span class="fc" id="L117">				.add(a.mult(d).mult(2).mult(moment(c,t,0)))</span>
+<span class="fc" id="L118">				.add(b.mult(d).mult(2).mult(moment(c,t,1))).add(d.squared().mult(t));</span>
+<span class="fc" id="L119">		return convertFromTo(model,maturity,strike,sqrtIntegratedVariance(variance.div(maturity)),getQuotingConvention(),convention);</span>
+	}
+
+	@Override
+<span class="fc" id="L123">	public RandomVariable[] getParameter() { return new RandomVariable[] {a,b,c,d}; }</span>
+	@Override
+<span class="nc" id="L125">	public void setParameter(final RandomVariable[] parameter) { throw new UnsupportedOperationException(&quot;Immutable surface: use getCloneForParameter.&quot;); }</span>
+	@Override
+	public CapletVolatilitiesParametric getCloneForParameter(final RandomVariable[] parameter) {
+<span class="pc bpc" id="L128" title="1 of 2 branches missed.">		if(parameter.length != 4) { throw new IllegalArgumentException(&quot;Four parameters required.&quot;); }</span>
+<span class="fc" id="L129">		return new CapletVolatilitiesParametric(getName(),getReferenceDate(),getForwardCurve(),getDiscountCurve(),</span>
+<span class="fc" id="L130">				parameter[0],parameter[1],parameter[2],parameter[3],timeScaling,getQuotingConvention());</span>
+	}
+
+	/** Zero subgradient of the integrated norm at zero; the positive branch is unchanged. */
+	static RandomVariable sqrtIntegratedVariance(final RandomVariable variance) {
+<span class="fc" id="L135">		final RandomVariable passive = variance.getValues();</span>
+<span class="fc" id="L136">		final double minimum = passive.getMin();</span>
+<span class="fc bfc" id="L137" title="All 6 branches covered.">		if(!Double.isFinite(minimum) || !Double.isFinite(passive.getMax()) || minimum &lt; 0) {</span>
+<span class="fc" id="L138">			throw new IllegalArgumentException(&quot;Integrated variance must be nonnegative and finite on every path.&quot;);</span>
+		}
+<span class="fc bfc" id="L140" title="All 2 branches covered.">		if(minimum &gt; 0) { return variance.sqrt(); }</span>
+<span class="fc" id="L141">		final RandomVariable one = new Scalar(1);</span>
+		// Only regime selection is passive. Keep a safe, connected RV expression on
+		// zero paths so sqrt never generates infinity subsequently multiplied by zero.
+<span class="fc" id="L144">		final RandomVariable positive = passive.mult(-1).choose(new Scalar(0),one);</span>
+<span class="fc" id="L145">		return variance.mult(positive).add(one.sub(positive)).sqrt().mult(positive);</span>
+	}
+
+	private static RandomVariable moment(final RandomVariable decay, final double t, final int order) {
+<span class="fc" id="L149">		final RandomVariable x=decay.mult(t);</span>
+		// Passive numerical-regime selection only; both economic branches remain RV expressions.
+<span class="fc" id="L151">		final RandomVariable small=x.getValues().abs().sub(0.1).choose(new Scalar(0),new Scalar(1));</span>
+<span class="fc" id="L152">		final RandomVariable safe=x.add(small);</span>
+<span class="fc" id="L153">		RandomVariable integral=safe.mult(-1).exp().mult(-1).add(1).div(safe);</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">		for(int k=1;k&lt;=order;k++) { integral=integral.mult(k).sub(safe.mult(-1).exp()).div(safe); }</span>
+<span class="fc" id="L155">		RandomVariable term=new Scalar(1), series=term.div(order+1);</span>
+		// Avoid evaluating powers at large x on the inactive Taylor branch.
+<span class="fc" id="L157">		final RandomVariable seriesX=x.mult(small);</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">		for(int j=1;j&lt;=16;j++) { term=term.mult(seriesX).div(-j); series=series.add(term.div(j+order+1)); }</span>
+<span class="fc" id="L159">		return series.mult(small).add(integral.mult(small.mult(-1).add(1))).mult(Math.pow(t,order+1));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public CapletVolatilitiesParametric(
 			final String name,
 			final LocalDate referenceDate,
 			final ForwardCurve forwardCurve,
 			final DiscountCurve discountCurve,
 			final double a, final double b, final double c, final double d, final double timeScaling, final QuotingConvention quotingConvention) {
-<span class="fc" id="L55">		super(name, referenceDate, forwardCurve, discountCurve, quotingConvention, null);</span>
-<span class="fc" id="L56">		this.timeScaling = timeScaling;</span>
-<span class="fc" id="L57">		this.a = a;</span>
-<span class="fc" id="L58">		this.b = b;</span>
-<span class="fc" id="L59">		this.c = c;</span>
-<span class="fc" id="L60">		this.d = d;</span>
-<span class="fc" id="L61">	}</span>
+<span class="fc" id="L169">		this(name, referenceDate, forwardCurve, discountCurve, ScalarAdapter.toRandomVariable(a), ScalarAdapter.toRandomVariable(b), ScalarAdapter.toRandomVariable(c), ScalarAdapter.toRandomVariable(d), timeScaling, quotingConvention);</span>
+<span class="fc" id="L170">	}</span>
 
-	/**
-	 * Create a model with parameters a,b,c,d defining a lognormal volatility surface.
-	 *
-	 * @param name The name of this volatility surface.
-	 * @param referenceDate The reference date for this volatility surface, i.e., the date which defined t=0.
-	 * @param forwardCurve The underlying forward curve.
-	 * @param discountCurve The associated discount curve.
-	 * @param a The parameter a
-	 * @param b The parameter b
-	 * @param c The parameter c
-	 * @param d The parameter d
-	 * @param timeScaling A scaling factor applied to t when converting from global double time to the parametric function argument t.
-	 */
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
 			final ForwardCurve forwardCurve,
 			final DiscountCurve discountCurve,
 			final double a, final double b, final double c, final double d, final double timeScaling) {
-<span class="fc" id="L80">		super(name, referenceDate, forwardCurve, discountCurve, QuotingConvention.VOLATILITYLOGNORMAL, null);</span>
-<span class="fc" id="L81">		this.timeScaling = timeScaling;</span>
-<span class="fc" id="L82">		this.a = a;</span>
-<span class="fc" id="L83">		this.b = b;</span>
-<span class="fc" id="L84">		this.c = c;</span>
-<span class="fc" id="L85">		this.d = d;</span>
-<span class="fc" id="L86">	}</span>
+<span class="fc" id="L177">		this(name, referenceDate, forwardCurve, discountCurve, ScalarAdapter.toRandomVariable(a), ScalarAdapter.toRandomVariable(b), ScalarAdapter.toRandomVariable(c), ScalarAdapter.toRandomVariable(d), timeScaling);</span>
+<span class="fc" id="L178">	}</span>
 
-	/**
-	 * Create a model with parameters a,b,c,d.
-	 *
-	 * @param name The name of this volatility surface.
-	 * @param referenceDate The reference date for this volatility surface, i.e., the date which defined t=0.
-	 * @param a The parameter a
-	 * @param b The parameter b
-	 * @param c The parameter c
-	 * @param d The parameter d
-	 * @param timeScaling A scaling factor applied to t when converting from global double time to the parametric function argument t.
-	 */
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate,
 			final double a, final double b, final double c, final double d, final double timeScaling) {
-<span class="fc" id="L101">		this(name, referenceDate, null, null, a, b, c, d, timeScaling);</span>
-<span class="fc" id="L102">	}</span>
+<span class="fc" id="L183">		this(name, referenceDate, ScalarAdapter.toRandomVariable(a), ScalarAdapter.toRandomVariable(b), ScalarAdapter.toRandomVariable(c), ScalarAdapter.toRandomVariable(d), timeScaling);</span>
+<span class="fc" id="L184">	}</span>
 
-	/**
-	 * Create a model with parameters a,b,c,d.
-	 *
-	 * @param name The name of this volatility surface.
-	 * @param referenceDate The reference date for this volatility surface, i.e., the date which defined t=0.
-	 * @param a The parameter a
-	 * @param b The parameter b
-	 * @param c The parameter c
-	 * @param d The parameter d
-	 */
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public CapletVolatilitiesParametric(final String name, final LocalDate referenceDate, final double a, final double b, final double c, final double d) {
-<span class="fc" id="L115">		this(name, referenceDate, a, b, c, d, 1.0);</span>
-<span class="fc" id="L116">	}</span>
+<span class="fc" id="L188">		this(name, referenceDate, ScalarAdapter.toRandomVariable(a), ScalarAdapter.toRandomVariable(b), ScalarAdapter.toRandomVariable(c), ScalarAdapter.toRandomVariable(d));</span>
+<span class="fc" id="L189">	}</span>
 
-	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValue(double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
-	 */
-	@Override
-	public double getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
-<span class="fc" id="L123">		return getValue(null, maturity, strike, quotingConvention);</span>
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+<span class="fc" id="L193">		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));</span>
 	}
 
-	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValue(net.finmath.marketdata.model.AnalyticModelInterface, double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
-	 */
-	@Override
-	public double getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
-<span class="fc bfc" id="L131" title="All 2 branches covered.">		if(maturity &lt;= 0) {</span>
-<span class="fc" id="L132">			return 0;</span>
-		}
-
-<span class="fc" id="L135">		final double T = maturity * timeScaling;</span>
-
-		/*
-		 * Integral of the square of the instantaneous volatility function
-		 * ((a + b * T) * Math.exp(- c * T) + d);
-		 */
-		double integratedVariance;
-<span class="fc bfc" id="L142" title="All 2 branches covered.">		if(Math.abs(c*T) &gt; 1E-5) {</span>
-<span class="fc" id="L143">			final double u = Math.exp(-c*T);</span>
-<span class="fc" id="L144">			final double u2 = Math.exp(-2*c*T);</span>
-
-<span class="fc" id="L146">			final DoubleUnaryOperator umxlogu = x -&gt; (u-x)/Math.log(u);</span>
-<span class="fc" id="L147">			final DoubleUnaryOperator u2mxlogu2 = x -&gt; (u2-x)/Math.log(u2);</span>
-
-<span class="fc" id="L149">			final double expA1 = umxlogu.applyAsDouble(1.0);</span>
-<span class="fc" id="L150">			final double expA2 = umxlogu.applyAsDouble(expA1) * 2.0;</span>
-<span class="fc" id="L151">			final double expB1 = u2mxlogu2.applyAsDouble(1.0);</span>
-<span class="fc" id="L152">			final double expB2 = u2mxlogu2.applyAsDouble(expB1) * 2.0;</span>
-<span class="fc" id="L153">			final double expB3 = u2mxlogu2.applyAsDouble(expB2) * 3.0;</span>
-
-			/*
-			 * http://www.wolframalpha.com/input/?i=integrate+%28%28a+%2B+b+*+t%29+*+exp%28-+c+*+t%29+%2B+d%29%5E2+from+0+to+T
-			 * integral_0^T ((a+b t) exp(-(c t))+d)^2  dt = 1/4 ((e^(-2 c T) (-2 a^2 c^2-2 a b c (2 c T+1)+b^2 (-(2 c T (c T+1)+1))))/c^3+(2 a^2 c^2+2 a b c+b^2)/c^3-(8 d e^(-c T) (a c+b c T+b))/c^2+(8 d (a c+b))/c^2+4 d^2 T)
-			 */
-<span class="fc" id="L159">			integratedVariance = a*a*T*expB1</span>
-					+ a*b*T*T*expB2
-					+ 2.0*a*d*T*expA1
-					+ b*b*T*T*T*expB3/3.0
-					+ b*d*T*T*expA2
-					+ d*d*T;
-<span class="fc" id="L165">		}</span>
-		else {
-			// Treat c as c = 0
-
-			/*
-			 * http://www.wolframalpha.com/input/?i=expand+%28integrate+%28%28a+%2B+b+*+t%29+%2B+d%29%5E2+from+0+to+T%29
-			 */
-<span class="fc" id="L172">			integratedVariance = a*a*T + a*b*T*T + 2*a*d*T + (b*b*T*T*T)/3.0 + b*d*T*T + d*d*T;</span>
-		}
-
-<span class="fc" id="L175">		final double value = Math.sqrt(integratedVariance/maturity);</span>
-<span class="fc" id="L176">		return convertFromTo(model, maturity, strike, value, this.getQuotingConvention(), quotingConvention);</span>
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
+<span class="nc" id="L198">		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));</span>
 	}
 
-	@Override
-	public double[] getParameter() {
-<span class="fc" id="L181">		final double[] parameter = new double[4];</span>
-<span class="fc" id="L182">		parameter[0] = a;</span>
-<span class="fc" id="L183">		parameter[1] = b;</span>
-<span class="fc" id="L184">		parameter[2] = c;</span>
-<span class="fc" id="L185">		parameter[3] = d;</span>
-
-<span class="fc" id="L187">		return parameter;</span>
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[] getParameterAsDouble() {
+<span class="fc" id="L203">		return ScalarAdapter.toDoubleArray(getParameter());</span>
 	}
 
-	@Override
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public void setParameter(final double[] parameter) {
-<span class="nc" id="L192">		throw new UnsupportedOperationException(&quot;This class is immutable.&quot;);</span>
-	}
+<span class="nc" id="L208">		setParameter(ScalarAdapter.toRandomVariableArray(parameter));</span>
+<span class="nc" id="L209">	}</span>
 
-	@Override
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public AbstractVolatilitySurfaceParametric getCloneForParameter(final double[] value) throws CloneNotSupportedException {
-<span class="fc" id="L197">		return new CapletVolatilitiesParametric(getName(), getReferenceDate(), getForwardCurve(), getDiscountCurve(), value[0], value[1], value[2], value[3], timeScaling, getQuotingConvention());</span>
+<span class="nc" id="L213">		return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value));</span>
 	}
-
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

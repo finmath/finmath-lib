@@ -65,13 +65,13 @@ public final class FiniteDifferenceValueInterpolator {
 <span class="fc bfc" id="L65" title="All 2 branches covered.">				final boolean upperCorner = ((corner &gt;&gt; dimension) &amp; 1) == 1;</span>
 <span class="fc" id="L66">				final Bracket bracket = brackets[dimension];</span>
 
-<span class="pc bpc" id="L68" title="1 of 2 branches missed.">				if (bracket.lowerIndex == bracket.upperIndex) {</span>
-<span class="nc bnc" id="L69" title="All 2 branches missed.">					if (upperCorner) {</span>
-<span class="nc" id="L70">						weight = 0.0;</span>
-<span class="nc" id="L71">						break;</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">				if (bracket.lowerIndex == bracket.upperIndex) {</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">					if (upperCorner) {</span>
+<span class="fc" id="L70">						weight = 0.0;</span>
+<span class="fc" id="L71">						break;</span>
 					}
 
-<span class="nc" id="L74">					indices[dimension] = bracket.lowerIndex;</span>
+<span class="fc" id="L74">					indices[dimension] = bracket.lowerIndex;</span>
 <span class="fc bfc" id="L75" title="All 2 branches covered.">				} else if (upperCorner) {</span>
 <span class="fc" id="L76">					indices[dimension] = bracket.upperIndex;</span>
 <span class="fc" id="L77">					weight *= bracket.upperWeight;</span>
@@ -260,8 +260,8 @@ public final class FiniteDifferenceValueInterpolator {
 	}
 
 	private static Bracket getBracket(final double[] grid, final double coordinate) {
-<span class="pc bpc" id="L263" title="2 of 4 branches missed.">		if ((grid.length == 1) || (coordinate &lt;= grid[0])) {</span>
-<span class="nc" id="L264">			return new Bracket(0, 0, 0.0);</span>
+<span class="pc bpc" id="L263" title="1 of 4 branches missed.">		if ((grid.length == 1) || (coordinate &lt;= grid[0])) {</span>
+<span class="fc" id="L264">			return new Bracket(0, 0, 0.0);</span>
 		}
 
 <span class="pc bpc" id="L267" title="1 of 2 branches missed.">		if (coordinate &gt;= grid[grid.length - 1]) {</span>

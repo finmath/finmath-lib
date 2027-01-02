@@ -113,7 +113,7 @@ public class BlackScholesModel implements CharacteristicFunctionModel {
 	 * @return The log of the discount factor, i.e., - rate * time.
 	 */
 	private double getLogDiscountFactorForForward(final double time) {
-<span class="fc bfc" id="L116" title="All 2 branches covered.">		return discountCurveForForwardRate == null ? -riskFreeRate * time : Math.log(discountCurveForForwardRate.getDiscountFactor(null, time));</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">		return discountCurveForForwardRate == null ? -riskFreeRate * time : Math.log(discountCurveForForwardRate.getDiscountFactorAsDouble(null, time));</span>
 	}
 
 	/**
@@ -123,7 +123,7 @@ public class BlackScholesModel implements CharacteristicFunctionModel {
 	 * @return The log of the discount factor, i.e., - rate * time.
 	 */
 	private double getLogDiscountFactorForDiscounting(final double time) {
-<span class="fc bfc" id="L126" title="All 2 branches covered.">		return discountCurveForDiscountRate == null ? -discountRate * time : Math.log(discountCurveForDiscountRate.getDiscountFactor(null, time));</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">		return discountCurveForDiscountRate == null ? -discountRate * time : Math.log(discountCurveForDiscountRate.getDiscountFactorAsDouble(null, time));</span>
 	}
 
 	/**

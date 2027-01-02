@@ -111,7 +111,7 @@ public class DigitalBarrierOptionBlackScholesModelBoundary implements FiniteDiff
 	}
 
 	private double getDiscountedCashValue(final DigitalBarrierOption option, final double time) {
-<span class="nc" id="L114">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L114">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L115">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;</span>
 <span class="nc" id="L116">		final double maturity = option.getMaturity();</span>
 <span class="nc" id="L117">		return option.getCashPayoff() * Math.exp(-riskFreeRate * (maturity - time));</span>
@@ -122,7 +122,7 @@ public class DigitalBarrierOptionBlackScholesModelBoundary implements FiniteDiff
 			final DigitalBarrierOption option,
 			final double time) {
 
-<span class="nc" id="L125">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L125">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L126">		final double dividendYieldRate = -Math.log(discountFactorDividend) / time;</span>
 <span class="nc" id="L127">		final double maturity = option.getMaturity();</span>
 <span class="nc" id="L128">		return stateVariable * Math.exp(-dividendYieldRate * (maturity - time));</span>

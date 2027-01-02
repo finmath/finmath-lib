@@ -85,16 +85,16 @@ import net.finmath.time.daycount.DayCountConvention;
 
 	public double getRate(double maturity) {
 <span class="nc bnc" id="L87" title="All 2 branches missed.">		assert maturity &gt;= 0.0 : &quot;maturity must be positive&quot;;</span>
-<span class="nc" id="L88">		return baseCurve.getZeroRate(maturity);</span>
+<span class="nc" id="L88">		return baseCurve.getZeroRateAsDouble(maturity);</span>
 	}
 
 	public double getRate(LocalDate date) {
-<span class="fc" id="L92">		return baseCurve.getZeroRate(dayCounter.getDaycountFraction(referenceDate, date));</span>
+<span class="fc" id="L92">		return baseCurve.getZeroRateAsDouble(dayCounter.getDaycountFraction(referenceDate, date));</span>
 	}
 
 	public double getDiscountFactor(double maturity) {
 <span class="pc bpc" id="L96" title="1 of 2 branches missed.">		assert maturity &gt;= 0.0 : &quot;maturity must be positive&quot;;</span>
-<span class="fc" id="L97">		return baseCurve.getDiscountFactor(maturity);</span>
+<span class="fc" id="L97">		return baseCurve.getDiscountFactorAsDouble(maturity);</span>
 	}
 
 	public double getForwardDiscountFactor(double start, double expiry) {
@@ -104,7 +104,7 @@ import net.finmath.time.daycount.DayCountConvention;
 	}
 
 	public double getDiscountFactor(LocalDate date) {
-<span class="fc" id="L107">		return baseCurve.getDiscountFactor(dayCounter.getDaycountFraction(referenceDate, date));</span>
+<span class="fc" id="L107">		return baseCurve.getDiscountFactorAsDouble(dayCounter.getDaycountFraction(referenceDate, date));</span>
 	}
 
 	public double getForwardDiscountFactor(LocalDate startDate, LocalDate endDate) {

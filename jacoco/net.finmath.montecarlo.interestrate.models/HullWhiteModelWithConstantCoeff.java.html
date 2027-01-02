@@ -117,7 +117,7 @@ public class HullWhiteModelWithConstantCoeff extends AbstractProcessModel implem
 <span class="nc bnc" id="L117" title="All 2 branches missed.">		if(initialState == null) {</span>
 <span class="nc" id="L118">			final double dt = process.getTimeDiscretization().getTimeStep(0);</span>
 			//liborPeriodDiscretization.getTimeStep(0);
-<span class="nc" id="L120">			initialState = new RandomVariable[] { new RandomVariableFromDoubleArray(Math.log(discountCurveFromForwardCurve.getDiscountFactor(0.0)/discountCurveFromForwardCurve.getDiscountFactor(dt))/dt) };</span>
+<span class="nc" id="L120">			initialState = new RandomVariable[] { new RandomVariableFromDoubleArray(Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(0.0)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(dt))/dt) };</span>
 		}
 
 <span class="nc" id="L123">		return initialState;</span>
@@ -126,7 +126,7 @@ public class HullWhiteModelWithConstantCoeff extends AbstractProcessModel implem
 	@Override
 	public RandomVariable getNumeraire(final MonteCarloProcess process, final double time) throws CalculationException {
 <span class="nc bnc" id="L128" title="All 2 branches missed.">		if(time &lt; 0) {</span>
-<span class="nc" id="L129">			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactor(analyticModel, time));</span>
+<span class="nc" id="L129">			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactorAsDouble(analyticModel, time));</span>
 		}
 
 <span class="nc bnc" id="L132" title="All 2 branches missed.">		if(time == process.getTime(0)) {</span>
@@ -193,7 +193,7 @@ public class HullWhiteModelWithConstantCoeff extends AbstractProcessModel implem
 		 */
 <span class="nc bnc" id="L194" title="All 2 branches missed.">		if(discountCurve != null) {</span>
 			// This includes a control for zero bonds
-<span class="nc" id="L196">			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactor(analyticModel, time);</span>
+<span class="nc" id="L196">			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactorAsDouble(analyticModel, time);</span>
 <span class="nc" id="L197">			numeraire = numeraire.mult(deterministicNumeraireAdjustment);</span>
 		}
 
@@ -210,9 +210,9 @@ public class HullWhiteModelWithConstantCoeff extends AbstractProcessModel implem
 <span class="nc" id="L210">		final double t1 = timeNext;</span>
 <span class="nc bnc" id="L211" title="All 2 branches missed.">		final double t2 = timeIndex&lt; process.getTimeDiscretization().getNumberOfTimes()-2 ? process.getTime(timeIndex+2) : t1 + process.getTimeDiscretization().getTimeStep(timeIndex);</span>
 
-<span class="nc" id="L213">		final double df0 = discountCurveFromForwardCurve.getDiscountFactor(t0);</span>
-<span class="nc" id="L214">		final double df1 = discountCurveFromForwardCurve.getDiscountFactor(t1);</span>
-<span class="nc" id="L215">		final double df2 = discountCurveFromForwardCurve.getDiscountFactor(t2);</span>
+<span class="nc" id="L213">		final double df0 = discountCurveFromForwardCurve.getDiscountFactorAsDouble(t0);</span>
+<span class="nc" id="L214">		final double df1 = discountCurveFromForwardCurve.getDiscountFactorAsDouble(t1);</span>
+<span class="nc" id="L215">		final double df2 = discountCurveFromForwardCurve.getDiscountFactorAsDouble(t2);</span>
 
 <span class="nc bnc" id="L217" title="All 2 branches missed.">		final double forward = time &gt; 0 ? - Math.log(df1/df0) / (t1-t0) : getInitialState(process)[0].get(0);</span>
 <span class="nc" id="L218">		final double forwardNext = - Math.log(df2/df1) / (t2-t1);</span>
@@ -324,11 +324,11 @@ public class HullWhiteModelWithConstantCoeff extends AbstractProcessModel implem
 <span class="nc" id="L324">		final double timeStep = process.getTimeDiscretization().getTimeStep(timeIndex);</span>
 
 <span class="nc" id="L326">		final double dt = timeStep;</span>
-<span class="nc" id="L327">		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactor(time+dt)/discountCurveFromForwardCurve.getDiscountFactor(time)) / dt;</span>
+<span class="nc" id="L327">		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(time+dt)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(time)) / dt;</span>
 
 <span class="nc" id="L329">		final double B = getB(time,maturity);</span>
 
-<span class="nc" id="L331">		final double lnA = Math.log(discountCurveFromForwardCurve.getDiscountFactor(maturity)/discountCurveFromForwardCurve.getDiscountFactor(time))</span>
+<span class="nc" id="L331">		final double lnA = Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(maturity)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(time))</span>
 <span class="nc" id="L332">				+ B * zeroRate - 0.5 * getShortRateConditionalVariance(0,time) * B * B;</span>
 
 <span class="nc" id="L334">		return Math.exp(lnA);</span>

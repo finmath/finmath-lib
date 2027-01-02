@@ -1,54 +1,89 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LinearSmileInterpolater.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatility.caplet.smile</a> &gt; <span class="el_source">LinearSmileInterpolater.java</span></div><h1>LinearSmileInterpolater.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatility.caplet.smile;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.montecarlo.RandomVariableFromDoubleArray;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
+
 /**
- * This class implements the smile linearly and extrapolates piecewise constant.
- *
- * @author Daniel Willhalm
+ * Linear smile with constant extrapolation and RV quote/strike nodes.
+ * A zero right-hand volatility retains the primitive API's missing-quote sentinel:
+ * the left quote is selected instead. Interval, sentinel and exact-knot decisions
+ * are passive local-regime masks; the selected arithmetic retains dependencies.
+ * At an exact knot the ordinate is selected, with zero local query-strike slope.
+ * Constructor arrays are copied; this immutable object retains no query graphs.
  */
 public class LinearSmileInterpolater implements SmileInterpolationExtrapolationMethod {
+	private final RandomVariable[][] volatilityMatrix;
+	private final RandomVariable[] strikeVector;
 
-	private final double[][] volatilityMatrix;
-	private final double[] strikeVector;
+	/** @param volatilityMatrix Maturity-by-strike quotes. @param strikeVector Strictly increasing selected strike nodes. */
+<span class="fc" id="L22">	public LinearSmileInterpolater(final RandomVariable[][] volatilityMatrix, final RandomVariable[] strikeVector) {</span>
+<span class="pc bpc" id="L23" title="1 of 2 branches missed.">		if(strikeVector.length == 0) { throw new IllegalArgumentException(&quot;Smile requires at least one strike.&quot;); }</span>
+<span class="fc" id="L24">		this.strikeVector = strikeVector.clone();</span>
+<span class="fc" id="L25">		this.volatilityMatrix = new RandomVariable[volatilityMatrix.length][];</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">		for(int row=0; row&lt;volatilityMatrix.length; row++) {</span>
+<span class="pc bpc" id="L27" title="1 of 2 branches missed.">			if(volatilityMatrix[row].length != strikeVector.length) { throw new IllegalArgumentException(&quot;Smile dimensions differ.&quot;); }</span>
+<span class="fc" id="L28">			this.volatilityMatrix[row] = volatilityMatrix[row].clone();</span>
+		}
+<span class="fc bfc" id="L30" title="All 2 branches covered.">		for(int i=0; i&lt;strikeVector.length; i++) {</span>
+<span class="pc bpc" id="L31" title="2 of 6 branches missed.">			if(!Double.isFinite(strikeVector[i].getMin()) || !Double.isFinite(strikeVector[i].getMax())</span>
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">					|| (i&gt;0 &amp;&amp; strikeVector[i].getValues().sub(strikeVector[i-1].getValues()).getMin() &lt;= 0)) {</span>
+<span class="nc" id="L33">				throw new IllegalArgumentException(&quot;Smile strikes must be finite and strictly increasing on every path.&quot;);</span>
+			}
+		}
+<span class="fc" id="L36">	}</span>
 
-<span class="nc" id="L13">	public LinearSmileInterpolater(final double[][] volatilityMatrix, final double[] strikeVector) {</span>
-<span class="nc" id="L14">		this.volatilityMatrix = volatilityMatrix;</span>
-<span class="nc" id="L15">		this.strikeVector = strikeVector;</span>
-<span class="nc" id="L16">	}</span>
+	/** @param volatilityMatrix Maturity-by-strike quotes. @param strikeVector Passive strike nodes. */
+	public LinearSmileInterpolater(final RandomVariable[][] volatilityMatrix, final double[] strikeVector) {
+<span class="fc" id="L40">		this(volatilityMatrix, variables(strikeVector));</span>
+<span class="fc" id="L41">	}</span>
 
-	/**
-	 * Method that returns the linearly interpolated or constantly extrapolated volatility for a given strike and row index.
-	 *
-	 * @param strike The desired strike.
-	 * @param rowIndex The desired row index.
-	 * @return The inter/extrapolated volatility.
-	 */
 	@Override
-	public double calculateInterpolatedExtrapolatedSmileVolatility(final double strike, final int rowIndex) {
-<span class="nc bnc" id="L27" title="All 2 branches missed.">		if (strike &lt; strikeVector[0]) {</span>
-			//return ((strike-strikeVector[0])*(volatilityMatrix[rowIndex][1]-volatilityMatrix[rowIndex][0])/(strikeVector[1]-strikeVector[0])+volatilityMatrix[rowIndex][0]);
-<span class="nc" id="L29">			return volatilityMatrix[rowIndex][0];</span>
-
+	public RandomVariable calculateInterpolatedExtrapolatedSmileVolatility(final RandomVariable strike, final int rowIndex) {
+<span class="fc bfc" id="L45" title="All 2 branches covered.">		if(strikeVector.length == 1) { return volatilityMatrix[rowIndex][0]; }</span>
+<span class="fc" id="L46">		final RandomVariable one = new Scalar(1), zero = new Scalar(0);</span>
+<span class="fc" id="L47">		final RandomVariable[] values = volatilityMatrix[rowIndex];</span>
+<span class="fc" id="L48">		final RandomVariable left = strike.getValues().sub(strikeVector[0].getValues()).choose(zero, one);</span>
+<span class="fc" id="L49">		final RandomVariable right = strike.getValues().sub(strikeVector[strikeVector.length-1].getValues()).choose(one, zero);</span>
+<span class="fc" id="L50">		RandomVariable result = values[0].mult(left).add(values[values.length-1].mult(right));</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">		for(int i=0; i&lt;values.length-1; i++) {</span>
+<span class="fc" id="L52">			final RandomVariable lower = strike.getValues().sub(strikeVector[i].getValues()).choose(one, zero);</span>
+<span class="fc" id="L53">			final RandomVariable upper = strike.getValues().sub(strikeVector[i+1].getValues()).choose(one, zero);</span>
+<span class="fc" id="L54">			final RandomVariable mask = lower.sub(upper);</span>
+<span class="fc" id="L55">			final RandomVariable weight = strike.sub(strikeVector[i]).div(strikeVector[i+1].sub(strikeVector[i]));</span>
+<span class="fc" id="L56">			final RandomVariable interpolated = values[i].add(values[i+1].sub(values[i]).mult(weight));</span>
+<span class="fc" id="L57">			final RandomVariable sentinel = values[i+1].getValues().abs().mult(-1).choose(one, zero);</span>
+<span class="fc" id="L58">			result = result.add(values[i].mult(sentinel).add(interpolated.mult(one.sub(sentinel))).mult(mask));</span>
 		}
-<span class="nc bnc" id="L32" title="All 2 branches missed.">		if (strike &gt;= strikeVector[strikeVector.length-1]) {</span>
-			//return ((strike-strikeVector[strikeVector.length-1])*(volatilityMatrix[rowIndex][strikeVector.length-1]-volatilityMatrix[rowIndex][strikeVector.length-2])/(strikeVector[strikeVector.length-1]-strikeVector[strikeVector.length-2])+volatilityMatrix[rowIndex][strikeVector.length-1]);
-<span class="nc" id="L34">			return volatilityMatrix[rowIndex][strikeVector.length-1];</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">		for(int i=0; i&lt;values.length; i++) {</span>
+<span class="fc" id="L61">			final RandomVariable exactKnot = strike.getValues().sub(strikeVector[i].getValues()).abs().mult(-1).choose(one, zero);</span>
+<span class="fc" id="L62">			result = result.mult(one.sub(exactKnot)).add(values[i].mult(exactKnot));</span>
 		}
-<span class="nc" id="L36">		int indexLargestStrikeLeftOfInterpolationStrike = 0;</span>
-<span class="nc" id="L37">		int i = 0;</span>
-<span class="nc bnc" id="L38" title="All 2 branches missed.">		while (strike &gt;= strikeVector[i]) {</span>
-<span class="nc" id="L39">			indexLargestStrikeLeftOfInterpolationStrike = i;</span>
-<span class="nc" id="L40">			i++;</span>
-		}
-<span class="nc bnc" id="L42" title="All 4 branches missed.">		if ((volatilityMatrix[rowIndex][indexLargestStrikeLeftOfInterpolationStrike+1] == 0.0) || (strike == strikeVector[indexLargestStrikeLeftOfInterpolationStrike])) {</span>
-<span class="nc" id="L43">			return volatilityMatrix[rowIndex][indexLargestStrikeLeftOfInterpolationStrike];</span>
-		}
-<span class="nc" id="L45">		return ((strike - strikeVector[indexLargestStrikeLeftOfInterpolationStrike])</span>
-				* (volatilityMatrix[rowIndex][indexLargestStrikeLeftOfInterpolationStrike + 1]
-						- volatilityMatrix[rowIndex][indexLargestStrikeLeftOfInterpolationStrike])
-				/ (strikeVector[indexLargestStrikeLeftOfInterpolationStrike + 1]
-						- strikeVector[indexLargestStrikeLeftOfInterpolationStrike])
-				+ volatilityMatrix[rowIndex][indexLargestStrikeLeftOfInterpolationStrike]);
+<span class="fc" id="L64">		return result;</span>
 	}
 
+	private static RandomVariable[] variables(final double[] values) {
+<span class="fc" id="L68">		final RandomVariable[] result = new RandomVariable[values.length];</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">		for(int i=0; i&lt;values.length; i++) { result[i] = new RandomVariableFromDoubleArray(values[i]); }</span>
+<span class="fc" id="L70">		return result;</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public LinearSmileInterpolater(final double[][] volatilityMatrix, final double[] strikeVector) {
+<span class="fc" id="L75">		this(ScalarAdapter.toRandomVariableArray(volatilityMatrix), strikeVector);</span>
+<span class="fc" id="L76">	}</span>
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double calculateInterpolatedExtrapolatedSmileVolatilityAsDouble(final double strike, final int rowIndex) {
+<span class="fc" id="L80">		return ScalarAdapter.toDouble(calculateInterpolatedExtrapolatedSmileVolatility(ScalarAdapter.toRandomVariable(strike), rowIndex));</span>
+	}
+
+	/** Passive query strike with selected RV quote and node dependencies. */
+	@Override
+	public RandomVariable calculateInterpolatedExtrapolatedSmileVolatility(final double strike, final int rowIndex) {
+<span class="fc" id="L86">		return calculateInterpolatedExtrapolatedSmileVolatility(ScalarAdapter.toRandomVariable(strike), rowIndex);</span>
+	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

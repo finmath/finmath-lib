@@ -914,7 +914,7 @@ public class FDMThetaMethod2D implements FDMSolver {
 	 */
 	private double getShortRate(final double time) {
 <span class="nc bnc" id="L916" title="All 2 branches missed.">		final double safeTime = (time == 0.0 ? 1E-6 : time);</span>
-<span class="nc" id="L917">		return -Math.log(model.getRiskFreeCurve().getDiscountFactor(safeTime)) / safeTime;</span>
+<span class="nc" id="L917">		return -Math.log(model.getRiskFreeCurve().getDiscountFactorAsDouble(safeTime)) / safeTime;</span>
 	}
 
 	/**

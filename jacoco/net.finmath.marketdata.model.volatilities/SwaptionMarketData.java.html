@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SwaptionMarketData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatilities</a> &gt; <span class="el_source">SwaptionMarketData.java</span></div><h1>SwaptionMarketData.java</h1><pre class="source lang-java linenums">/*
+ * (c) Copyright Christian P. Fries, Germany. Contact: email@christian-fries.de.
+ *
+ * Created on 20.05.2005
+ */
+package net.finmath.marketdata.model.volatilities;
+
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
+import net.finmath.time.TimeDiscretization;
+
+/**
+ * Basic interface to be implemented by classes
+ * providing swaption market data.
+ *
+ * @author Christian Fries
+ * @version 1.0
+ */
+public interface SwaptionMarketData {
+
+	TimeDiscretization	getOptionMaturities();
+	TimeDiscretization	getTenor();
+	RandomVariable getSwapPeriodLength();
+
+	/**
+	 * Returns the option price of a swaption for a given option maturity and tenor length.
+	 * @param optionMaturity The option maturity.
+	 * @param tenorLength The tenor length.
+	 * @param periodLength The period length of the floating rate period.
+	 * @param strike The strike (swap) rate.
+	 * @return The option price.
+	 */
+	RandomVariable getValue(double optionMaturity, double tenorLength, double periodLength, double strike);
+
+	/**
+	 * Returns the option implied volatility of a swaption for a given option maturity and tenor length.
+	 *
+	 * @param optionMaturity The option maturity.
+	 * @param tenorLength The tenor length.
+	 * @param periodLength The period length of the floating rate period.
+	 * @param strike The strike (swap) rate.
+	 * @return The implied volatility.
+	 */
+	RandomVariable getVolatility(double optionMaturity, double tenorLength, double periodLength, double strike);
+
+	/** Convenience method for passive deterministic values. */
+	default double getSwapPeriodLengthAsDouble() {
+<span class="nc" id="L49">		return ScalarAdapter.toDouble(getSwapPeriodLength());</span>
+	}
+
+	/** Convenience method for passive deterministic values. */
+	default double getValueAsDouble(double optionMaturity, double tenorLength, double periodLength, double strike) {
+<span class="nc" id="L54">		return ScalarAdapter.toDouble(getValue(optionMaturity, tenorLength, periodLength, strike));</span>
+	}
+
+	/** Convenience method for passive deterministic values. */
+	default double getVolatilityAsDouble(double optionMaturity, double tenorLength, double periodLength, double strike) {
+<span class="nc" id="L59">		return ScalarAdapter.toDouble(getVolatility(optionMaturity, tenorLength, periodLength, strike));</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

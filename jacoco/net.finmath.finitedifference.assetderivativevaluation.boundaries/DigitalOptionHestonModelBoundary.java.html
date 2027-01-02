@@ -159,7 +159,7 @@ public class DigitalOptionHestonModelBoundary implements FiniteDifferenceBoundar
 	 */
 	private double getDiscountedCashValue(final DigitalOption option, final double time) {
 
-<span class="nc" id="L162">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L162">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L163">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;</span>
 
 <span class="nc" id="L165">		final double maturity = option.getMaturity();</span>
@@ -181,7 +181,7 @@ public class DigitalOptionHestonModelBoundary implements FiniteDifferenceBoundar
 			final DigitalOption option,
 			final double time) {
 
-<span class="nc" id="L184">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L184">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L185">		final double dividendYieldRate = -Math.log(discountFactorDividend) / time;</span>
 
 <span class="nc" id="L187">		final double maturity = option.getMaturity();</span>

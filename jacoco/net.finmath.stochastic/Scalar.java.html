@@ -82,7 +82,7 @@ public class Scalar implements RandomVariable {
 
 	@Override
 	public double[] getRealizations() {
-<span class="nc" id="L85">		return null;</span>
+<span class="fc" id="L85">		return new double[] { value };</span>
 	}
 
 	@Override
@@ -92,22 +92,22 @@ public class Scalar implements RandomVariable {
 
 	@Override
 	public IntToDoubleFunction getOperator() {
-<span class="nc" id="L95">		return null;</span>
+<span class="fc" id="L95">		return this::get;</span>
 	}
 
 	@Override
 	public DoubleStream getRealizationsStream() {
-<span class="nc" id="L100">		return null;</span>
+<span class="fc" id="L100">		return DoubleStream.of(value);</span>
 	}
 
 	@Override
 	public double getMin() {
-<span class="nc" id="L105">		return value;</span>
+<span class="fc" id="L105">		return value;</span>
 	}
 
 	@Override
 	public double getMax() {
-<span class="nc" id="L110">		return value;</span>
+<span class="fc" id="L110">		return value;</span>
 	}
 
 	@Override
@@ -137,7 +137,7 @@ public class Scalar implements RandomVariable {
 
 	@Override
 	public double getStandardDeviation() {
-<span class="nc" id="L140">		return 0;</span>
+<span class="fc" id="L140">		return 0;</span>
 	}
 
 	@Override
@@ -192,195 +192,193 @@ public class Scalar implements RandomVariable {
 
 	@Override
 	public RandomVariable apply(final DoubleBinaryOperator operator, final RandomVariable argument) {
-		// TODO Auto-generated method stub
-<span class="nc" id="L196">		return null;</span>
+<span class="fc" id="L195">		return argument.apply(y -&gt; operator.applyAsDouble(value, y));</span>
 	}
 
 	@Override
 	public RandomVariable apply(final DoubleTernaryOperator operator, final RandomVariable argument1,
 			final RandomVariable argument2) {
-		// TODO Auto-generated method stub
-<span class="nc" id="L203">		return null;</span>
+<span class="fc" id="L201">		return argument1.apply((y, z) -&gt; operator.applyAsDouble(value, y, z), argument2);</span>
 	}
 
 	@Override
 	public RandomVariable cap(final double cap) {
-<span class="fc" id="L208">		return new Scalar(Math.min(value, cap));</span>
+<span class="fc" id="L206">		return new Scalar(Math.min(value, cap));</span>
 	}
 
 	@Override
 	public RandomVariable floor(final double floor) {
-<span class="fc" id="L213">		return new Scalar(Math.max(value, floor));</span>
+<span class="fc" id="L211">		return new Scalar(Math.max(value, floor));</span>
 	}
 
 	@Override
 	public RandomVariable add(final double value) {
-<span class="fc" id="L218">		return new Scalar(this.value + value);</span>
+<span class="fc" id="L216">		return new Scalar(this.value + value);</span>
 	}
 
 	@Override
 	public RandomVariable sub(final double value) {
-<span class="fc" id="L223">		return new Scalar(this.value - value);</span>
+<span class="fc" id="L221">		return new Scalar(this.value - value);</span>
 	}
 
 	@Override
 	public RandomVariable mult(final double value) {
-<span class="fc" id="L228">		return new Scalar(this.value * value);</span>
+<span class="fc" id="L226">		return new Scalar(this.value * value);</span>
 	}
 
 	@Override
 	public RandomVariable div(final double value) {
-<span class="fc" id="L233">		return new Scalar(this.value / value);</span>
+<span class="fc" id="L231">		return new Scalar(this.value / value);</span>
 	}
 
 	@Override
 	public RandomVariable pow(final double exponent) {
-<span class="fc" id="L238">		return new Scalar(Math.pow(value, exponent));</span>
+<span class="fc" id="L236">		return new Scalar(Math.pow(value, exponent));</span>
 	}
 
 	@Override
 	public RandomVariable average() {
-<span class="fc" id="L243">		return this;</span>
+<span class="fc" id="L241">		return this;</span>
 	}
 
 	@Override
 	public RandomVariable squared() {
-<span class="fc" id="L248">		return new Scalar(value * value);</span>
+<span class="fc" id="L246">		return new Scalar(value * value);</span>
 	}
 
 	@Override
 	public RandomVariable sqrt() {
-<span class="fc" id="L253">		return new Scalar(Math.sqrt(value));</span>
+<span class="fc" id="L251">		return new Scalar(Math.sqrt(value));</span>
 	}
 
 	@Override
 	public RandomVariable exp() {
-<span class="fc" id="L258">		return new Scalar(Math.exp(value));</span>
+<span class="fc" id="L256">		return new Scalar(Math.exp(value));</span>
 	}
 
 	@Override
 	public RandomVariable expm1() {
-<span class="fc" id="L263">		return new Scalar(Math.expm1(value));</span>
+<span class="fc" id="L261">		return new Scalar(Math.expm1(value));</span>
 	}
 
 	@Override
 	public RandomVariable log() {
-<span class="fc" id="L268">		return new Scalar(Math.log(value));</span>
+<span class="fc" id="L266">		return new Scalar(Math.log(value));</span>
 	}
 
 	@Override
 	public RandomVariable sin() {
-<span class="nc" id="L273">		return new Scalar(Math.sin(value));</span>
+<span class="nc" id="L271">		return new Scalar(Math.sin(value));</span>
 	}
 
 	@Override
 	public RandomVariable cos() {
-<span class="nc" id="L278">		return new Scalar(Math.cos(value));</span>
+<span class="nc" id="L276">		return new Scalar(Math.cos(value));</span>
 	}
 
 	@Override
 	public RandomVariable add(final RandomVariable randomVariable) {
-<span class="fc" id="L283">		return randomVariable.add(value);</span>
+<span class="fc" id="L281">		return randomVariable.add(value);</span>
 	}
 
 	@Override
 	public RandomVariable sub(final RandomVariable randomVariable) {
-<span class="fc" id="L288">		return randomVariable.sub(value).mult(-1.0);</span>
+<span class="fc" id="L286">		return randomVariable.sub(value).mult(-1.0);</span>
 	}
 
 	@Override
 	public RandomVariable bus(final RandomVariable randomVariable) {
-<span class="nc" id="L293">		return randomVariable.sub(value);</span>
+<span class="fc" id="L291">		return randomVariable.sub(value);</span>
 	}
 
 	@Override
 	public RandomVariable mult(final RandomVariable randomVariable) {
-<span class="fc" id="L298">		return randomVariable.mult(value);</span>
+<span class="fc" id="L296">		return randomVariable.mult(value);</span>
 	}
 
 	@Override
 	public RandomVariable div(final RandomVariable randomVariable) {
-<span class="fc" id="L303">		return randomVariable.invert().mult(value);</span>
+<span class="fc" id="L301">		return randomVariable.invert().mult(value);</span>
 	}
 
 	@Override
 	public RandomVariable vid(final RandomVariable randomVariable) {
-<span class="nc" id="L308">		return randomVariable.div(value);</span>
+<span class="fc" id="L306">		return randomVariable.div(value);</span>
 	}
 
 	@Override
 	public RandomVariable cap(final RandomVariable cap) {
-<span class="fc" id="L313">		return cap.cap(value);</span>
+<span class="fc" id="L311">		return cap.cap(value);</span>
 	}
 
 	@Override
 	public RandomVariable floor(final RandomVariable floor) {
-<span class="fc" id="L318">		return floor.floor(value);</span>
+<span class="fc" id="L316">		return floor.floor(value);</span>
 	}
 
 	@Override
 	public RandomVariable accrue(final RandomVariable rate, final double periodLength) {
-<span class="fc" id="L323">		return rate.mult(periodLength*value).add(value);</span>
+<span class="fc" id="L321">		return rate.mult(periodLength*value).add(value);</span>
 	}
 
 	@Override
 	public RandomVariable discount(final RandomVariable rate, final double periodLength) {
-<span class="fc bfc" id="L328" title="All 2 branches covered.">		if(value == 0) {</span>
-<span class="fc" id="L329">			return rate.mult(0.0);</span>
+<span class="fc bfc" id="L326" title="All 2 branches covered.">		if(value == 0) {</span>
+<span class="fc" id="L327">			return rate.mult(0.0);</span>
 		}
 		else {
-<span class="fc" id="L332">			return rate.mult(periodLength/value).add(1.0/value).invert();</span>
+<span class="fc" id="L330">			return rate.mult(periodLength/value).add(1.0/value).invert();</span>
 		}
 	}
 
 	@Override
 	public RandomVariable choose(final RandomVariable valueIfTriggerNonNegative, final RandomVariable valueIfTriggerNegative) {
-<span class="fc bfc" id="L338" title="All 2 branches covered.">		if(value &gt;= 0) {</span>
-<span class="fc" id="L339">			return valueIfTriggerNonNegative;</span>
+<span class="fc bfc" id="L336" title="All 2 branches covered.">		if(value &gt;= 0) {</span>
+<span class="fc" id="L337">			return valueIfTriggerNonNegative;</span>
 		} else {
-<span class="fc" id="L341">			return valueIfTriggerNegative;</span>
+<span class="fc" id="L339">			return valueIfTriggerNegative;</span>
 		}
 	}
 
 	@Override
 	public RandomVariable invert() {
-<span class="fc" id="L347">		return new Scalar(1.0/value);</span>
+<span class="fc" id="L345">		return new Scalar(1.0/value);</span>
 	}
 
 	@Override
 	public RandomVariable abs() {
-<span class="fc" id="L352">		return new Scalar(Math.abs(value));</span>
+<span class="fc" id="L350">		return new Scalar(Math.abs(value));</span>
 	}
 
 	@Override
 	public RandomVariable addProduct(final RandomVariable factor1, final double factor2) {
-<span class="fc" id="L357">		return factor1.mult(factor2).add(value);</span>
+<span class="fc" id="L355">		return factor1.mult(factor2).add(value);</span>
 	}
 
 	@Override
 	public RandomVariable addProduct(final RandomVariable factor1, final RandomVariable factor2) {
-<span class="fc" id="L362">		return factor1.mult(factor2).add(value);</span>
+<span class="fc" id="L360">		return factor1.mult(factor2).add(value);</span>
 	}
 
 	@Override
 	public RandomVariable addRatio(final RandomVariable numerator, final RandomVariable denominator) {
-<span class="fc" id="L367">		return numerator.div(denominator).add(value);</span>
+<span class="fc" id="L365">		return numerator.div(denominator).add(value);</span>
 	}
 
 	@Override
 	public RandomVariable subRatio(final RandomVariable numerator, final RandomVariable denominator) {
-<span class="fc" id="L372">		return numerator.div(denominator).sub(value).mult(-1.0);</span>
+<span class="fc" id="L370">		return numerator.div(denominator).sub(value).mult(-1.0);</span>
 	}
 
 	@Override
 	public RandomVariable isNaN() {
-<span class="fc bfc" id="L377" title="All 2 branches covered.">		return new Scalar(Double.isNaN(value) ? 1.0 : 0.0);</span>
+<span class="fc bfc" id="L375" title="All 2 branches covered.">		return new Scalar(Double.isNaN(value) ? 1.0 : 0.0);</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="fc" id="L382">		return &quot;Scalar [value=&quot; + value + &quot;, filtrationTime=&quot; + getFiltrationTime() + &quot;, typePriority()=&quot;</span>
-<span class="fc" id="L383">				+ getTypePriority() + &quot;]&quot;;</span>
+<span class="fc" id="L380">		return &quot;Scalar [value=&quot; + value + &quot;, filtrationTime=&quot; + getFiltrationTime() + &quot;, typePriority()=&quot;</span>
+<span class="fc" id="L381">				+ getTypePriority() + &quot;]&quot;;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -6,6 +6,9 @@
 
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
@@ -25,10 +28,10 @@ public interface VolatilitySurface {
 	 *
 	 * @author Christian Fries
 	 */
-<span class="fc" id="L28">	enum QuotingConvention {</span>
-<span class="fc" id="L29">		VOLATILITYLOGNORMAL,</span>
-<span class="fc" id="L30">		VOLATILITYNORMAL,</span>
-<span class="fc" id="L31">		PRICE</span>
+<span class="fc" id="L31">	enum QuotingConvention {</span>
+<span class="fc" id="L32">		VOLATILITYLOGNORMAL,</span>
+<span class="fc" id="L33">		VOLATILITYNORMAL,</span>
+<span class="fc" id="L34">		PRICE</span>
 	}
 
 	/**
@@ -54,7 +57,9 @@ public interface VolatilitySurface {
 	 * @param quotingConvention The quoting convention to be used for the return value.
 	 * @return The price or implied volatility depending on the quoting convention.
 	 */
-	double getValue(double maturity, double strike, QuotingConvention quotingConvention);
+	default RandomVariable getValue(double maturity, double strike, QuotingConvention quotingConvention) {
+<span class="nc" id="L61">		return getValue(null, maturity, strike, quotingConvention);</span>
+	}
 
 	/**
 	 * Returns the price or implied volatility for the corresponding maturity and strike.
@@ -65,7 +70,7 @@ public interface VolatilitySurface {
 	 * @param quotingConvention The quoting convention to be used for the return value.
 	 * @return The price or implied volatility depending on the quoting convention.
 	 */
-	double getValue(AnalyticModel model, double maturity, double strike, QuotingConvention quotingConvention);
+	RandomVariable getValue(AnalyticModel model, double maturity, double strike, QuotingConvention quotingConvention);
 
 	/**
 	 * Return the default quoting convention of this surface.
@@ -73,5 +78,20 @@ public interface VolatilitySurface {
 	 * @return the quotingConvention
 	 */
 	QuotingConvention getQuotingConvention();
+
+	/** Convenience method for passive deterministic values. */
+	default double getValueAsDouble(double maturity, double strike, QuotingConvention quotingConvention) {
+<span class="nc" id="L84">		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));</span>
+	}
+
+	/** Convenience method for passive deterministic values. */
+	default double getValueAsDouble(AnalyticModel model, double maturity, double strike, QuotingConvention quotingConvention) {
+<span class="nc" id="L89">		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));</span>
+	}
+
+	/** Evaluate a selected strike, rejecting unsupported active or scenario coordinates. */
+	default RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention convention) {
+<span class="nc" id="L94">		return getValue(model, maturity, ScalarAdapter.toDouble(strike), convention);</span>
+	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

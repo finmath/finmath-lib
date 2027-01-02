@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SwapDescriptor.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.products</a> &gt; <span class="el_source">SwapDescriptor.java</span></div><h1>SwapDescriptor.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.products;
+
+import net.finmath.modelling.ProductDescriptor;
+
+/**
+ * Dependency-preserving swap description. The leg descriptors retain their RV
+ * identities and must be released with the calculation when graphs are no longer
+ * needed. This is the RV counterpart of InterestRateSwapProductDescriptor.
+ */
+public final class SwapDescriptor implements ProductDescriptor {
+	private final ProductDescriptor receiver;
+	private final ProductDescriptor payer;
+
+	/** @param receiver Receiver leg description. @param payer Payer leg description. */
+<span class="fc" id="L15">	public SwapDescriptor(final ProductDescriptor receiver, final ProductDescriptor payer) {</span>
+<span class="pc bpc" id="L16" title="2 of 4 branches missed.">		if(receiver==null || payer==null) { throw new IllegalArgumentException(&quot;Swap leg descriptors are required.&quot;); }</span>
+<span class="fc" id="L17">		this.receiver=receiver;</span>
+<span class="fc" id="L18">		this.payer=payer;</span>
+<span class="fc" id="L19">	}</span>
+	@Override
+<span class="nc" id="L21">	public Integer version() { return 1; }</span>
+	@Override
+<span class="nc" id="L23">	public String name() { return &quot;RandomVariable Interest Rate Swap&quot;; }</span>
+	/** @return Receiver description retaining selected active inputs. */
+<span class="fc" id="L25">	public ProductDescriptor getLegReceiver() { return receiver; }</span>
+	/** @return Payer description retaining selected active inputs. */
+<span class="nc" id="L27">	public ProductDescriptor getLegPayer() { return payer; }</span>
+	/** @return Reconstructed standard swap. Custom leg descriptors require their own product factory. */
+<span class="fc" id="L29">	public Swap toProduct() { return new Swap(product(receiver),product(payer)); }</span>
+	private static AnalyticProduct product(final ProductDescriptor descriptor) {
+<span class="pc bpc" id="L31" title="1 of 2 branches missed.">		if(descriptor instanceof SwapLegDescriptor) { return ((SwapLegDescriptor)descriptor).toProduct(); }</span>
+<span class="nc bnc" id="L32" title="All 2 branches missed.">		if(descriptor instanceof SwapDescriptor) { return ((SwapDescriptor)descriptor).toProduct(); }</span>
+<span class="nc" id="L33">		throw new IllegalArgumentException(&quot;Custom leg descriptor requires a corresponding product factory.&quot;);</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

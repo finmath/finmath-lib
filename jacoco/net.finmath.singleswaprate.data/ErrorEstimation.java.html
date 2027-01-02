@@ -124,12 +124,12 @@ public class ErrorEstimation {
 
 <span class="nc" id="L125">				final double optionMaturity 	= fixSchedule.getFixing(0);</span>
 <span class="nc" id="L126">				final double swapMaturity		= fixSchedule.getPayment(fixSchedule.getNumberOfPeriods()-1);</span>
-<span class="nc" id="L127">				final double annuity = SwapAnnuity.getSwapAnnuity(optionMaturity, fixSchedule, model.getDiscountCurve(discountCurveName), model);</span>
-<span class="nc" id="L128">				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);</span>
+<span class="nc" id="L127">				final double annuity = SwapAnnuity.getSwapAnnuityAsDouble(optionMaturity, fixSchedule, model.getDiscountCurve(discountCurveName), model);</span>
+<span class="nc" id="L128">				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);</span>
 <span class="nc" id="L129">				final double volatility = model.getVolatilityCube(volatilityCubeName).getValue(model, swapMaturity, optionMaturity, swapRate,</span>
 						QuotingConvention.VOLATILITYNORMAL);
 
-<span class="nc" id="L132">				marketPhysicalList.add(physicalPremiumsATM.getValue(0, maturity, termination));</span>
+<span class="nc" id="L132">				marketPhysicalList.add(physicalPremiumsATM.getValueAsDouble(0, maturity, termination));</span>
 <span class="nc" id="L133">				modelPhysicalList.add(AnalyticFormulas.bachelierOptionValue(swapRate, volatility, optionMaturity, swapRate, annuity));</span>
 
 <span class="nc bnc" id="L135" title="All 2 branches missed.">				for(final int moneyness : cashPayerPremiums.getMoneyness()) {</span>
@@ -141,7 +141,7 @@ public class ErrorEstimation {
 								forwardCurveName, volatilityCubeName, annuityMappingType, replicationLowerBound, replicationUpperBound,
 								replicationNumberOfEvaluationPoints);
 
-<span class="nc" id="L144">						marketCashPayer.add(cashPayerPremiums.getValue(maturity, termination, moneyness));</span>
+<span class="nc" id="L144">						marketCashPayer.add(cashPayerPremiums.getValueAsDouble(maturity, termination, moneyness));</span>
 <span class="nc" id="L145">						modelCashPayer.add(payer.getValue(optionMaturity, model));</span>
 					}
 
@@ -152,7 +152,7 @@ public class ErrorEstimation {
 								forwardCurveName, volatilityCubeName, annuityMappingType, replicationLowerBound, replicationUpperBound,
 								replicationNumberOfEvaluationPoints);
 
-<span class="nc" id="L155">						marketCashReceiver.add(cashReceiverPremiums.getValue(maturity, termination, moneyness));</span>
+<span class="nc" id="L155">						marketCashReceiver.add(cashReceiverPremiums.getValueAsDouble(maturity, termination, moneyness));</span>
 <span class="nc" id="L156">						modelCashReceiver.add(receiver.getValue(optionMaturity, model));</span>
 					}
 				}
@@ -188,7 +188,7 @@ public class ErrorEstimation {
 <span class="nc" id="L188">		final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturity, termination);</span>
 
 <span class="nc" id="L190">		final double optionMaturity 	= fixSchedule.getFixing(0);</span>
-<span class="nc" id="L191">		final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);</span>
+<span class="nc" id="L191">		final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);</span>
 
 <span class="nc bnc" id="L193" title="All 2 branches missed.">		for(final int moneyness : cashPayerPremiums.getMoneyness()) {</span>
 <span class="nc bnc" id="L194" title="All 2 branches missed.">			if(cashPayerPremiums.containsEntryFor(maturity, termination, moneyness)) {</span>
@@ -198,7 +198,7 @@ public class ErrorEstimation {
 						forwardCurveName, volatilityCubeName, annuityMappingType, replicationLowerBound, replicationUpperBound,
 						replicationNumberOfEvaluationPoints);
 
-<span class="nc" id="L201">				marketCashPayer.add(cashPayerPremiums.getValue(maturity, termination, moneyness));</span>
+<span class="nc" id="L201">				marketCashPayer.add(cashPayerPremiums.getValueAsDouble(maturity, termination, moneyness));</span>
 <span class="nc" id="L202">				modelCashPayer.add(payer.getValue(optionMaturity, model));</span>
 			}
 		}
@@ -211,7 +211,7 @@ public class ErrorEstimation {
 						forwardCurveName, volatilityCubeName, annuityMappingType, replicationLowerBound, replicationUpperBound,
 						replicationNumberOfEvaluationPoints);
 
-<span class="nc" id="L214">				marketCashReceiver.add(cashReceiverPremiums.getValue(maturity, termination, moneyness));</span>
+<span class="nc" id="L214">				marketCashReceiver.add(cashReceiverPremiums.getValueAsDouble(maturity, termination, moneyness));</span>
 <span class="nc" id="L215">				modelCashReceiver.add(receiver.getValue(optionMaturity, model));</span>
 			}
 		}

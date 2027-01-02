@@ -8,8 +8,19 @@ package net.finmath.optimizer;
 
 import net.finmath.optimizer.StochasticOptimizer.ObjectiveFunction;
 import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
+ * Factory for independent pathwise unconstrained least-squares fits. The configured
+ * error tolerance bounds the improvement in each path's RMS residual; it is not a
+ * bound on the final residual. Derivative evaluations use at most the configured
+ * thread count, and internally owned threads are released at the end of a run.
+ * Objectives must be thread safe when the thread count exceeds one.
+ *
+ * Finite bounds are unsupported and rejected explicitly. Use a parameter
+ * transformation for an open constrained domain, or a constraint-capable optimizer
+ * for actual active bounds. Earlier versions silently ignored bound arguments.
+ *
  * @author Christian Fries
  * @version 1.0
  */
@@ -20,38 +31,53 @@ public class StochasticPathwiseOptimizerFactoryLevenbergMarquardt implements Sto
 	private final int		maxThreads;
 
 	public StochasticPathwiseOptimizerFactoryLevenbergMarquardt(final int maxIterations, final double errorTolerance, final int maxThreads) {
-<span class="fc" id="L23">		super();</span>
-<span class="fc" id="L24">		this.maxIterations = maxIterations;</span>
-<span class="fc" id="L25">		this.errorTolerance = errorTolerance;</span>
-<span class="fc" id="L26">		this.maxThreads = maxThreads;</span>
-<span class="fc" id="L27">	}</span>
+<span class="fc" id="L34">		super();</span>
+<span class="pc bpc" id="L35" title="1 of 4 branches missed.">		if(!Double.isFinite(errorTolerance) || errorTolerance &lt; 0) {</span>
+<span class="fc" id="L36">			throw new IllegalArgumentException(&quot;The pathwise RMS-improvement tolerance must be finite and nonnegative.&quot;);</span>
+		}
+<span class="fc" id="L38">		this.maxIterations = maxIterations;</span>
+<span class="fc" id="L39">		this.errorTolerance = errorTolerance;</span>
+<span class="fc" id="L40">		this.maxThreads = maxThreads;</span>
+<span class="fc" id="L41">	}</span>
 
 	public StochasticPathwiseOptimizerFactoryLevenbergMarquardt(final int maxIterations, final int maxThreads) {
-<span class="nc" id="L30">		this(maxIterations, 0.0, maxThreads);</span>
-<span class="nc" id="L31">	}</span>
+<span class="nc" id="L44">		this(maxIterations, 0.0, maxThreads);</span>
+<span class="nc" id="L45">	}</span>
 
 	@Override
 	public StochasticOptimizer getOptimizer(final ObjectiveFunction objectiveFunction, final RandomVariable[] initialParameters, final RandomVariable[] targetValues) {
-<span class="nc" id="L35">		return getOptimizer(objectiveFunction, initialParameters, null, null, null, targetValues);</span>
+<span class="fc" id="L49">		return getOptimizer(objectiveFunction, initialParameters, null, null, null, targetValues);</span>
 	}
 
 	@Override
 	public StochasticOptimizer getOptimizer(final ObjectiveFunction objectiveFunction, final RandomVariable[] initialParameters, final RandomVariable[] lowerBound, final RandomVariable[]  upperBound, final RandomVariable[] targetValues) {
-<span class="fc" id="L40">		return getOptimizer(objectiveFunction, initialParameters, lowerBound, upperBound, null, targetValues);</span>
+<span class="fc" id="L54">		return getOptimizer(objectiveFunction, initialParameters, lowerBound, upperBound, null, targetValues);</span>
 	}
 
 	@Override
 	public StochasticOptimizer getOptimizer(final ObjectiveFunction objectiveFunction, final RandomVariable[] initialParameters, final RandomVariable[] lowerBound, final RandomVariable[]  upperBound, final RandomVariable[] parameterSteps, final RandomVariable[] targetValues) {
-<span class="fc" id="L45">		return</span>
-				new StochasticPathwiseLevenbergMarquardt(initialParameters, targetValues, null /* weights */, parameterSteps, maxIterations, null, null)
-<span class="fc" id="L47">		{</span>
+<span class="fc" id="L59">		validateUnbounded(lowerBound, initialParameters.length, Double.NEGATIVE_INFINITY);</span>
+<span class="fc" id="L60">		validateUnbounded(upperBound, initialParameters.length, Double.POSITIVE_INFINITY);</span>
+<span class="fc" id="L61">		return</span>
+				new StochasticPathwiseLevenbergMarquardt(initialParameters, targetValues, null /* weights */, parameterSteps, maxIterations, new Scalar(errorTolerance), maxThreads)
+<span class="fc" id="L63">		{</span>
 			private static final long serialVersionUID = -7050719719557572792L;
 
 			@Override
 			public void setValues(final RandomVariable[] parameters, final RandomVariable[] values) throws SolverException {
-<span class="fc" id="L52">				objectiveFunction.setValues(parameters, values);</span>
-<span class="fc" id="L53">			}</span>
+<span class="fc" id="L68">				objectiveFunction.setValues(parameters, values);</span>
+<span class="fc" id="L69">			}</span>
 		};
 	}
+
+	private static void validateUnbounded(final RandomVariable[] bounds, final int dimension, final double infinity) {
+<span class="fc bfc" id="L74" title="All 2 branches covered.">		if(bounds == null) { return; }</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">		if(bounds.length != dimension) { throw new IllegalArgumentException(&quot;Bound dimension must match the parameter dimension.&quot;); }</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">		for(final RandomVariable bound : bounds) {</span>
+<span class="pc bpc" id="L77" title="2 of 6 branches missed.">			if(bound != null &amp;&amp; (bound.getMin() != infinity || bound.getMax() != infinity)) {</span>
+<span class="fc" id="L78">				throw new IllegalArgumentException(&quot;Pathwise Levenberg-Marquardt does not implement finite bounds. Use a parameter transformation or a constraint-capable optimizer.&quot;);</span>
+			}
+		}
+<span class="fc" id="L81">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

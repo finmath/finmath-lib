@@ -19,18 +19,18 @@ public abstract class BusinessdayCalendarExcludingGivenSetOfHolidays extends Bus
 	private final Set&lt;LocalDate&gt; holidays;
 
 	public BusinessdayCalendarExcludingGivenSetOfHolidays(final String name, final BusinessdayCalendar baseCalendar, final boolean isExcludeWeekends, final Set&lt;LocalDate&gt; holidays) {
-<span class="nc" id="L22">		super(name, baseCalendar, isExcludeWeekends);</span>
-<span class="nc" id="L23">		this.holidays = holidays;</span>
-<span class="nc" id="L24">	}</span>
+<span class="fc" id="L22">		super(name, baseCalendar, isExcludeWeekends);</span>
+<span class="fc" id="L23">		this.holidays = holidays;</span>
+<span class="fc" id="L24">	}</span>
 
 	public BusinessdayCalendarExcludingGivenSetOfHolidays(final String name, final boolean isExcludeWeekends, final Set&lt;LocalDate&gt; holidays) {
-<span class="nc" id="L27">		this(name, null, isExcludeWeekends, holidays);</span>
-<span class="nc" id="L28">	}</span>
+<span class="fc" id="L27">		this(name, null, isExcludeWeekends, holidays);</span>
+<span class="fc" id="L28">	}</span>
 
 	/**
 	 * @return A set of (additional) holidays.
 	 */
 	@Override
-<span class="nc" id="L34">	public Set&lt;LocalDate&gt; getHolidays() { return holidays; }</span>
+<span class="fc" id="L34">	public Set&lt;LocalDate&gt; getHolidays() { return holidays; }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

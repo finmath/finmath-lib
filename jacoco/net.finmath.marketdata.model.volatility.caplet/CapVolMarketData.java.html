@@ -1,7 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CapVolMarketData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatility.caplet</a> &gt; <span class="el_source">CapVolMarketData.java</span></div><h1>CapVolMarketData.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatility.caplet;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.montecarlo.RandomVariableFromDoubleArray;
+
 /**
  * This class is a container for all the cap data needed to perform the caplet bootstrapping.
+ *
+ * Numeric quotes, strike nodes and displacement retain selected RV dependencies.
+ * Array getters are defensive. The explicit setter mutates this container only;
+ * consumers needing a stable calibration definition should retain snapshot().
+ * Dates, currency, expiry and tenor counts remain passive metadata.
  *
  * @author Daniel Willhalm
  * @author Christian Fries (review and fixes)
@@ -11,9 +21,9 @@ public class CapVolMarketData {
 	private final CapTenorStructure capTenorStructure;
 	private final double[] expiryVectorInYears;
 	private final int[] expiryVectorInMonths;
-	private final double[] strikeVector;
-	private final double[][] capVolatilities;
-	private final double shift;
+	private final RandomVariable[] strikeVector;
+	private final RandomVariable[][] capVolatilities;
+	private final RandomVariable shift;
 	private final int underlyingTenorInMonths;
 	private final int tenorChangeTimeInMonths;
 	private final int underlyingTenorInMonthsBeforeChange;
@@ -44,37 +54,49 @@ public class CapVolMarketData {
 			final String indexBeforeChange,
 			final CapTenorStructure capTenorStructure,
 			final int[] expiryVectorInMonths,
-			final double[] strikeVector,
-			final double[][] capVolatilities,
-			final double shift,
+			final RandomVariable[] strikeVector,
+			final RandomVariable[][] capVolatilities,
+			final RandomVariable shift,
 			final int underlyingTenorInMonths,
 			final int tenorChangeTimeInMonths,
 			final int underlyingTenorInMonthsBeforeChange) {
-<span class="nc" id="L53">		super();</span>
-<span class="nc" id="L54">		this.capTenorStructure = capTenorStructure;</span>
-<span class="nc" id="L55">		this.expiryVectorInMonths = expiryVectorInMonths;</span>
-<span class="nc" id="L56">		this.strikeVector = strikeVector;</span>
-<span class="nc" id="L57">		this.capVolatilities = capVolatilities;</span>
-<span class="nc" id="L58">		this.shift = shift;</span>
-<span class="nc" id="L59">		this.underlyingTenorInMonths = underlyingTenorInMonths;</span>
-<span class="nc" id="L60">		this.tenorChangeTimeInMonths = tenorChangeTimeInMonths;</span>
-<span class="nc" id="L61">		this.underlyingTenorInMonthsBeforeChange = underlyingTenorInMonthsBeforeChange;</span>
-<span class="nc" id="L62">		this.index = index;</span>
-<span class="nc" id="L63">		this.indexBeforeChange = indexBeforeChange;</span>
-<span class="nc" id="L64">		this.discountIndex = discountIndex;</span>
+<span class="fc" id="L63">		super();</span>
+<span class="fc" id="L64">		this.capTenorStructure = capTenorStructure;</span>
+<span class="fc" id="L65">		this.expiryVectorInMonths = expiryVectorInMonths.clone();</span>
+<span class="fc" id="L66">		this.strikeVector = strikeVector.clone();</span>
+<span class="fc" id="L67">		this.capVolatilities = copy(capVolatilities);</span>
+<span class="fc" id="L68">		this.shift = shift;</span>
+<span class="fc" id="L69">		this.underlyingTenorInMonths = underlyingTenorInMonths;</span>
+<span class="fc" id="L70">		this.tenorChangeTimeInMonths = tenorChangeTimeInMonths;</span>
+<span class="fc" id="L71">		this.underlyingTenorInMonthsBeforeChange = underlyingTenorInMonthsBeforeChange;</span>
+<span class="fc" id="L72">		this.index = index;</span>
+<span class="fc" id="L73">		this.indexBeforeChange = indexBeforeChange;</span>
+<span class="fc" id="L74">		this.discountIndex = discountIndex;</span>
 
-<span class="nc bnc" id="L66" title="All 2 branches missed.">		if (this.expiryVectorInMonths.length != this.capVolatilities.length) {</span>
-<span class="nc" id="L67">			throw new IllegalArgumentException(&quot;number of maturities and matrix not compatible. Maturity dates: &quot; + this.expiryVectorInMonths.length + &quot;, Matrix rows: &quot; + this.capVolatilities[0].length);</span>
+<span class="pc bpc" id="L76" title="4 of 8 branches missed.">		if(expiryVectorInMonths.length == 0 || strikeVector.length == 0 || expiryVectorInMonths.length != capVolatilities.length || underlyingTenorInMonths &lt;= 0) {</span>
+<span class="nc" id="L77">			throw new IllegalArgumentException(&quot;Cap market-data dimensions and tenor must be positive and compatible.&quot;);</span>
 		}
-<span class="nc bnc" id="L69" title="All 2 branches missed.">		if (this.strikeVector.length != this.capVolatilities[0].length) {</span>
-<span class="nc" id="L70">			throw new IllegalArgumentException(&quot;number of strikes and matrix not compatible. Strikes: &quot; + this.strikeVector.length + &quot;, Matrix columns: &quot; + this.capVolatilities[0].length);</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">		for(int row=0; row&lt;capVolatilities.length; row++) {</span>
+<span class="pc bpc" id="L80" title="3 of 8 branches missed.">			if(capVolatilities[row].length != strikeVector.length || expiryVectorInMonths[row] &lt;= 0 || (row&gt;0 &amp;&amp; expiryVectorInMonths[row] &lt;= expiryVectorInMonths[row-1])) {</span>
+<span class="nc" id="L81">				throw new IllegalArgumentException(&quot;Expiry dates must increase and volatility rows must match strikes.&quot;);</span>
+			}
+<span class="fc bfc" id="L83" title="All 2 branches covered.">			for(final RandomVariable volatility : capVolatilities[row]) { validateVolatility(volatility); }</span>
+		}
+<span class="fc bfc" id="L85" title="All 2 branches covered.">		for(int column=0; column&lt;strikeVector.length; column++) {</span>
+<span class="pc bpc" id="L86" title="3 of 8 branches missed.">			if(strikeVector[column] == null || !Double.isFinite(strikeVector[column].getMin()) || !Double.isFinite(strikeVector[column].getMax())</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">					|| (column&gt;0 &amp;&amp; strikeVector[column].getValues().sub(strikeVector[column-1].getValues()).getMin() &lt;= 0)) {</span>
+<span class="nc" id="L88">				throw new IllegalArgumentException(&quot;Strike nodes must be finite and strictly increasing on every path.&quot;);</span>
+			}
+		}
+<span class="pc bpc" id="L91" title="3 of 6 branches missed.">		if(shift == null || !Double.isFinite(shift.getMin()) || !Double.isFinite(shift.getMax())) {</span>
+<span class="nc" id="L92">			throw new IllegalArgumentException(&quot;Shift must be finite.&quot;);</span>
 		}
 
-<span class="nc" id="L73">		expiryVectorInYears = new double[this.expiryVectorInMonths.length];</span>
-<span class="nc bnc" id="L74" title="All 2 branches missed.">		for (int i = 0; i &lt; this.expiryVectorInMonths.length; i++) {</span>
-<span class="nc" id="L75">			expiryVectorInYears[i] = (this.expiryVectorInMonths[i])/12.0;</span>
+<span class="fc" id="L95">		expiryVectorInYears = new double[this.expiryVectorInMonths.length];</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">		for (int i = 0; i &lt; this.expiryVectorInMonths.length; i++) {</span>
+<span class="fc" id="L97">			expiryVectorInYears[i] = (this.expiryVectorInMonths[i])/12.0;</span>
 		}
-<span class="nc" id="L77">	}</span>
+<span class="fc" id="L99">	}</span>
 
 	/**
 	 * Overloaded constructor of the cap volatility market data class
@@ -89,119 +111,239 @@ public class CapVolMarketData {
 	 * @param shift The shift of the volatilities.
 	 * @param underlyingTenorInMonths The underlying tenor in months.
 	 */
-	public CapVolMarketData(final String index, final String discountIndex, final CapTenorStructure capTenorStructure, final int[] expiryVectorInMonths, final double[] strikeVector, final double[][] capVolatilities, final double shift, final int underlyingTenorInMonths) {
-<span class="nc" id="L93">		this(index, discountIndex, null, capTenorStructure, expiryVectorInMonths, strikeVector, capVolatilities, shift, underlyingTenorInMonths, 0, underlyingTenorInMonths);</span>
-<span class="nc" id="L94">	}</span>
+	public CapVolMarketData(final String index, final String discountIndex, final CapTenorStructure capTenorStructure, final int[] expiryVectorInMonths, final RandomVariable[] strikeVector, final RandomVariable[][] capVolatilities, final RandomVariable shift, final int underlyingTenorInMonths) {
+<span class="fc" id="L115">		this(index, discountIndex, null, capTenorStructure, expiryVectorInMonths, strikeVector, capVolatilities, shift, underlyingTenorInMonths, 0, underlyingTenorInMonths);</span>
+<span class="fc" id="L116">	}</span>
 
-	public double getCapVolData(final int expiry, final double strike) {
-<span class="nc" id="L97">		return capVolatilities[getRowIndex(expiry)][getColumnIndex(strike)];</span>
+	/**
+	 * Convenience construction with a passive strike grid and shift.
+	 * @param index Forward index.
+	 * @param discountIndex Discount index.
+	 * @param structure Currency.
+	 * @param expiries Expiries in months.
+	 * @param strikes Passive strike grid.
+	 * @param volatilities Selected volatility inputs.
+	 * @param shift Passive displacement.
+	 * @param tenor Underlying tenor in months.
+	 */
+	public CapVolMarketData(final String index, final String discountIndex, final CapTenorStructure structure,
+			final int[] expiries, final double[] strikes, final RandomVariable[][] volatilities, final double shift, final int tenor) {
+<span class="fc" id="L131">		this(index, discountIndex, structure, expiries, variables(strikes), volatilities, new RandomVariableFromDoubleArray(shift), tenor);</span>
+<span class="fc" id="L132">	}</span>
+
+	/**
+	 * Convenience construction with a passive grid and displacement and tenor change.
+	 * @param index Forward index.
+	 * @param discountIndex Discount index.
+	 * @param indexBeforeChange Forward index before the change.
+	 * @param structure Currency.
+	 * @param expiries Expiries in months.
+	 * @param strikes Passive strike grid.
+	 * @param volatilities Selected volatility inputs.
+	 * @param shift Passive displacement.
+	 * @param tenor Underlying tenor in months.
+	 * @param change Change time in months.
+	 * @param previousTenor Tenor before the change.
+	 */
+	public CapVolMarketData(final String index, final String discountIndex, final String indexBeforeChange, final CapTenorStructure structure,
+			final int[] expiries, final double[] strikes, final RandomVariable[][] volatilities, final double shift, final int tenor, final int change, final int previousTenor) {
+<span class="nc" id="L150">		this(index, discountIndex, indexBeforeChange, structure, expiries, variables(strikes), volatilities, new RandomVariableFromDoubleArray(shift), tenor, change, previousTenor);</span>
+<span class="nc" id="L151">	}</span>
+
+	/** @return A detached container snapshot retaining the selected RV identities. */
+	public CapVolMarketData snapshot() {
+<span class="fc" id="L155">		return new CapVolMarketData(index, discountIndex, indexBeforeChange, capTenorStructure, expiryVectorInMonths,</span>
+				strikeVector, capVolatilities, shift, underlyingTenorInMonths, tenorChangeTimeInMonths, underlyingTenorInMonthsBeforeChange);
 	}
 
-	public double getCapVolData(final int i, final int j) {
-<span class="nc" id="L101">		return capVolatilities[i][j];</span>
+	private static RandomVariable[] variables(final double[] values) {
+<span class="fc" id="L160">		final RandomVariable[] result = new RandomVariable[values.length];</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">		for(int i=0; i&lt;values.length; i++) { result[i] = new RandomVariableFromDoubleArray(values[i]); }</span>
+<span class="fc" id="L162">		return result;</span>
 	}
 
-	public double getShift() {
-<span class="nc" id="L105">		return shift;</span>
+	private static RandomVariable[][] copy(final RandomVariable[][] matrix) {
+<span class="fc" id="L166">		final RandomVariable[][] result = new RandomVariable[matrix.length][];</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">		for(int i=0; i&lt;matrix.length; i++) { result[i] = matrix[i].clone(); }</span>
+<span class="fc" id="L168">		return result;</span>
+	}
+
+	private static void validateVolatility(final RandomVariable value) {
+<span class="pc bpc" id="L172" title="3 of 6 branches missed.">		if(value == null || !(value.getMin() &gt;= 0) || !Double.isFinite(value.getMax())) {</span>
+<span class="nc" id="L173">			throw new IllegalArgumentException(&quot;Volatilities must be finite and nonnegative on every path.&quot;);</span>
+		}
+<span class="fc" id="L175">	}</span>
+
+	public RandomVariable getCapVolData(final int expiry, final double strike) {
+<span class="fc" id="L178">		final int row = getRowIndex(expiry), column = getColumnIndex(strike);</span>
+<span class="pc bpc" id="L179" title="2 of 4 branches missed.">		if(row&lt;0 || column&lt;0) { throw new IllegalArgumentException(&quot;Expiry/strike quote is not present in this market data.&quot;); }</span>
+<span class="fc" id="L180">		return capVolatilities[row][column];</span>
+	}
+
+	public RandomVariable getCapVolData(final int i, final int j) {
+<span class="fc" id="L184">		return capVolatilities[i][j];</span>
+	}
+
+	public RandomVariable getShift() {
+<span class="fc" id="L188">		return shift;</span>
 	}
 
 	public int getNumberOfStrikes() {
-<span class="nc" id="L109">		return strikeVector.length;</span>
+<span class="fc" id="L192">		return strikeVector.length;</span>
 	}
 
 	public int getNumberOfExpiryDates() {
-<span class="nc" id="L113">		return expiryVectorInMonths.length;</span>
+<span class="fc" id="L196">		return expiryVectorInMonths.length;</span>
 	}
 
 	public int getMaxExpiryInMonths() {
-<span class="nc" id="L117">		return expiryVectorInMonths[expiryVectorInMonths.length-1];</span>
+<span class="fc" id="L200">		return expiryVectorInMonths[expiryVectorInMonths.length-1];</span>
 	}
 
 	public double getMaxExpiryInYears() {
-<span class="nc" id="L121">		return expiryVectorInYears[expiryVectorInYears.length-1];</span>
+<span class="nc" id="L204">		return expiryVectorInYears[expiryVectorInYears.length-1];</span>
 	}
 
 	public int getExpiryInMonths(final int i) {
-<span class="nc" id="L125">		return expiryVectorInMonths[i];</span>
+<span class="fc" id="L208">		return expiryVectorInMonths[i];</span>
 	}
 
 	public double getExpiryInYears(final int i) {
-<span class="nc" id="L129">		return expiryVectorInYears[i];</span>
+<span class="nc" id="L212">		return expiryVectorInYears[i];</span>
 	}
 
-	public double[][] getVolMatrix() {
-<span class="nc" id="L133">		return capVolatilities;</span>
+	public RandomVariable[][] getVolMatrix() {
+<span class="fc" id="L216">		return copy(capVolatilities);</span>
 	}
 
-	public double[] getStrikeVector() {
-<span class="nc" id="L137">		return strikeVector;</span>
+	public RandomVariable[] getStrikeVector() {
+<span class="fc" id="L220">		return strikeVector.clone();</span>
 	}
 
 	public int[] getExpiryVectorInMonths() {
-<span class="nc" id="L141">		return expiryVectorInMonths;</span>
+<span class="nc" id="L224">		return expiryVectorInMonths.clone();</span>
 	}
 
 	public double[] getExpiryVectorInYears() {
-<span class="nc" id="L145">		return expiryVectorInYears;</span>
+<span class="nc" id="L228">		return expiryVectorInYears.clone();</span>
 	}
 
 	public int getRowIndex(final int expiryInMonths) {
-<span class="nc bnc" id="L149" title="All 2 branches missed.">		for (int i = 0; i &lt; expiryVectorInMonths.length; i++) {</span>
-<span class="nc bnc" id="L150" title="All 2 branches missed.">			if (expiryVectorInMonths[i]==expiryInMonths) {</span>
-<span class="nc" id="L151">				return i;</span>
+<span class="pc bpc" id="L232" title="1 of 2 branches missed.">		for (int i = 0; i &lt; expiryVectorInMonths.length; i++) {</span>
+<span class="pc bpc" id="L233" title="1 of 2 branches missed.">			if (expiryVectorInMonths[i]==expiryInMonths) {</span>
+<span class="fc" id="L234">				return i;</span>
 			}
 		}
-<span class="nc" id="L154">		return -1;</span>
+<span class="nc" id="L237">		return -1;</span>
 	}
 
-	public double getStrike(final int j) {
-<span class="nc" id="L158">		return strikeVector[j];</span>
+	public RandomVariable getStrike(final int j) {
+<span class="fc" id="L241">		return strikeVector[j];</span>
 	}
 
 	public int getColumnIndex(final double strike) {
-<span class="nc bnc" id="L162" title="All 2 branches missed.">		for (int j = 0; j &lt; strikeVector.length; j++) {</span>
-<span class="nc bnc" id="L163" title="All 2 branches missed.">			if (strikeVector[j]==strike) {</span>
-<span class="nc" id="L164">				return j;</span>
+<span class="pc bpc" id="L245" title="1 of 2 branches missed.">		for (int j = 0; j &lt; strikeVector.length; j++) {</span>
+			// Explicit metadata lookup boundary; economic strike arithmetic uses the original RV.
+<span class="pc bpc" id="L247" title="1 of 2 branches missed.">			if(!strikeVector[j].isDeterministic()) { throw new IllegalArgumentException(&quot;Use column indices with scenario-valued strike grids.&quot;); }</span>
+<span class="pc bpc" id="L248" title="1 of 2 branches missed.">			if (strikeVector[j].doubleValue()==strike) {</span>
+<span class="fc" id="L249">				return j;</span>
 			}
 		}
-<span class="nc" id="L167">		return -1;</span>
+<span class="nc" id="L252">		return -1;</span>
 	}
 
 	public CapTenorStructure getCapTenorStructure() {
-<span class="nc" id="L171">		return capTenorStructure;</span>
+<span class="fc" id="L256">		return capTenorStructure;</span>
 	}
 
 	public int getUnderlyingTenorInMonths() {
-<span class="nc" id="L175">		return underlyingTenorInMonths;</span>
+<span class="fc" id="L260">		return underlyingTenorInMonths;</span>
 	}
 
 	public int getUnderlyingTenorInMonthsBeforeChange() {
-<span class="nc" id="L179">		return underlyingTenorInMonthsBeforeChange;</span>
+<span class="fc" id="L264">		return underlyingTenorInMonthsBeforeChange;</span>
 	}
 
 	public int getTenorChangeTimeInMonths() {
-<span class="nc" id="L183">		return tenorChangeTimeInMonths;</span>
+<span class="fc" id="L268">		return tenorChangeTimeInMonths;</span>
 	}
 
 	public String getIndex() {
-<span class="nc" id="L187">		return index;</span>
+<span class="fc" id="L272">		return index;</span>
 	}
 
 	public String getIndexBeforeChange() {
-<span class="nc" id="L191">		return indexBeforeChange;</span>
+<span class="fc" id="L276">		return indexBeforeChange;</span>
 	}
 
 	public String getDiscountIndex() {
-<span class="nc" id="L195">		return discountIndex;</span>
+<span class="fc" id="L280">		return discountIndex;</span>
 	}
 
-	public void setCapVolMatrixEntry(final int i, final int j, final double newValue) {
-<span class="nc" id="L199">		capVolatilities[i][j] = newValue;</span>
-<span class="nc" id="L200">	}</span>
+	public void setCapVolMatrixEntry(final int i, final int j, final RandomVariable newValue) {
+<span class="fc" id="L284">		validateVolatility(newValue);</span>
+<span class="fc" id="L285">		capVolatilities[i][j] = newValue;</span>
+<span class="fc" id="L286">	}</span>
 
 	public static String getOffsetCodeFromIndex(final String index) {
-<span class="nc" id="L203">		final String[] split = index.split(&quot;(?&lt;=\\D)(?=\\d)&quot;);</span>
-<span class="nc" id="L204">		return split[split.length-1];</span>
+<span class="fc" id="L289">		final String[] split = index.split(&quot;(?&lt;=\\D)(?=\\d)&quot;);</span>
+<span class="fc" id="L290">		return split[split.length-1];</span>
 	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public CapVolMarketData(
+			final String index,
+			final String discountIndex,
+			final String indexBeforeChange,
+			final CapTenorStructure capTenorStructure,
+			final int[] expiryVectorInMonths,
+			final double[] strikeVector,
+			final double[][] capVolatilities,
+			final double shift,
+			final int underlyingTenorInMonths,
+			final int tenorChangeTimeInMonths,
+			final int underlyingTenorInMonthsBeforeChange) {
+<span class="nc" id="L306">		this(index, discountIndex, indexBeforeChange, capTenorStructure, expiryVectorInMonths, strikeVector, ScalarAdapter.toRandomVariableArray(capVolatilities), shift, underlyingTenorInMonths, tenorChangeTimeInMonths, underlyingTenorInMonthsBeforeChange);</span>
+<span class="nc" id="L307">	}</span>
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public CapVolMarketData(final String index, final String discountIndex, final CapTenorStructure capTenorStructure, final int[] expiryVectorInMonths, final double[] strikeVector, final double[][] capVolatilities, final double shift, final int underlyingTenorInMonths) {
+<span class="nc" id="L311">		this(index, discountIndex, capTenorStructure, expiryVectorInMonths, strikeVector, ScalarAdapter.toRandomVariableArray(capVolatilities), shift, underlyingTenorInMonths);</span>
+<span class="nc" id="L312">	}</span>
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getCapVolDataAsDouble(final int expiry, final double strike) {
+<span class="nc" id="L316">		return ScalarAdapter.toDouble(getCapVolData(expiry, strike));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getCapVolDataAsDouble(final int i, final int j) {
+<span class="nc" id="L321">		return ScalarAdapter.toDouble(getCapVolData(i, j));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getShiftAsDouble() {
+<span class="nc" id="L326">		return ScalarAdapter.toDouble(getShift());</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[][] getVolMatrixAsDouble() {
+<span class="nc" id="L331">		return ScalarAdapter.toDoubleArray(getVolMatrix());</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[] getStrikeVectorAsDouble() {
+<span class="nc" id="L336">		return ScalarAdapter.toDoubleArray(getStrikeVector());</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getStrikeAsDouble(final int j) {
+<span class="nc" id="L341">		return ScalarAdapter.toDouble(getStrike(j));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public void setCapVolMatrixEntry(final int i, final int j, final double newValue) {
+<span class="nc" id="L346">		setCapVolMatrixEntry(i, j, ScalarAdapter.toRandomVariable(newValue));</span>
+<span class="nc" id="L347">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

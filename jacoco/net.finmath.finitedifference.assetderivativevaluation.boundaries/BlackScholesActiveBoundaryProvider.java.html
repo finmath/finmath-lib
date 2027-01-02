@@ -77,7 +77,7 @@ public class BlackScholesActiveBoundaryProvider implements TwoStateActiveBoundar
 	@Override
 	public double getLowerBoundaryValue(final double time, final double stateVariable) {
 <span class="nc" id="L79">		final double t = Math.max(time, EPSILON);</span>
-<span class="nc" id="L80">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(t);</span>
+<span class="nc" id="L80">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(t);</span>
 <span class="nc" id="L81">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / t;</span>
 
 <span class="nc bnc" id="L83" title="All 2 branches missed.">		if (callOrPut == CallOrPut.CALL) {</span>
@@ -90,11 +90,11 @@ public class BlackScholesActiveBoundaryProvider implements TwoStateActiveBoundar
 	@Override
 	public double getUpperBoundaryValue(final double time, final double stateVariable) {
 <span class="nc" id="L92">		final double t = Math.max(time, EPSILON);</span>
-<span class="nc" id="L93">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(t);</span>
+<span class="nc" id="L93">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(t);</span>
 <span class="nc" id="L94">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / t;</span>
 
 <span class="nc bnc" id="L96" title="All 2 branches missed.">		if (callOrPut == CallOrPut.CALL) {</span>
-<span class="nc" id="L97">			final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactor(t);</span>
+<span class="nc" id="L97">			final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactorAsDouble(t);</span>
 <span class="nc" id="L98">			final double dividendYieldRate = -Math.log(discountFactorDividend) / t;</span>
 
 <span class="nc" id="L100">			return stateVariable * Math.exp(-dividendYieldRate * (maturity - time))</span>

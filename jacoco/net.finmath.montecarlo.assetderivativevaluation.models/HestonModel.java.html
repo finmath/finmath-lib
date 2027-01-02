@@ -351,7 +351,7 @@ public class HestonModel extends AbstractProcessModel {
 <span class="fc" id="L351">			final double time		= process.getTime(timeIndex);</span>
 <span class="fc" id="L352">			final double timeNext	= process.getTime(timeIndex+1);</span>
 
-<span class="fc" id="L354">			final double rate = Math.log(discountCurveForForwardRate.getDiscountFactor(time) / discountCurveForForwardRate.getDiscountFactor(timeNext)) / (timeNext-time);</span>
+<span class="fc" id="L354">			final double rate = Math.log(discountCurveForForwardRate.getDiscountFactorAsDouble(time) / discountCurveForForwardRate.getDiscountFactorAsDouble(timeNext)) / (timeNext-time);</span>
 <span class="fc" id="L355">			riskFreeRateAtTimeStep = randomVariableFactory.createRandomVariable(rate);</span>
 <span class="fc" id="L356">		}</span>
 		else {
@@ -422,7 +422,7 @@ public class HestonModel extends AbstractProcessModel {
 	@Override
 	public RandomVariable getNumeraire(MonteCarloProcess process, final double time) {
 <span class="fc bfc" id="L424" title="All 2 branches covered.">		if(discountCurveForDiscountRate != null) {</span>
-<span class="fc" id="L425">			return randomVariableFactory.createRandomVariable(1.0/discountCurveForDiscountRate.getDiscountFactor(time));</span>
+<span class="fc" id="L425">			return randomVariableFactory.createRandomVariable(1.0/discountCurveForDiscountRate.getDiscountFactorAsDouble(time));</span>
 		}
 		else {
 <span class="fc" id="L428">			return discountRate.mult(time).exp();</span>

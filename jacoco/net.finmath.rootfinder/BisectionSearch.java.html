@@ -103,8 +103,8 @@ public class BisectionSearch implements RootFinder {
 <span class="fc" id="L103">			nextPoint = (points[1] + points[0]) / 2.0;</span>
 
 			// Savety belt: check if still improve or if we have reached machine accuracy
-<span class="pc bpc" id="L106" title="1 of 2 branches missed.">			if(points[1]-points[0] &gt;= accuracy) {</span>
-<span class="nc" id="L107">				isDone = true;</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">			if(points[1]-points[0] &gt;= accuracy) {</span>
+<span class="fc" id="L107">				isDone = true;</span>
 			}
 
 			// Update accuracy

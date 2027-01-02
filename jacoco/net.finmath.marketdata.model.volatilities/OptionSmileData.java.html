@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OptionSmileData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatilities</a> &gt; <span class="el_source">OptionSmileData.java</span></div><h1>OptionSmileData.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
+
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -18,54 +23,86 @@ public class OptionSmileData{
 	private final String underlying;
 	private final LocalDate referenceDate;
 	private final double[] strikes;
+	private final RandomVariable[] strikeInputs;
 	private final double maturity;
 	private final HashMap&lt;Double,OptionData&gt; smile;
 
-<span class="fc" id="L24">	public OptionSmileData(final String underlying, final LocalDate referenceDate, final double[] strikes, final double maturity, final double[] values, final QuotingConvention convention){</span>
-<span class="pc bpc" id="L25" title="1 of 2 branches missed.">		if(strikes.length != values.length) {</span>
-<span class="nc" id="L26">			throw new IllegalArgumentException(&quot;Number of strikes and market quotes does not coincide&quot;);</span>
+	public OptionSmileData(final String underlying, final LocalDate referenceDate, final double[] strikes, final double maturity, final RandomVariable[] values, final QuotingConvention convention){
+<span class="fc" id="L31">		this(underlying,referenceDate,passiveStrikes(strikes),maturity,values,convention);</span>
+<span class="fc" id="L32">	}</span>
+
+	/**
+	 * Construct a smile retaining selected deterministic node strikes. Map keys are
+	 * numerical snapshots, while conversion and supported interpolation use the RVs.
+	 * @param underlying Underlying identity.
+	 * @param referenceDate Time origin.
+	 * @param strikes Selected deterministic node strikes.
+	 * @param maturity Passive expiry.
+	 * @param values Selected quotes.
+	 * @param convention Quote units.
+	 */
+<span class="fc" id="L44">	public OptionSmileData(final String underlying, final LocalDate referenceDate, final RandomVariable[] strikes, final double maturity, final RandomVariable[] values, final QuotingConvention convention){</span>
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">		if(strikes.length != values.length) {</span>
+<span class="nc" id="L46">			throw new IllegalArgumentException(&quot;Number of strikes and market quotes does not coincide&quot;);</span>
 		}else {
-<span class="fc" id="L28">			final int numberOfQuotes = strikes.length;</span>
-<span class="fc" id="L29">			smile = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L30" title="All 2 branches covered.">			for(int i = 0; i&lt; numberOfQuotes; i++) {</span>
-<span class="fc" id="L31">				smile.put(strikes[i],new OptionData(underlying, referenceDate, strikes[i],maturity,values[i], convention)) ;</span>
+<span class="fc" id="L48">			final int numberOfQuotes = strikes.length;</span>
+<span class="fc" id="L49">			smile = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L50">			this.strikes = new double[numberOfQuotes];</span>
+<span class="fc" id="L51">			this.strikeInputs = strikes.clone();</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">			for(int i = 0; i&lt; numberOfQuotes; i++) {</span>
+<span class="fc" id="L53">				final OptionData option = new OptionData(underlying, referenceDate, strikes[i],maturity,values[i], convention);</span>
+<span class="fc" id="L54">				this.strikes[i] = option.getStrikeAsDouble();</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">				if(smile.put(option.getStrikeAsDouble(),option) != null) { throw new IllegalArgumentException(&quot;Duplicate strike snapshot key.&quot;); }</span>
 			}
-<span class="fc" id="L33">			this.underlying = underlying;</span>
-<span class="fc" id="L34">			this.referenceDate = referenceDate;</span>
-<span class="fc" id="L35">			this.strikes = strikes;</span>
-<span class="fc" id="L36">			this.maturity = maturity;</span>
+<span class="fc" id="L57">			this.underlying = underlying;</span>
+<span class="fc" id="L58">			this.referenceDate = referenceDate;</span>
+<span class="fc" id="L59">			this.maturity = maturity;</span>
 		}
-<span class="fc" id="L38">	}</span>
+<span class="fc" id="L61">	}</span>
 
 	public String getUnderlying() {
-<span class="fc" id="L41">		return underlying;</span>
+<span class="fc" id="L64">		return underlying;</span>
 	}
 
 	public LocalDate getReferenceDate() {
-<span class="fc" id="L45">		return referenceDate;</span>
+<span class="fc" id="L68">		return referenceDate;</span>
 	}
 
-	public double[] getStrikes() {
-<span class="fc" id="L49">		return strikes;</span>
+	public double[] getStrikesAsDouble() {
+<span class="fc" id="L72">		return strikes.clone();</span>
+	}
+
+	/** @return Defensive array of original selected strike inputs. */
+<span class="fc" id="L76">	public RandomVariable[] getStrikes() { return strikeInputs.clone(); }</span>
+
+	private static RandomVariable[] passiveStrikes(final double[] strikes) {
+<span class="fc" id="L79">		final RandomVariable[] result = new RandomVariable[strikes.length];</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">		for(int i=0;i&lt;strikes.length;i++) { result[i]=new Scalar(strikes[i]); }</span>
+<span class="fc" id="L81">		return result;</span>
 	}
 
 	public double getMaturity() {
-<span class="fc" id="L53">		return maturity;</span>
+<span class="fc" id="L85">		return maturity;</span>
 	}
 
 	public HashMap&lt;Double, OptionData&gt; getSmile() {
-<span class="fc" id="L57">		return smile;</span>
+<span class="fc" id="L89">		return new HashMap&lt;&gt;(smile);</span>
 	}
 
 	public OptionData getOption(final double strike) {
-<span class="fc" id="L61">		return smile.get(strike);</span>
+<span class="fc" id="L93">		return smile.get(strike);</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="nc" id="L66">		return &quot;EquityOptionSmile [underlying=&quot; + underlying + &quot;, strikes=&quot; + Arrays.toString(strikes)</span>
+<span class="nc" id="L98">		return &quot;EquityOptionSmile [underlying=&quot; + underlying + &quot;, strikes=&quot; + Arrays.toString(strikes)</span>
 		+ &quot;, maturity=&quot; + maturity + &quot;, smile=&quot; + smile + &quot;]&quot;;
 	}
 
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public OptionSmileData(final String underlying, final LocalDate referenceDate, final double[] strikes, final double maturity, final double[] values, final QuotingConvention convention) {
+<span class="fc" id="L105">		this(underlying, referenceDate, strikes, maturity, ScalarAdapter.toRandomVariableArray(values), convention);</span>
+<span class="fc" id="L106">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

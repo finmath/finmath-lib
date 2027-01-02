@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.AbstractCurve;
 import net.finmath.marketdata.model.curves.CurveBuilder;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * A curve, which models exponential decay of correlation from one point in time to another, according to
@@ -36,34 +38,34 @@ public class ExponentialCorrelationCurve extends AbstractCurve implements Clonea
 	 * @param correlationDecay The rate at which the correlation decays
 	 */
 	public ExponentialCorrelationCurve(final String name, final LocalDate referenceDate, final double termination, final double correlationDecay) {
-<span class="fc" id="L39">		super(name, referenceDate);</span>
+<span class="fc" id="L41">		super(name, referenceDate);</span>
 
-<span class="fc" id="L41">		this.termination = termination;</span>
-<span class="fc" id="L42">		this.correlationDecay = correlationDecay;</span>
-<span class="fc" id="L43">	}</span>
+<span class="fc" id="L43">		this.termination = termination;</span>
+<span class="fc" id="L44">		this.correlationDecay = correlationDecay;</span>
+<span class="fc" id="L45">	}</span>
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
-<span class="pc bpc" id="L47" title="1 of 2 branches missed.">		if(time &gt; termination) {</span>
-<span class="nc" id="L48">			return 1.0;</span>
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">		if(time &gt; termination) {</span>
+<span class="nc" id="L50">			return new Scalar(1.0);</span>
 		} else {
-<span class="fc" id="L50">			return Math.exp(correlationDecay *(time -termination));</span>
+<span class="fc" id="L52">			return new Scalar(Math.exp(correlationDecay * (time - termination)));</span>
 		}
 	}
 
 	@Override
 	public CurveBuilder getCloneBuilder() {
-<span class="nc" id="L56">		throw new UnsupportedOperationException(&quot;This class does not allow to add points.&quot;);</span>
+<span class="nc" id="L58">		throw new UnsupportedOperationException(&quot;This class does not allow to add points.&quot;);</span>
 	}
 
 	@Override
-	public double[] getParameter() {
-<span class="nc" id="L61">		return new double[]{termination, correlationDecay};</span>
+	public RandomVariable[] getParameter() {
+<span class="nc" id="L63">		return new RandomVariable[] {new Scalar(termination), new Scalar(correlationDecay)};</span>
 	}
 
 	@Override
 	public void setParameter(final double[] parameter) {
-<span class="nc" id="L66">		throw new UnsupportedOperationException(&quot;This class is immutable.&quot;);</span>
+<span class="nc" id="L68">		throw new UnsupportedOperationException(&quot;This class is immutable.&quot;);</span>
 	}
 
 }

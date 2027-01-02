@@ -5,13 +5,22 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * A discount curve derived from other discount curves by multiplying the discount factors.
+ *
+ * &lt;p&gt;This derived curve has no independent parameter vector. Component RV
+ * dependencies remain active. Object-based constructors retain those specific
+ * immutable component snapshots; name-based constructors, where offered, resolve
+ * components from the valuation model on each call.
  *
  * @author Christian Fries
  * @version 1.1
@@ -34,11 +43,11 @@ public class DiscountCurveFromProductOfCurves extends AbstractCurve implements S
 	 * @param curveNames Argument list or array of curve names.
 	 */
 	public DiscountCurveFromProductOfCurves(final String name, final LocalDate referenceDate, final String... curveNames) {
-<span class="nc" id="L37">		super(name, referenceDate);</span>
+<span class="fc" id="L46">		super(name, referenceDate);</span>
 
-<span class="nc" id="L39">		this.curveNames = curveNames;</span>
-<span class="nc" id="L40">		this.curves = null;</span>
-<span class="nc" id="L41">	}</span>
+<span class="fc" id="L48">		this.curveNames = curveNames.clone();</span>
+<span class="fc" id="L49">		this.curves = null;</span>
+<span class="fc" id="L50">	}</span>
 
 	/**
 	 * Create a discount curve using one or more given curves.
@@ -48,58 +57,72 @@ public class DiscountCurveFromProductOfCurves extends AbstractCurve implements S
 	 * @param curves Argument list or array of curves.
 	 */
 	public DiscountCurveFromProductOfCurves(final String name, final LocalDate referenceDate, final DiscountCurve... curves) {
-<span class="nc" id="L51">		super(name, referenceDate);</span>
+<span class="fc" id="L60">		super(name, referenceDate);</span>
 
-<span class="nc" id="L53">		this.curveNames = null;</span>
-<span class="nc" id="L54">		this.curves = curves;</span>
-<span class="nc" id="L55">	}</span>
+<span class="fc" id="L62">		this.curveNames = null;</span>
+<span class="fc" id="L63">		this.curves = curves.clone();</span>
+<span class="fc" id="L64">	}</span>
 
 	@Override
-	public double getDiscountFactor(final double maturity) {
-<span class="nc" id="L59">		return getDiscountFactor(null, maturity);</span>
+	public RandomVariable getDiscountFactor(final double maturity) {
+<span class="fc" id="L68">		return getDiscountFactor(null, maturity);</span>
 	}
 
 	@Override
-	public double getDiscountFactor(final AnalyticModel model, final double maturity) {
-<span class="nc" id="L64">		double discountFactor = 1.0;</span>
+	public RandomVariable getDiscountFactor(final AnalyticModel model, final double maturity) {
+<span class="fc" id="L73">		RandomVariable discountFactor = new Scalar(1.0);</span>
 
-<span class="nc bnc" id="L66" title="All 2 branches missed.">		if(curveNames != null) {</span>
-<span class="nc bnc" id="L67" title="All 2 branches missed.">			if(model == null) {</span>
-<span class="nc" id="L68">				throw new IllegalArgumentException(&quot;This object requires that a reference to an AnalyticModel is passed to a call this method.&quot;);</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">		if(curveNames != null) {</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">			if(model == null) {</span>
+<span class="nc" id="L77">				throw new IllegalArgumentException(&quot;This object requires that a reference to an AnalyticModel is passed to a call this method.&quot;);</span>
 			}
 
-<span class="nc bnc" id="L71" title="All 2 branches missed.">			for(final String curveName : curveNames) {</span>
-<span class="nc" id="L72">				discountFactor *= model.getDiscountCurve(curveName).getDiscountFactor(model, maturity);</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">			for(final String curveName : curveNames) {</span>
+<span class="fc" id="L81">				discountFactor = discountFactor.mult(model.getDiscountCurve(curveName).getDiscountFactor(model, maturity));</span>
 			}
 		}
 		else {
-<span class="nc bnc" id="L76" title="All 2 branches missed.">			for(final DiscountCurve curve : curves) {</span>
-<span class="nc" id="L77">				discountFactor *= curve.getDiscountFactor(model, maturity);</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">			for(final DiscountCurve curve : curves) {</span>
+<span class="fc" id="L86">				discountFactor = discountFactor.mult(curve.getDiscountFactor(model, maturity));</span>
 			}
 		}
 
-<span class="nc" id="L81">		return discountFactor;</span>
+<span class="fc" id="L90">		return discountFactor;</span>
 	}
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
-<span class="nc" id="L86">		return getDiscountFactor(model, time);</span>
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+<span class="nc" id="L95">		return getDiscountFactor(model, time);</span>
 	}
 
 
 	@Override
-	public double[] getParameter() {
-<span class="nc" id="L92">		return null;</span>
+	public RandomVariable[] getParameter() {
+<span class="nc" id="L101">		return null;</span>
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
-<span class="nc" id="L97">	}</span>
+	public void setParameter(final RandomVariable[] parameter) {
+<span class="nc" id="L106">	}</span>
 
 	@Override
 	public CurveBuilder getCloneBuilder() {
-		// TODO Auto-generated method stub
-<span class="nc" id="L102">		return null;</span>
+<span class="nc" id="L110">		throw new UnsupportedOperationException(&quot;Product curves have no point builder; modify their component curves.&quot;);</span>
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L114">	public double getDiscountFactorAsDouble(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(maturity)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L117">	public double getDiscountFactorAsDouble(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(model, maturity)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L120">	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L123">	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L126">	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

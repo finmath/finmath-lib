@@ -149,7 +149,7 @@ public class SABRVolatilityCubeParallelFactory {
 
 <span class="fc" id="L150">				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);</span>
 <span class="fc" id="L151">				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);</span>
-<span class="fc" id="L152">				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);</span>
+<span class="fc" id="L152">				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);</span>
 
 <span class="fc" id="L154">				swapRateList.add(swapRate);</span>
 			}
@@ -195,11 +195,11 @@ public class SABRVolatilityCubeParallelFactory {
 
 <span class="fc" id="L196">				final Schedule floatSchedule = floatMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);</span>
 <span class="fc" id="L197">				final Schedule fixSchedule = fixMetaSchedule.generateSchedule(referenceDate, maturityDate, terminationDate);</span>
-<span class="fc" id="L198">				final double swapRate = Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);</span>
+<span class="fc" id="L198">				final double swapRate = Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(forwardCurveName), model);</span>
 
 <span class="fc" id="L200">				final double matFraction = floatSchedule.getPeriodStart(0);</span>
 <span class="fc" id="L201">				final double termFraction = floatSchedule.getPeriodEnd(floatSchedule.getNumberOfPeriods()-1);</span>
-<span class="fc" id="L202">				valuesArray[index++] = 0.01 * physicalATMSwaptionsVolatilities.getValue(maturity, termination, 0)</span>
+<span class="fc" id="L202">				valuesArray[index++] = 0.01 * physicalATMSwaptionsVolatilities.getValueAsDouble(maturity, termination, 0)</span>
 <span class="fc" id="L203">						/ tempCube.getValue(termFraction, matFraction, swapRate, net.finmath.marketdata.model.volatilities.VolatilitySurface.QuotingConvention.VOLATILITYNORMAL);</span>
 <span class="fc" id="L204">			}</span>
 <span class="fc" id="L205">		}</span>

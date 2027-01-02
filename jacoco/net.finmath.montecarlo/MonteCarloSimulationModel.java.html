@@ -73,19 +73,34 @@ public interface MonteCarloSimulationModel extends Model {
 	RandomVariable getRandomVariableForConstant(double value);
 
 	/**
-	 * This method returns the weights of a weighted Monte Carlo method (the probability density).
+	 * Returns the Monte Carlo path weights at the given time index.
+	 * See {@link #getMonteCarloWeights(double)} for the conversion from path probabilities
+	 * to mean-one weights for weighted averages and variances.
 	 *
 	 * @param timeIndex Time index at which the process should be observed
-	 * @return A vector of positive weights which sums up to one
+	 * @return The positive path weights.
 	 * @throws net.finmath.exception.CalculationException Thrown if the valuation fails, specific cause may be available via the &lt;code&gt;cause()&lt;/code&gt; method.
 	 */
 	RandomVariable getMonteCarloWeights(int timeIndex) throws CalculationException;
 
 	/**
-	 * This method returns the weights of a weighted Monte Carlo method (the probability density).
+	 * Returns the Monte Carlo path weights {@code p(t)} at time {@code t}.
+	 * For {@code n = getNumberOfPaths()} equally likely paths, each path has probability mass
+	 * {@code 1.0 / n}. With likelihood ratio weighting, the sum of the weights may differ
+	 * from one in a finite simulation.
+	 * &lt;p&gt;
+	 * To value a payment due at time {@code T} at an earlier time {@code t}, use the pathwise ratio {@code p(T) / p(t)}.
+	 * A common scale factor at both times cancels in this ratio. A direct sum of weighted payoffs
+	 * uses the probability masses themselves.
+	 * &lt;/p&gt;
+	 * &lt;p&gt;
+	 * For path probabilities {@code p} summing to one, pass {@code p.mult(getNumberOfPaths())} to
+	 * {@link RandomVariable#getAverage(RandomVariable)} or {@link RandomVariable#getVariance(RandomVariable)}.
+	 * The resulting weights have mean one and represent the density relative to the uniform empirical measure.
+	 * &lt;/p&gt;
 	 *
 	 * @param time Time at which the process should be observed
-	 * @return A vector of positive weights which sums up to one
+	 * @return The positive path weights.
 	 * @throws net.finmath.exception.CalculationException Thrown if the valuation fails, specific cause may be available via the &lt;code&gt;cause()&lt;/code&gt; method.
 	 */
 	RandomVariable getMonteCarloWeights(double time) throws CalculationException;

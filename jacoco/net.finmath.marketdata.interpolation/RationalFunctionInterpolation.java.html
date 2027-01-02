@@ -1,0 +1,545 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RationalFunctionInterpolation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.interpolation</a> &gt; <span class="el_source">RationalFunctionInterpolation.java</span></div><h1>RationalFunctionInterpolation.java</h1><pre class="source lang-java linenums">/*
+ * (c) Copyright Christian P. Fries, Germany. Contact: email@christian-fries.de.
+ *
+ * Created on 28.05.2004
+ */
+package net.finmath.marketdata.interpolation;
+
+import java.io.IOException;
+import java.io.Serializable;
+import java.util.Objects;
+
+import net.finmath.stochastic.Scalar;
+import net.finmath.stochastic.RandomVariable;
+
+/**
+ * This class provides methodologies to interpolate given sample points by
+ * rational functions, that is, given interpolation points (x&lt;sub&gt;i&lt;/sub&gt;,y&lt;sub&gt;i&lt;/sub&gt;)
+ * the class provides a continuous function y = f(x) where
+ * &lt;ul&gt;
+ * 	&lt;li&gt;
+ * 		f(x&lt;sub&gt;i&lt;/sub&gt;) = y&lt;sub&gt;i&lt;/sub&gt; and
+ * 	&lt;/li&gt;
+ * &lt;li&gt;
+ *		for x&lt;sub&gt;i&lt;/sub&gt; &amp;lt; x &amp;lt; x&lt;sub&gt;i+1&lt;/sub&gt; the function is a fraction of two polynomes
+ * f(x) = (sum a&lt;sub&gt;j&lt;/sub&gt; x&lt;sup&gt;j&lt;/sup&gt;) / (sum b&lt;sub&gt;k&lt;/sub&gt; x&lt;sup&gt;k&lt;/sup&gt;).
+ * &lt;/li&gt;
+ * &lt;/ul&gt;
+ *
+ * This setup comprises linear interpolation (for which the function is C&lt;sup&gt;0&lt;/sup&gt;) and
+ * cubic spline interpolation (for which the function is C&lt;sup&gt;1&lt;/sup&gt;).
+ *
+ * &lt;p&gt;Double abscissae are passive. The RV-abscissa overload retains selected
+ * coordinate and ordinate dependencies, including scenario-valued knot geometry. Cubic splines
+ * have natural (zero second derivative) endpoints. Akima with fewer than four
+ * points uses this natural spline; harmonic splines with two points are linear.
+ * A single point defines a constant function. At knots the original ordinate is
+ * returned. Branch and limiter derivatives hold the selected regime fixed,
+ * selecting the nonpositive branch at equality; absolute-value derivatives use
+ * the RV backend convention (the AAD backend selects +1 at zero). Harmonic
+ * endpoints use the standard three-times-secant monotonicity bound.
+ * Inputs are defensively copied; lazy coefficients belong to this instance.
+ *
+ * @author Christian Fries
+ * @version 1.3
+ */
+public class RationalFunctionInterpolation implements Serializable {
+
+	private static final long serialVersionUID = 1L;
+
+<span class="fc" id="L50">	public enum InterpolationMethod {</span>
+		/** Constant interpolation. Synonym of PIECEWISE_CONSTANT_LEFTPOINT. **/
+<span class="fc" id="L52">		PIECEWISE_CONSTANT,</span>
+		/** Constant interpolation. Right continuous, i.e. using the value of the left end point of the interval. **/
+<span class="fc" id="L54">		PIECEWISE_CONSTANT_LEFTPOINT,</span>
+		/** Constant interpolation using the value of the right end point of the interval. **/
+<span class="fc" id="L56">		PIECEWISE_CONSTANT_RIGHTPOINT,</span>
+		/** Linear interpolation. **/
+<span class="fc" id="L58">		LINEAR,</span>
+		/** Cubic spline interpolation. **/
+<span class="fc" id="L60">		CUBIC_SPLINE,</span>
+		/** Akima interpolation (C1 sub-spline interpolation). **/
+<span class="fc" id="L62">		AKIMA,</span>
+		/** Akima interpolation (C1 sub-spline interpolation) with a smoothing in the weights. **/
+<span class="fc" id="L64">		AKIMA_CONTINUOUS,</span>
+		/** Harmonic spline interpolation (C1 sub-spline interpolation). **/
+<span class="fc" id="L66">		HARMONIC_SPLINE,</span>
+		/** Harmonic spline interpolation (C1 sub-spline interpolation) with a monotonic filtering at the boundary points. **/
+<span class="fc" id="L68">		HARMONIC_SPLINE_WITH_MONOTONIC_FILTERING</span>
+
+	}
+
+<span class="fc" id="L72">	public enum ExtrapolationMethod {</span>
+		/** Extrapolation using the interpolation function of the adjacent interval **/
+<span class="fc" id="L74">		DEFAULT,</span>
+		/** Constant extrapolation. **/
+<span class="fc" id="L76">		CONSTANT,</span>
+		/** Linear extrapolation. **/
+<span class="fc" id="L78">		LINEAR</span>
+	}
+
+	// The curve to interpolate
+	private final RandomVariableGridInterpolation randomVariableGrid;
+	private final double[]	points; // times (i.e. double[])
+	private final RandomVariable[]	values;
+
+<span class="fc" id="L86">	private InterpolationMethod	interpolationMethod = InterpolationMethod.LINEAR;</span>
+<span class="fc" id="L87">	private ExtrapolationMethod	extrapolationMethod = ExtrapolationMethod.DEFAULT;</span>
+
+	private static class RationalFunction implements Serializable {
+		private static final long serialVersionUID = 1L;
+		private final RandomVariable[] coefficientsNumerator;
+		private final RandomVariable[] coefficientsDenominator;
+
+		/**
+		 * Create a rational interpolation function.
+		 *
+		 * @param coefficientsNumerator The coefficients of the polynomial of the numerator, in increasing order.
+		 * @param coefficientsDenominator The coefficients of the polynomial of the denominator, in increasing order.
+		 */
+		RationalFunction(final RandomVariable[] coefficientsNumerator, final RandomVariable[]coefficientsDenominator) {
+<span class="nc" id="L101">			super();</span>
+<span class="nc" id="L102">			this.coefficientsNumerator = coefficientsNumerator;</span>
+<span class="nc" id="L103">			this.coefficientsDenominator = coefficientsDenominator;</span>
+<span class="nc" id="L104">		}</span>
+
+		/**
+		 * Create a polynomial interpolation function.
+		 *
+		 * @param coefficients The coefficients of the polynomial, in increasing order.
+		 */
+		RationalFunction(final RandomVariable[] coefficients) {
+<span class="fc" id="L112">			super();</span>
+<span class="fc" id="L113">			coefficientsNumerator = coefficients;</span>
+<span class="fc" id="L114">			coefficientsDenominator = null;</span>
+<span class="fc" id="L115">		}</span>
+
+		/**
+		 * Returns the value for a given arguments.
+		 *
+		 * @param x Given argument.
+		 * @return Returns the value for the given argument.
+		 */
+		public RandomVariable getValue(final double x)
+		{
+<span class="fc" id="L125">			RandomVariable numerator = coefficientsNumerator[coefficientsNumerator.length-1];</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">			for(int i=coefficientsNumerator.length-2; i&gt;=0; i--) {</span>
+<span class="fc" id="L127">				numerator = numerator.mult(x).add(coefficientsNumerator[i]);</span>
+			}
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">			if(coefficientsDenominator == null) {</span>
+<span class="fc" id="L130">				return numerator;</span>
+			}
+<span class="nc" id="L132">			RandomVariable denominator = coefficientsDenominator[coefficientsDenominator.length-1];</span>
+<span class="nc bnc" id="L133" title="All 2 branches missed.">			for(int i=coefficientsDenominator.length-2; i&gt;=0; i--) {</span>
+<span class="nc" id="L134">				denominator = denominator.mult(x).add(coefficientsDenominator[i]);</span>
+			}
+<span class="nc" id="L136">			return numerator.div(denominator);</span>
+		}
+		private RandomVariable getValue(final RandomVariable x) {
+<span class="fc" id="L139">			RandomVariable numerator = coefficientsNumerator[coefficientsNumerator.length-1];</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">			for(int i=coefficientsNumerator.length-2; i&gt;=0; i--) {</span>
+<span class="fc" id="L141">				numerator = numerator.mult(x).add(coefficientsNumerator[i]);</span>
+			}
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">			if(coefficientsDenominator == null) {</span>
+<span class="fc" id="L144">				return numerator;</span>
+			}
+<span class="nc" id="L146">			RandomVariable denominator = coefficientsDenominator[coefficientsDenominator.length-1];</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">			for(int i=coefficientsDenominator.length-2; i&gt;=0; i--) {</span>
+<span class="nc" id="L148">				denominator = denominator.mult(x).add(coefficientsDenominator[i]);</span>
+			}
+<span class="nc" id="L150">			return numerator.div(denominator);</span>
+		}
+
+	}
+
+	// The interpolated curve - a rational function for each interval (one less than number of points)
+	private RationalFunction[]	interpolatingRationalFunctions;
+<span class="fc" id="L157">	private transient Object		interpolatingRationalFunctionsLazyInitLock = new Object();</span>
+
+	/**
+	 * Generate a rational function interpolation from a given set of points.
+	 *
+	 * @param points The array of the x&lt;sub&gt;i&lt;/sub&gt; sample points of a function y=f(x).
+	 * @param values The corresponding array of the y&lt;sub&gt;i&lt;/sub&gt; sample values to the sample points x&lt;sub&gt;i&lt;/sub&gt;.
+	 */
+	public RationalFunctionInterpolation(final double[] points, final RandomVariable[] values) {
+<span class="fc" id="L166">		this(points, values, InterpolationMethod.LINEAR, ExtrapolationMethod.DEFAULT);</span>
+<span class="fc" id="L167">	}</span>
+
+	/**
+	 * Generate a rational function interpolation from a given set of points using
+	 * the specified interpolation and extrapolation method.
+	 *
+	 * @param points The array of the x&lt;sub&gt;i&lt;/sub&gt; sample points of a function y=f(x).
+	 * @param values The corresponding array of the y&lt;sub&gt;i&lt;/sub&gt; sample values to the sample points x&lt;sub&gt;i&lt;/sub&gt;.
+	 * @param interpolationMethod The interpolation method to be used.
+	 * @param extrapolationMethod The extrapolation method to be used.
+	 */
+<span class="fc" id="L178">	public RationalFunctionInterpolation(final double[] points, final RandomVariable[] values,  final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod) {</span>
+<span class="pc bpc" id="L179" title="1 of 4 branches missed.">		if(points.length == 0 || points.length != values.length) {</span>
+<span class="fc" id="L180">			throw new IllegalArgumentException(&quot;Interpolation requires equally sized nonempty point and value arrays.&quot;);</span>
+		}
+<span class="fc" id="L182">		this.randomVariableGrid = null;</span>
+<span class="fc" id="L183">		this.points = points.clone();</span>
+<span class="fc" id="L184">		this.values = values.clone();</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">		for(int i=0; i&lt;points.length; i++) {</span>
+<span class="pc bpc" id="L186" title="1 of 6 branches missed.">			if(!Double.isFinite(points[i]) || (i&gt;0 &amp;&amp; points[i] &lt;= points[i-1])) {</span>
+<span class="fc" id="L187">				throw new IllegalArgumentException(&quot;Interpolation points must be finite and strictly increasing.&quot;);</span>
+			}
+<span class="fc" id="L189">			Objects.requireNonNull(values[i], &quot;Interpolation value&quot;);</span>
+		}
+<span class="fc" id="L191">		this.interpolationMethod = Objects.requireNonNull(interpolationMethod, &quot;Interpolation method&quot;);</span>
+<span class="fc" id="L192">		this.extrapolationMethod = Objects.requireNonNull(extrapolationMethod, &quot;Extrapolation method&quot;);</span>
+<span class="fc" id="L193">	}</span>
+
+	/**
+	 * Constructs an interpolation with selected RV knot coordinates and ordinates.
+	 * All coefficient geometry, including natural-spline triangular solves, remains
+	 * RV-valued. Interval/limiter decisions hold their local regime fixed. Knots must
+	 * remain finite and strictly increasing on every path; duplicates and crossings
+	 * are explicitly rejected. Query-knot conventions match the active-query overload.
+	 * This overload supports all interpolation/extrapolation modes, while the
+	 * double-knot constructors retain their existing fast passive-geometry path.
+	 * @param points Selected knot coordinates in fixed order.
+	 * @param values Selected ordinates.
+	 * @param interpolationMethod Interpolation mode.
+	 * @param extrapolationMethod Extrapolation mode.
+	 */
+	public RationalFunctionInterpolation(final RandomVariable[] points, final RandomVariable[] values,
+<span class="fc" id="L209">			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod) {</span>
+<span class="fc" id="L210">		this.randomVariableGrid = new RandomVariableGridInterpolation(points,values,interpolationMethod,extrapolationMethod);</span>
+<span class="fc" id="L211">		this.points = new double[0];</span>
+<span class="fc" id="L212">		this.values = values.clone();</span>
+<span class="fc" id="L213">		this.interpolationMethod = interpolationMethod;</span>
+<span class="fc" id="L214">		this.extrapolationMethod = extrapolationMethod;</span>
+<span class="fc" id="L215">	}</span>
+
+	/** @param points Selected knot coordinates. @param values Selected ordinates. */
+	public RationalFunctionInterpolation(final RandomVariable[] points, final RandomVariable[] values) {
+<span class="fc" id="L219">		this(points,values,InterpolationMethod.LINEAR,ExtrapolationMethod.DEFAULT);</span>
+<span class="fc" id="L220">	}</span>
+
+
+	/**
+	 * Returns the interpolation method used.
+	 *
+	 * @return Returns the interpolationMethod.
+	 */
+	public InterpolationMethod getInterpolationMethod() {
+<span class="nc" id="L229">		return interpolationMethod;</span>
+	}
+
+	/**
+	 * Get an interpolated value for a given argument x.
+	 *
+	 * @param x The abscissa at which the interpolation should be performed.
+	 * @return The interpolated value (ordinate).
+	 */
+	public RandomVariable getValue(final double x) // x is time
+	{
+<span class="fc bfc" id="L240" title="All 2 branches covered.">		if(randomVariableGrid != null) { return randomVariableGrid.getValue(new Scalar(x)); }</span>
+<span class="pc bpc" id="L241" title="1 of 2 branches missed.">		if(Double.isNaN(x)) {</span>
+<span class="nc" id="L242">			throw new IllegalArgumentException(&quot;Interpolation argument must not be NaN.&quot;);</span>
+		}
+<span class="fc bfc" id="L244" title="All 2 branches covered.">		if(points.length == 1) {</span>
+<span class="fc" id="L245">			return values[0];</span>
+		}
+<span class="fc" id="L247">		synchronized(interpolatingRationalFunctionsLazyInitLock) {</span>
+<span class="fc bfc" id="L248" title="All 2 branches covered.">			if(interpolatingRationalFunctions == null) {</span>
+<span class="fc" id="L249">				doCreateRationalFunctions();</span>
+			}
+<span class="fc" id="L251">		}</span>
+
+		// Get interpolating rational function for the given point x
+<span class="fc" id="L254">		final int pointIndex = java.util.Arrays.binarySearch(points, x);</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">		if(pointIndex &gt;= 0) {</span>
+<span class="fc" id="L256">			return values[pointIndex];</span>
+		}
+
+<span class="fc" id="L259">		int intervalIndex = -pointIndex-2;</span>
+
+		// Check for extrapolation
+<span class="fc bfc" id="L262" title="All 2 branches covered.">		if(intervalIndex &lt; 0) {</span>
+			// Extrapolation
+<span class="fc bfc" id="L264" title="All 2 branches covered.">			if(extrapolationMethod == ExtrapolationMethod.CONSTANT) {</span>
+<span class="fc" id="L265">				return values[0];</span>
+<span class="fc bfc" id="L266" title="All 2 branches covered.">			} else if(extrapolationMethod == ExtrapolationMethod.LINEAR) {</span>
+<span class="fc" id="L267">				return values[0].add((values[1].sub(values[0])).div(points[1]-points[0]).mult(x-points[0]));</span>
+			} else {
+<span class="fc" id="L269">				intervalIndex = 0;</span>
+			}
+		}
+<span class="fc bfc" id="L272" title="All 2 branches covered.">		else if(intervalIndex &gt; points.length-2) {</span>
+			// Extrapolation
+<span class="fc bfc" id="L274" title="All 2 branches covered.">			if(extrapolationMethod == ExtrapolationMethod.CONSTANT) {</span>
+<span class="fc" id="L275">				return values[points.length-1];</span>
+<span class="fc bfc" id="L276" title="All 2 branches covered.">			} else if(extrapolationMethod == ExtrapolationMethod.LINEAR) {</span>
+<span class="fc" id="L277">				return values[points.length-1].add((values[points.length-2].sub(values[points.length-1])).div(points[points.length-2]-points[points.length-1]).mult(x-points[points.length-1]));</span>
+			} else {
+<span class="fc" id="L279">				intervalIndex = points.length-2;</span>
+			}
+		}
+
+<span class="fc" id="L283">		final RationalFunction rationalFunction = interpolatingRationalFunctions[intervalIndex];</span>
+
+		// Calculate interpolating value
+<span class="fc" id="L286">		return rationalFunction.getValue(x-points[intervalIndex]);</span>
+	}
+
+	/**
+	 * Evaluates an active or pathwise abscissa without extracting its economic value.
+	 * Interval selection is a passive local-regime boundary; within the selected
+	 * interval both abscissa and ordinate derivatives are retained. At smooth knots
+	 * the right interval is selected, except at the final knot where the left is
+	 * selected. Piecewise-constant modes return the exact knot ordinate and zero
+	 * local abscissa derivative. Extrapolation conventions match the scalar overload.
+	 * This overload evaluates interval polynomials pathwise and does not cache query graphs.
+	 * @param x Active or passive query abscissa.
+	 * @return Interpolated values with dependencies on x and the ordinates.
+	 */
+	public RandomVariable getValue(final RandomVariable x) {
+<span class="fc bfc" id="L301" title="All 2 branches covered.">		if(randomVariableGrid != null) { return randomVariableGrid.getValue(x); }</span>
+<span class="pc bpc" id="L302" title="1 of 2 branches missed.">		if(points.length == 1) {</span>
+<span class="nc" id="L303">			return values[0];</span>
+		}
+<span class="fc" id="L305">		synchronized(interpolatingRationalFunctionsLazyInitLock) {</span>
+<span class="fc bfc" id="L306" title="All 2 branches covered.">			if(interpolatingRationalFunctions == null) {</span>
+<span class="fc" id="L307">				doCreateRationalFunctions();</span>
+			}
+<span class="fc" id="L309">		}</span>
+<span class="fc" id="L310">		final RandomVariable one = new Scalar(1.0);</span>
+<span class="fc" id="L311">		final RandomVariable zero = new Scalar(0.0);</span>
+		// Only comparison masks are detached; x remains active in every polynomial.
+<span class="fc" id="L313">		final RandomVariable comparison = x.getValues();</span>
+<span class="fc" id="L314">		final RandomVariable leftOutside = comparison.sub(points[0]).choose(zero, one);</span>
+<span class="fc" id="L315">		final RandomVariable rightOutside = comparison.sub(points[points.length-1]).mult(-1).choose(zero, one);</span>
+<span class="fc" id="L316">		RandomVariable result = zero;</span>
+<span class="fc bfc" id="L317" title="All 2 branches covered.">		for(int i=0; i&lt;points.length-1; i++) {</span>
+<span class="fc bfc" id="L318" title="All 4 branches covered.">			final RandomVariable lower = i == 0 &amp;&amp; extrapolationMethod == ExtrapolationMethod.DEFAULT ? one</span>
+<span class="fc" id="L319">					: comparison.sub(points[i]).choose(one, zero);</span>
+<span class="fc bfc" id="L320" title="All 2 branches covered.">			final RandomVariable upper = i == points.length-2 ?</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">					(extrapolationMethod == ExtrapolationMethod.DEFAULT ? zero : rightOutside)</span>
+<span class="fc" id="L322">					: comparison.sub(points[i+1]).choose(one, zero);</span>
+<span class="fc" id="L323">			final RandomVariable mask = lower.sub(upper);</span>
+<span class="fc" id="L324">			result = result.add(interpolatingRationalFunctions[i].getValue(x.sub(points[i])).mult(mask));</span>
+		}
+<span class="fc bfc" id="L326" title="All 2 branches covered.">		if(extrapolationMethod != ExtrapolationMethod.DEFAULT) {</span>
+<span class="fc" id="L327">			RandomVariable left = values[0];</span>
+<span class="fc" id="L328">			RandomVariable right = values[points.length-1];</span>
+<span class="fc bfc" id="L329" title="All 2 branches covered.">			if(extrapolationMethod == ExtrapolationMethod.LINEAR) {</span>
+<span class="fc" id="L330">				left = values[1].sub(values[0]).div(points[1]-points[0]).mult(x.sub(points[0])).add(left);</span>
+<span class="fc" id="L331">				right = values[points.length-1].sub(values[points.length-2]).div(points[points.length-1]-points[points.length-2])</span>
+<span class="fc" id="L332">						.mult(x.sub(points[points.length-1])).add(right);</span>
+			}
+<span class="fc" id="L334">			result = result.add(left.mult(leftOutside)).add(right.mult(rightOutside));</span>
+		}
+<span class="fc bfc" id="L336" title="All 6 branches covered.">		if(interpolationMethod == InterpolationMethod.PIECEWISE_CONSTANT || interpolationMethod == InterpolationMethod.PIECEWISE_CONSTANT_LEFTPOINT</span>
+				|| interpolationMethod == InterpolationMethod.PIECEWISE_CONSTANT_RIGHTPOINT) {
+<span class="fc bfc" id="L338" title="All 2 branches covered.">			for(int i=0; i&lt;points.length; i++) {</span>
+<span class="fc" id="L339">				final RandomVariable atKnot = comparison.sub(points[i]).abs().mult(-1).choose(one, zero);</span>
+<span class="fc" id="L340">				result = result.mult(atKnot.mult(-1).add(1)).add(values[i].mult(atKnot));</span>
+			}
+		}
+<span class="fc" id="L343">		return result;</span>
+	}
+
+	private void readObject(final java.io.ObjectInputStream in) throws ClassNotFoundException, IOException {
+<span class="nc" id="L347">		in.defaultReadObject();</span>
+		// initialization of transients
+<span class="nc" id="L349">		interpolatingRationalFunctionsLazyInitLock = new Object();</span>
+<span class="nc" id="L350">	}</span>
+
+	private void doCreateRationalFunctions()
+	{
+<span class="pc bpc" id="L354" title="1 of 7 branches missed.">		switch(interpolationMethod)</span>
+		{
+		case PIECEWISE_CONSTANT:
+		case PIECEWISE_CONSTANT_LEFTPOINT:
+		case PIECEWISE_CONSTANT_RIGHTPOINT:
+<span class="fc" id="L359">			doCreateRationalFunctionsForPiecewiseConstantInterpolation();</span>
+<span class="fc" id="L360">			break;</span>
+		case LINEAR:
+<span class="fc" id="L362">			doCreateRationalFunctionsForLinearInterpolation();</span>
+<span class="fc" id="L363">			break;</span>
+		case CUBIC_SPLINE:
+<span class="fc" id="L365">			doCreateRationalFunctionsForCubicSplineInterpolation();</span>
+<span class="fc" id="L366">			break;</span>
+		case AKIMA:
+<span class="fc" id="L368">			doCreateRationalFunctionsForAkimaInterpolation(0.0);</span>
+<span class="fc" id="L369">			break;</span>
+		case AKIMA_CONTINUOUS:
+<span class="fc" id="L371">			doCreateRationalFunctionsForAkimaInterpolation(1E-2);</span>
+<span class="fc" id="L372">			break;</span>
+		case HARMONIC_SPLINE:
+		case HARMONIC_SPLINE_WITH_MONOTONIC_FILTERING:
+<span class="fc" id="L375">			doCreateRationalFunctionsForHarmonicSplineInterpolation();</span>
+<span class="fc" id="L376">			break;</span>
+		default:
+<span class="nc" id="L378">			throw new IllegalArgumentException(&quot;Unsupported interpolation method &quot; + interpolationMethod);</span>
+
+		}
+<span class="fc" id="L381">	}</span>
+
+	private void doCreateRationalFunctionsForPiecewiseConstantInterpolation()
+	{
+		/*
+		 * Generate a rational function for each given interval
+		 */
+<span class="fc" id="L388">		interpolatingRationalFunctions = new RationalFunction[points.length-1];</span>
+
+		// create numerator polynomials (constant)
+<span class="fc bfc" id="L391" title="All 2 branches covered.">		for(int pointIndex = 0; pointIndex &lt; points.length-1; pointIndex++ ) {</span>
+			RandomVariable[] numeratorPolynomCoeff;
+<span class="fc bfc" id="L393" title="All 2 branches covered.">			if (interpolationMethod == InterpolationMethod.PIECEWISE_CONSTANT_RIGHTPOINT) {</span>
+<span class="fc" id="L394">				numeratorPolynomCoeff = new RandomVariable[] {values[pointIndex+1]};</span>
+			} else {
+<span class="fc" id="L396">				numeratorPolynomCoeff = new RandomVariable[] {values[pointIndex]};</span>
+			}
+<span class="fc" id="L398">			interpolatingRationalFunctions[pointIndex] = new RationalFunction(numeratorPolynomCoeff);</span>
+		}
+<span class="fc" id="L400">	}</span>
+
+	private void doCreateRationalFunctionsForLinearInterpolation()
+	{
+		/*
+		 * Generate a rational function for each given interval
+		 */
+<span class="fc" id="L407">		interpolatingRationalFunctions = new RationalFunction[points.length-1];</span>
+
+		// create numerator polynomials (linear)
+<span class="fc bfc" id="L410" title="All 2 branches covered.">		for(int pointIndex = 0; pointIndex &lt; points.length-1; pointIndex++ ) {</span>
+<span class="fc" id="L411">			final RandomVariable[] numeratorPolynomCoeff		= new RandomVariable[2];</span>
+
+<span class="fc" id="L413">			final double xl = points[pointIndex];</span>
+<span class="fc" id="L414">			final double xr = points[pointIndex+1];</span>
+
+<span class="fc" id="L416">			final RandomVariable fl = values[pointIndex];</span>
+<span class="fc" id="L417">			final RandomVariable fr = values[pointIndex+1];</span>
+
+<span class="fc" id="L419">			numeratorPolynomCoeff[1] = fr.sub(fl).div(xr-xl);</span>
+<span class="fc" id="L420">			numeratorPolynomCoeff[0] = fl;</span>
+
+<span class="fc" id="L422">			interpolatingRationalFunctions[pointIndex] = new RationalFunction(numeratorPolynomCoeff);</span>
+		}
+<span class="fc" id="L424">	}</span>
+
+	private void doCreateRationalFunctionsForCubicSplineInterpolation() {
+<span class="fc" id="L427">		final int n = points.length;</span>
+<span class="fc" id="L428">		final double[] diagonal = new double[n];</span>
+<span class="fc" id="L429">		final RandomVariable[] second = new RandomVariable[n];</span>
+<span class="fc" id="L430">		diagonal[0] = 1.0;</span>
+<span class="fc" id="L431">		second[0] = new Scalar(0.0);</span>
+		// Thomas elimination: the matrix depends only on passive abscissae.
+<span class="fc bfc" id="L433" title="All 2 branches covered.">		for(int i=1; i&lt;n-1; i++) {</span>
+<span class="fc" id="L434">			final double left = points[i]-points[i-1];</span>
+<span class="fc" id="L435">			final double right = points[i+1]-points[i];</span>
+<span class="fc bfc" id="L436" title="All 2 branches covered.">			final double multiplier = i == 1 ? 0.0 : left/diagonal[i-1];</span>
+<span class="fc" id="L437">			diagonal[i] = 2*(left+right) - multiplier*left;</span>
+<span class="fc" id="L438">			second[i] = values[i+1].sub(values[i]).div(right)</span>
+<span class="fc" id="L439">					.sub(values[i].sub(values[i-1]).div(left)).mult(6).sub(second[i-1].mult(multiplier));</span>
+		}
+<span class="fc" id="L441">		second[n-1] = new Scalar(0.0);</span>
+<span class="fc bfc" id="L442" title="All 2 branches covered.">		for(int i=n-2; i&gt;0; i--) {</span>
+<span class="fc" id="L443">			second[i] = second[i].sub(second[i+1].mult(points[i+1]-points[i])).div(diagonal[i]);</span>
+		}
+<span class="fc" id="L445">		interpolatingRationalFunctions = new RationalFunction[n-1];</span>
+<span class="fc bfc" id="L446" title="All 2 branches covered.">		for(int i=0; i&lt;n-1; i++) {</span>
+<span class="fc" id="L447">			final double step = points[i+1]-points[i];</span>
+<span class="fc" id="L448">			interpolatingRationalFunctions[i] = new RationalFunction(new RandomVariable[] {</span>
+<span class="fc" id="L449">					values[i], values[i+1].sub(values[i]).div(step).sub(second[i+1].add(second[i].mult(2)).mult(step/6)),</span>
+<span class="fc" id="L450">					second[i].div(2), second[i+1].sub(second[i]).div(6*step) });</span>
+		}
+<span class="fc" id="L452">	}</span>
+
+	private void doCreateRationalFunctionsForAkimaInterpolation(final double minimumWeight) {
+<span class="fc" id="L455">		final int n = points.length;</span>
+<span class="fc bfc" id="L456" title="All 2 branches covered.">		if(n &lt; 4) {</span>
+			// Defined small-sample convention, as in the primitive implementation.
+<span class="fc" id="L458">			doCreateRationalFunctionsForCubicSplineInterpolation();</span>
+<span class="fc" id="L459">			return;</span>
+		}
+<span class="fc" id="L461">		final double[] step = new double[n-1];</span>
+<span class="fc" id="L462">		final RandomVariable[] slope = new RandomVariable[n-1];</span>
+<span class="fc" id="L463">		final RandomVariable[] weight = new RandomVariable[n-2];</span>
+<span class="fc bfc" id="L464" title="All 2 branches covered.">		for(int i=0; i&lt;n-1; i++) {</span>
+<span class="fc" id="L465">			step[i] = points[i+1]-points[i];</span>
+<span class="fc" id="L466">			slope[i] = values[i+1].sub(values[i]).div(step[i]);</span>
+<span class="fc bfc" id="L467" title="All 2 branches covered.">			if(i&gt;0) {</span>
+<span class="fc" id="L468">				weight[i-1] = slope[i].sub(slope[i-1]).abs().add(minimumWeight);</span>
+			}
+		}
+<span class="fc" id="L471">		final RandomVariable[] derivative = new RandomVariable[n];</span>
+<span class="fc" id="L472">		derivative[0] = slope[0].mult(3).sub(slope[1]).mult(0.5);</span>
+<span class="fc" id="L473">		derivative[n-1] = slope[n-2].mult(3).sub(slope[n-3]).mult(0.5);</span>
+<span class="fc bfc" id="L474" title="All 2 branches covered.">		for(int i=1; i&lt;n-1; i++) {</span>
+<span class="fc bfc" id="L475" title="All 2 branches covered.">			final RandomVariable leftWeight = weight[i == n-2 ? n-3 : i];</span>
+<span class="fc bfc" id="L476" title="All 2 branches covered.">			final RandomVariable rightWeight = weight[i == 1 ? 0 : i-2];</span>
+<span class="fc" id="L477">			final RandomVariable sum = leftWeight.add(rightWeight);</span>
+<span class="fc" id="L478">			final RandomVariable safeSum = selectPositive(sum, sum, new Scalar(1.0));</span>
+<span class="fc" id="L479">			final RandomVariable weighted = leftWeight.mult(slope[i-1]).add(rightWeight.mult(slope[i])).div(safeSum);</span>
+<span class="fc" id="L480">			final RandomVariable fallback = slope[i-1].mult(step[i]).add(slope[i].mult(step[i-1])).div(step[i-1]+step[i]);</span>
+<span class="fc" id="L481">			derivative[i] = selectPositive(sum, weighted, fallback);</span>
+		}
+<span class="fc" id="L483">		createHermiteFunctions(step, slope, derivative);</span>
+<span class="fc" id="L484">	}</span>
+
+	private void doCreateRationalFunctionsForHarmonicSplineInterpolation() {
+<span class="fc" id="L487">		final int n = points.length;</span>
+<span class="fc bfc" id="L488" title="All 2 branches covered.">		if(n == 2) {</span>
+<span class="fc" id="L489">			doCreateRationalFunctionsForLinearInterpolation();</span>
+<span class="fc" id="L490">			return;</span>
+		}
+<span class="fc" id="L492">		final double[] step = new double[n-1];</span>
+<span class="fc" id="L493">		final RandomVariable[] slope = new RandomVariable[n-1];</span>
+<span class="fc bfc" id="L494" title="All 2 branches covered.">		for(int i=0; i&lt;n-1; i++) {</span>
+<span class="fc" id="L495">			step[i] = points[i+1]-points[i];</span>
+<span class="fc" id="L496">			slope[i] = values[i+1].sub(values[i]).div(step[i]);</span>
+		}
+<span class="fc" id="L498">		final RandomVariable zero = new Scalar(0.0);</span>
+<span class="fc" id="L499">		final RandomVariable one = new Scalar(1.0);</span>
+<span class="fc" id="L500">		final RandomVariable[] derivative = new RandomVariable[n];</span>
+<span class="fc" id="L501">		derivative[0] = slope[0].mult(2*step[0]+step[1]).sub(slope[1].mult(step[0])).div(step[0]+step[1]);</span>
+<span class="fc" id="L502">		derivative[n-1] = slope[n-2].mult(2*step[n-2]+step[n-3]).sub(slope[n-3].mult(step[n-2])).div(step[n-2]+step[n-3]);</span>
+<span class="fc bfc" id="L503" title="All 2 branches covered.">		if(interpolationMethod == InterpolationMethod.HARMONIC_SPLINE_WITH_MONOTONIC_FILTERING) {</span>
+<span class="fc" id="L504">			derivative[0] = filterEndpoint(derivative[0], slope[0], slope[1]);</span>
+<span class="fc" id="L505">			derivative[n-1] = filterEndpoint(derivative[n-1], slope[n-2], slope[n-3]);</span>
+		}
+<span class="fc bfc" id="L507" title="All 2 branches covered.">		for(int i=1; i&lt;n-1; i++) {</span>
+<span class="fc" id="L508">			final RandomVariable product = slope[i-1].mult(slope[i]);</span>
+<span class="fc" id="L509">			final RandomVariable denominator = slope[i].mult(step[i-1]+2*step[i]).add(slope[i-1].mult(2*step[i-1]+step[i]));</span>
+<span class="fc" id="L510">			final RandomVariable safeDenominator = selectPositive(product, denominator, one);</span>
+<span class="fc" id="L511">			derivative[i] = selectPositive(product, product.mult(3*(step[i-1]+step[i])).div(safeDenominator), zero);</span>
+		}
+<span class="fc" id="L513">		createHermiteFunctions(step, slope, derivative);</span>
+<span class="fc" id="L514">	}</span>
+
+	private static RandomVariable filterEndpoint(final RandomVariable derivative, final RandomVariable slope, final RandomVariable adjacentSlope) {
+<span class="fc" id="L517">		final RandomVariable zero = new Scalar(0.0);</span>
+<span class="fc" id="L518">		final RandomVariable limited = selectPositive(derivative.abs().sub(slope.abs().mult(3)), slope.mult(3), derivative);</span>
+<span class="fc" id="L519">		final RandomVariable monotone = selectPositive(slope.mult(adjacentSlope), derivative, limited);</span>
+<span class="fc" id="L520">		return selectPositive(derivative.mult(slope), monotone, zero);</span>
+	}
+
+	/*
+	 * Explicit local-regime boundary: only the comparison is passive, not either
+	 * economic branch. At equality select the nonpositive branch. This avoids the
+	 * density/Dirac approximation of a stochastic AAD choose trigger. getValues()
+	 * removes the trigger's AD wrapper while retaining its backend and paths.
+	 */
+	private static RandomVariable selectPositive(final RandomVariable trigger, final RandomVariable positive, final RandomVariable nonpositive) {
+<span class="fc" id="L530">		final RandomVariable mask = trigger.getValues().mult(-1).choose(</span>
+				new Scalar(0.0), new Scalar(1.0));
+		// Multiplication dispatches to an active branch even for stochastic masks.
+<span class="fc" id="L533">		return positive.mult(mask).add(nonpositive.mult(mask.mult(-1).add(1)));</span>
+	}
+
+	private void createHermiteFunctions(final double[] step, final RandomVariable[] slope, final RandomVariable[] derivative) {
+<span class="fc" id="L537">		interpolatingRationalFunctions = new RationalFunction[step.length];</span>
+<span class="fc bfc" id="L538" title="All 2 branches covered.">		for(int i=0; i&lt;step.length; i++) {</span>
+<span class="fc" id="L539">			interpolatingRationalFunctions[i] = new RationalFunction(new RandomVariable[] {</span>
+<span class="fc" id="L540">					values[i], derivative[i], slope[i].mult(3).sub(derivative[i].mult(2)).sub(derivative[i+1]).div(step[i]),</span>
+<span class="fc" id="L541">					derivative[i].add(derivative[i+1]).sub(slope[i].mult(2)).div(step[i]*step[i]) });</span>
+		}
+<span class="fc" id="L543">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

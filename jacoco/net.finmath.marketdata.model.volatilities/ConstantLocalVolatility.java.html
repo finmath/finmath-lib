@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConstantLocalVolatility.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatilities</a> &gt; <span class="el_source">ConstantLocalVolatility.java</span></div><h1>ConstantLocalVolatility.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+
 /**
  * Constant local volatility, representing the classical Black-Scholes case.
  *
@@ -10,24 +14,24 @@ public class ConstantLocalVolatility implements LocalVolatility {
 	/**
 	 * The volatility.
 	 */
-	private final double volatility;
+	private final RandomVariable volatility;
 
 	/**
 	 * Creates a constant local volatility.
 	 *
 	 * @param volatility The volatility.
 	 */
-<span class="fc" id="L20">	public ConstantLocalVolatility(final double volatility) {</span>
-<span class="pc bpc" id="L21" title="3 of 6 branches missed.">		if (volatility &lt; 0.0 || Double.isNaN(volatility) || Double.isInfinite(volatility)) {</span>
-<span class="nc" id="L22">			throw new IllegalArgumentException(&quot;Volatility must be non-negative and finite.&quot;);</span>
+<span class="fc" id="L24">	public ConstantLocalVolatility(final RandomVariable volatility) {</span>
+<span class="pc bpc" id="L25" title="3 of 6 branches missed.">		if (volatility.getMin() &lt; 0.0 || !Double.isFinite(volatility.getMax()) || volatility.isNaN().getMax() &gt; 0) {</span>
+<span class="nc" id="L26">			throw new IllegalArgumentException(&quot;Volatility must be non-negative and finite.&quot;);</span>
 		}
 
-<span class="fc" id="L25">		this.volatility = volatility;</span>
-<span class="fc" id="L26">	}</span>
+<span class="fc" id="L29">		this.volatility = volatility;</span>
+<span class="fc" id="L30">	}</span>
 
 	@Override
-	public double getValue(final double time, final double assetValue) {
-<span class="fc" id="L30">		return volatility;</span>
+	public RandomVariable getValue(final double time, final double assetValue) {
+<span class="fc" id="L34">		return volatility;</span>
 	}
 
 	/**
@@ -35,8 +39,28 @@ public class ConstantLocalVolatility implements LocalVolatility {
 	 *
 	 * @return The volatility.
 	 */
-	public double getVolatility() {
-<span class="nc" id="L39">		return volatility;</span>
+	public RandomVariable getVolatility() {
+<span class="nc" id="L43">		return volatility;</span>
+	}
+	@Override
+	public RandomVariable getValue(final double time, final RandomVariable assetValue) {
+<span class="fc" id="L47">		return getValue(time, 0.0);</span>
+	}
+
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public ConstantLocalVolatility(final double volatility) {
+<span class="fc" id="L53">		this(ScalarAdapter.toRandomVariable(volatility));</span>
+<span class="fc" id="L54">	}</span>
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double time, final double assetValue) {
+<span class="fc" id="L58">		return ScalarAdapter.toDouble(getValue(time, assetValue));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getVolatilityAsDouble() {
+<span class="nc" id="L63">		return ScalarAdapter.toDouble(getVolatility());</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

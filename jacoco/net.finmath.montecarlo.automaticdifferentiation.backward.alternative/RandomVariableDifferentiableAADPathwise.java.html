@@ -36,7 +36,7 @@ public class RandomVariableDifferentiableAADPathwise implements RandomVariableDi
 
 	private static final long serialVersionUID = 2459373647785530657L;
 
-<span class="nc" id="L39">	private static AtomicLong indexOfNextRandomVariable = new AtomicLong(0);</span>
+<span class="fc" id="L39">	private static AtomicLong indexOfNextRandomVariable = new AtomicLong(0);</span>
 
 <span class="nc" id="L41">	private enum OperatorType {</span>
 <span class="nc" id="L42">		ADD, MULT, DIV, SUB, SQUARED, SQRT, LOG, SIN, COS, EXP, INVERT, CAP, FLOOR, ABS,</span>
@@ -52,30 +52,30 @@ public class RandomVariableDifferentiableAADPathwise implements RandomVariableDi
 		private final List&lt;RandomVariable&gt; argumentValues;
 
 		OperatorTreeNode(final OperatorType operator, final List&lt;RandomVariable&gt; arguments) {
-<span class="nc" id="L55">			this(operator,</span>
-<span class="nc bnc" id="L56" title="All 2 branches missed.">					arguments != null ? arguments.stream().map(new Function&lt;RandomVariable, OperatorTreeNode&gt;() {</span>
+<span class="fc" id="L55">			this(operator,</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">					arguments != null ? arguments.stream().map(new Function&lt;RandomVariable, OperatorTreeNode&gt;() {</span>
 						@Override
 						public OperatorTreeNode apply(final RandomVariable x) {
 <span class="nc bnc" id="L59" title="All 4 branches missed.">							return (x != null &amp;&amp; x instanceof RandomVariableDifferentiableAADPathwise) ? ((RandomVariableDifferentiableAADPathwise)x).getOperatorTreeNode(): null;</span>
 						}
-<span class="nc" id="L61">					}).collect(Collectors.toList()) : null,</span>
-<span class="nc bnc" id="L62" title="All 2 branches missed.">							arguments != null ? arguments.stream().map(new Function&lt;RandomVariable, RandomVariable&gt;() {</span>
+<span class="pc" id="L61">					}).collect(Collectors.toList()) : null,</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">							arguments != null ? arguments.stream().map(new Function&lt;RandomVariable, RandomVariable&gt;() {</span>
 								@Override
 								public RandomVariable apply(final RandomVariable x) {
 <span class="nc bnc" id="L65" title="All 4 branches missed.">									return (x != null &amp;&amp; x instanceof RandomVariableDifferentiableAADPathwise) ? ((RandomVariableDifferentiableAADPathwise)x).getValues() : x;</span>
 								}
-<span class="nc" id="L67">							}).collect(Collectors.toList()) : null</span>
+<span class="pc" id="L67">							}).collect(Collectors.toList()) : null</span>
 					);
 
-<span class="nc" id="L70">		}</span>
+<span class="fc" id="L70">		}</span>
 		OperatorTreeNode(final OperatorType operator, final List&lt;OperatorTreeNode&gt; arguments, final List&lt;RandomVariable&gt; argumentValues) {
-<span class="nc" id="L72">			super();</span>
-<span class="nc" id="L73">			id = indexOfNextRandomVariable.getAndIncrement();</span>
-<span class="nc" id="L74">			this.operator = operator;</span>
-<span class="nc" id="L75">			this.arguments = arguments;</span>
+<span class="fc" id="L72">			super();</span>
+<span class="fc" id="L73">			id = indexOfNextRandomVariable.getAndIncrement();</span>
+<span class="fc" id="L74">			this.operator = operator;</span>
+<span class="fc" id="L75">			this.arguments = arguments;</span>
 			// This is the simple modification which reduces memory requirements.
-<span class="nc" id="L77">			this.argumentValues = argumentValues;</span>
-<span class="nc" id="L78">		}</span>
+<span class="fc" id="L77">			this.argumentValues = argumentValues;</span>
+<span class="fc" id="L78">		}</span>
 
 		private void propagateDerivativesFromResultToArgument(final Map&lt;Long, RandomVariable&gt; derivatives) {
 
@@ -295,18 +295,18 @@ public class RandomVariableDifferentiableAADPathwise implements RandomVariableDi
 <span class="nc" id="L295">	}</span>
 
 	public RandomVariableDifferentiableAADPathwise(final double time, final double[] realisations) {
-<span class="nc" id="L298">		this(new RandomVariableFromDoubleArray(time, realisations), null, null);</span>
-<span class="nc" id="L299">	}</span>
+<span class="fc" id="L298">		this(new RandomVariableFromDoubleArray(time, realisations), null, null);</span>
+<span class="fc" id="L299">	}</span>
 
 	public RandomVariableDifferentiableAADPathwise(final RandomVariable randomVariable) {
 <span class="nc" id="L302">		this(randomVariable, null, null);</span>
 <span class="nc" id="L303">	}</span>
 
 	private RandomVariableDifferentiableAADPathwise(final RandomVariable values, final List&lt;RandomVariable&gt; arguments, final OperatorType operator) {
-<span class="nc" id="L306">		super();</span>
-<span class="nc" id="L307">		this.values = values;</span>
-<span class="nc" id="L308">		operatorTreeNode = new OperatorTreeNode(operator, arguments);</span>
-<span class="nc" id="L309">	}</span>
+<span class="fc" id="L306">		super();</span>
+<span class="fc" id="L307">		this.values = values;</span>
+<span class="fc" id="L308">		operatorTreeNode = new OperatorTreeNode(operator, arguments);</span>
+<span class="fc" id="L309">	}</span>
 
 	public RandomVariable getRandomVariable() {
 <span class="nc" id="L312">		return values;</span>
@@ -462,7 +462,7 @@ public class RandomVariableDifferentiableAADPathwise implements RandomVariableDi
 
 	@Override
 	public RandomVariable getValues(){
-<span class="nc" id="L465">		return values;</span>
+<span class="fc" id="L465">		return values;</span>
 	}
 
 	/* (non-Javadoc)
@@ -488,7 +488,7 @@ public class RandomVariableDifferentiableAADPathwise implements RandomVariableDi
 
 	@Override
 	public double get(final int pathOrState) {
-<span class="nc" id="L491">		return getValues().get(pathOrState);</span>
+<span class="fc" id="L491">		return getValues().get(pathOrState);</span>
 	}
 
 	/* (non-Javadoc)
@@ -504,7 +504,7 @@ public class RandomVariableDifferentiableAADPathwise implements RandomVariableDi
 	 */
 	@Override
 	public boolean isDeterministic() {
-<span class="nc" id="L507">		return getValues().isDeterministic();</span>
+<span class="fc" id="L507">		return getValues().isDeterministic();</span>
 	}
 
 	/* (non-Javadoc)
@@ -549,7 +549,7 @@ public class RandomVariableDifferentiableAADPathwise implements RandomVariableDi
 	 */
 	@Override
 	public double getAverage(final RandomVariable probabilities) {
-<span class="nc" id="L552">		return getValues().getAverage();</span>
+<span class="fc" id="L552">		return getValues().getAverage(probabilities);</span>
 	}
 
 	/* (non-Javadoc)

@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AnalyticModel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model</a> &gt; <span class="el_source">AnalyticModel.java</span></div><h1>AnalyticModel.java</h1><pre class="source lang-java linenums">/*
+ * (c) Copyright Christian P. Fries, Germany. Contact: email@christian-fries.de.
+ *
+ * Created on 28.11.2012
+ */
+package net.finmath.marketdata.model;
+
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
+import net.finmath.marketdata.calibration.ParameterObject;
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
+import net.finmath.marketdata.model.curves.Curve;
+import net.finmath.marketdata.model.curves.CurveInterpolation;
+import net.finmath.marketdata.model.curves.DiscountCurve;
+import net.finmath.marketdata.model.curves.ForwardCurve;
+import net.finmath.marketdata.model.volatilities.VolatilitySurface;
+import net.finmath.modelling.Model;
+
+/**
+ * A collection of objects representing analytic valuations, i.e., curves and volatility surfaces.
+ *
+ * @author Christian Fries
+ * @version 1.0
+ */
+public interface AnalyticModel extends Model, Cloneable {
+
+	/**
+	 * Get a curve by a given curve name.
+	 *
+	 * @param name The name of the curve.
+	 * @return The curve with the corresponding name, given that it is part of this model, otherwise null is return.
+	 */
+	Curve getCurve(String name);
+
+	/**
+	 * Returns an unmodifiable map of all curves.
+	 *
+	 * @return Map of all curves.
+	 */
+	Map&lt;String, Curve&gt; getCurves();
+
+	/**
+	 * Add a reference to a given curve under a given name to this model. It is not necessary that the name given agrees with
+	 * &lt;code&gt;curve.getName()&lt;/code&gt;. This method comes in handy, if you like to create curve mappings.
+	 *
+	 * @param name Name under which the curve is known in the model.
+	 * @param curve The curve.
+	 * @return A clone of this model, containing the curves of this model which are not known under the given name and the new curve under the given name.
+	 */
+	AnalyticModel addCurve(String name, Curve curve);
+
+	/**
+	 * Create a new analytic model consisting of a clone of this one together with the given curves added.
+	 *
+	 * @param curves The set of curves to add.
+	 * @return A new analytic model.
+	 */
+	AnalyticModel addCurves(Curve... curves);
+
+	/**
+	 * Create a new analytic model consisting of a clone of this one together with the given curves added.
+	 *
+	 * @param curves The list of curves to add.
+	 * @return A new analytic model.
+	 */
+	AnalyticModel addCurves(Set&lt;Curve&gt; curves);
+
+	/**
+	 * Returns a discount curve for a given name.
+	 *
+	 * @param discountCurveName The name of the requested curve.
+	 * @return discount curve corresponding to discountCurveName or null if no discountCurve with this name exists in the model
+	 */
+	DiscountCurve getDiscountCurve(String discountCurveName);
+
+	/**
+	 * Returns a forward curve for a given name.
+	 *
+	 * @param forwardCurveName The name of the requested curve.
+	 * @return forward curve corresponding to forwardCurveName or null if no forwardCurve with this name exists in the model
+	 */
+	ForwardCurve getForwardCurve(String forwardCurveName);
+
+	/**
+	 * Returns a volatility surface for a given name.
+	 *
+	 * @param name THe name of the requested surface.
+	 * @return The volatility surface corresponding to the name.
+	 */
+	VolatilitySurface getVolatilitySurface(String name);
+
+	/**
+	 * Returns an unmodifiable map of all volatility surfaces.
+	 *
+	 * @return Map of all volatility surfaces.
+	 */
+	Map&lt;String, VolatilitySurface&gt; getVolatilitySurfaces();
+
+	/**
+	 * Create a new analytic model consisting of a clone of this one together with the given volatility surfaces added.
+	 *
+	 * @param volatilitySurfaces The list of volatility surfaces to add.
+	 * @return A new analytic model.
+	 */
+	AnalyticModel addVolatilitySurfaces(VolatilitySurface... volatilitySurfaces);
+
+	/**
+	 * Create a new analytic model consisting of a clone of this one together with the given volatility surfaces added.
+	 *
+	 * @param volatilitySurfaces The list of volatility surfaces to add.
+	 * @return A new analytic model.
+	 */
+	AnalyticModel addVolatilitySurfaces(Set&lt;VolatilitySurface&gt; volatilitySurfaces);
+
+	AnalyticModel clone();
+
+	AnalyticModel getCloneForParameter(Map&lt;ParameterObject, double[]&gt; curvesParameterPairs) throws CloneNotSupportedException;
+
+	/** @return Common model reference date, or null for a legacy undated implementation. */
+<span class="nc" id="L125">	default LocalDate getReferenceDate() { return null; }</span>
+
+	/** @param value Numerical constant. @return RV supplied by the model's numeric backend. */
+<span class="nc" id="L128">	default RandomVariable getRandomVariableForConstant(final double value) { return new Scalar(value); }</span>
+
+	/**
+	 * Clone with RV replacements. Legacy implementations support this operation
+	 * only for passive deterministic replacements; built-in models preserve RVs.
+	 * @param curveParameterPairs Objects and selected replacement parameter nodes.
+	 * @return The cloned model.
+	 * @throws CloneNotSupportedException If an object cannot be cloned.
+	 */
+	default AnalyticModel getCloneForParameterAsRandomVariable(final Map&lt;ParameterObject, RandomVariable[]&gt; curveParameterPairs) throws CloneNotSupportedException {
+<span class="nc" id="L138">		final Map&lt;ParameterObject, double[]&gt; values = new HashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">		if(curveParameterPairs != null) {</span>
+<span class="nc bnc" id="L140" title="All 2 branches missed.">			for(final Map.Entry&lt;ParameterObject, RandomVariable[]&gt; entry : curveParameterPairs.entrySet()) {</span>
+<span class="nc" id="L141">				values.put(entry.getKey(), ScalarAdapter.toDoubleArray(entry.getValue()));</span>
+<span class="nc" id="L142">			}</span>
+		}
+<span class="nc" id="L144">		return getCloneForParameter(values);</span>
+	}
+
+	/**
+	 * Guard the explicit extension boundary for legacy double-only products.
+	 * Built-in RV products do not call this method. Custom market objects remain
+	 * responsible for declaring hidden economic inputs through their RV methods.
+	 */
+	default void requireScalarInputs() {
+<span class="nc" id="L153">		ScalarAdapter.toDouble(getRandomVariableForConstant(0));</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">		for(final Curve curve : getCurves().values()) {</span>
+<span class="nc" id="L155">			ScalarAdapter.toDoubleArray(curve.getParameter());</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">			if(curve instanceof CurveInterpolation) {</span>
+<span class="nc bnc" id="L157" title="All 2 branches missed.">				for(final CurveInterpolation.Point point : ((CurveInterpolation)curve).getPoints()) {</span>
+<span class="nc" id="L158">					ScalarAdapter.toDouble(point.getValue());</span>
+<span class="nc" id="L159">				}</span>
+			}
+<span class="nc" id="L161">		}</span>
+<span class="nc bnc" id="L162" title="All 2 branches missed.">		for(final VolatilitySurface surface : getVolatilitySurfaces().values()) {</span>
+<span class="nc bnc" id="L163" title="All 2 branches missed.">			if(surface instanceof ParameterObject) {</span>
+<span class="nc" id="L164">				ScalarAdapter.toDoubleArray(((ParameterObject)surface).getParameter());</span>
+			}
+<span class="nc" id="L166">		}</span>
+<span class="nc" id="L167">	}</span>
+
+	/**
+	 * Legacy mutable registration hook. Prefer addCurve for immutable model use.
+	 * @param curve Curve to register.
+	 * @deprecated Prefer addCurve.
+	 */
+	@Deprecated
+<span class="nc" id="L175">	default void setCurve(final Curve curve) { throw new UnsupportedOperationException(&quot;Use addCurve on immutable models.&quot;); }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

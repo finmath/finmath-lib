@@ -5,17 +5,21 @@
  */
 package net.finmath.marketdata.products;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.Serializable;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.AnalyticModelFromCurvesAndVols;
 import net.finmath.marketdata.model.curves.Curve;
-import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.DiscountCurveFromForwardCurve;
+import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.ForwardCurve;
 import net.finmath.modelling.DescribedProduct;
+import net.finmath.modelling.ProductDescriptor;
 import net.finmath.modelling.InterestRateProductDescriptor;
 import net.finmath.modelling.descriptor.InterestRateSwapProductDescriptor;
+import net.finmath.stochastic.RandomVariable;
 import net.finmath.time.RegularSchedule;
 import net.finmath.time.Schedule;
 import net.finmath.time.TimeDiscretization;
@@ -43,13 +47,46 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct, De
 	 * Create a swap which values as &lt;code&gt;legReceiver - legPayer&lt;/code&gt;.
 	 *
 	 * @param legReceiver The receiver leg.
-	 * @param legPayer The payer leg.
+	 * @param legPayer The payler leg.
 	 */
 	public Swap(final AnalyticProduct legReceiver, final AnalyticProduct legPayer) {
-<span class="fc" id="L49">		super();</span>
-<span class="fc" id="L50">		this.legReceiver = legReceiver;</span>
-<span class="fc" id="L51">		this.legPayer = legPayer;</span>
-<span class="fc" id="L52">	}</span>
+<span class="fc" id="L53">		super();</span>
+<span class="fc" id="L54">		this.legReceiver = legReceiver;</span>
+<span class="fc" id="L55">		this.legPayer = legPayer;</span>
+<span class="fc" id="L56">	}</span>
+
+	/**
+	 * Create a swap with selected RV coupons and unit notionals.
+	 * @param receiveSchedule Receiver schedule.
+	 * @param receiveForward Receiver projection curve, or null for fixed.
+	 * @param receiveSpread Receiver coupon or spread.
+	 * @param receiveDiscount Receiver discount curve.
+	 * @param paySchedule Payer schedule.
+	 * @param payForward Payer projection curve, or null for fixed.
+	 * @param paySpread Payer coupon or spread.
+	 * @param payDiscount Payer discount curve.
+	 * @param notionalExchange Whether to exchange notionals.
+	 */
+	public Swap(final Schedule receiveSchedule, final String receiveForward, final RandomVariable receiveSpread,
+			final String receiveDiscount, final Schedule paySchedule, final String payForward, final RandomVariable paySpread,
+			final String payDiscount, final boolean notionalExchange) {
+<span class="fc" id="L73">		this(new SwapLeg(receiveSchedule,receiveForward,receiveSpread,receiveDiscount,notionalExchange),</span>
+				new SwapLeg(paySchedule,payForward,paySpread,payDiscount,notionalExchange));
+<span class="fc" id="L75">	}</span>
+
+	/**
+	 * Create a fixed-receiver swap with unit notional and notional exchange.
+	 * @param receiveSchedule Fixed schedule.
+	 * @param receiveCoupon Fixed coupon.
+	 * @param receiveDiscount Receiver discount curve.
+	 * @param paySchedule Floating schedule.
+	 * @param payForward Payer projection curve.
+	 * @param payDiscount Payer discount curve.
+	 */
+	public Swap(final Schedule receiveSchedule, final double receiveCoupon, final String receiveDiscount,
+			final Schedule paySchedule, final String payForward, final String payDiscount) {
+<span class="fc" id="L88">		this(receiveSchedule,null,receiveCoupon,receiveDiscount,paySchedule,payForward,0.0,payDiscount,true);</span>
+<span class="fc" id="L89">	}</span>
 
 	/**
 	 * Creates a swap with notional exchange. The swap has a unit notional of 1.
@@ -72,10 +109,10 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct, De
 			final String discountCurvePayName,
 			final boolean isNotionalExchanged
 			) {
-<span class="fc" id="L75">		super();</span>
-<span class="fc" id="L76">		legReceiver		= new SwapLeg(scheduleReceiveLeg, forwardCurveReceiveName, spreadReceive, discountCurveReceiveName, isNotionalExchanged /* Notional Exchange */);</span>
-<span class="fc" id="L77">		legPayer		= new SwapLeg(schedulePayLeg, forwardCurvePayName, spreadPay, discountCurvePayName, isNotionalExchanged /* Notional Exchange */);</span>
-<span class="fc" id="L78">	}</span>
+<span class="fc" id="L112">		super();</span>
+<span class="fc" id="L113">		legReceiver		= new SwapLeg(scheduleReceiveLeg, forwardCurveReceiveName, spreadReceive, discountCurveReceiveName, isNotionalExchanged /* Notional Exchange */);</span>
+<span class="fc" id="L114">		legPayer		= new SwapLeg(schedulePayLeg, forwardCurvePayName, spreadPay, discountCurvePayName, isNotionalExchanged /* Notional Exchange */);</span>
+<span class="fc" id="L115">	}</span>
 
 	/**
 	 * Creates a swap with notional exchange. The swap has a unit notional of 1.
@@ -94,83 +131,70 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct, De
 			final String discountCurveReceiveName,
 			final Schedule schedulePayLeg,
 			final String forwardCurvePayName, final double spreadPay,
-			final String discountCurvePayName) {
-<span class="fc" id="L98">		this(scheduleReceiveLeg, forwardCurveReceiveName, spreadReceive, discountCurveReceiveName, schedulePayLeg, forwardCurvePayName, spreadPay, discountCurvePayName, true);</span>
-<span class="fc" id="L99">	}</span>
-
-	/**
-	 * Creates a swap with notional exchange. The swap has a unit notional of 1.
-	 *
-	 * @param scheduleReceiveLeg ScheduleFromPeriods of the receiver leg.
-	 * @param spreadReceive Fixed spread on the forward or fix rate.
-	 * @param discountCurveReceiveName Name of the discount curve for the receiver leg.
-	 * @param schedulePayLeg ScheduleFromPeriods of the payer leg.
-	 * @param forwardCurvePayName Name of the forward curve, leave empty if this is a fix leg.
-	 * @param discountCurvePayName Name of the discount curve for the payer leg.
-	 */
-	public Swap(final Schedule scheduleReceiveLeg,
-			final double spreadReceive,
-			final String discountCurveReceiveName,
-			final Schedule schedulePayLeg,
-			final String forwardCurvePayName,
-			final String discountCurvePayName) {
-<span class="nc" id="L117">		this(scheduleReceiveLeg, null, spreadReceive, discountCurveReceiveName, schedulePayLeg, forwardCurvePayName, 0.0, discountCurvePayName, true);</span>
-<span class="nc" id="L118">	}</span>
-
+			final String discountCurvePayName
+			) {
+<span class="fc" id="L136">		this(scheduleReceiveLeg, forwardCurveReceiveName, spreadReceive, discountCurveReceiveName, schedulePayLeg, forwardCurvePayName, spreadPay, discountCurvePayName, true);</span>
+<span class="fc" id="L137">	}</span>
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
 
-<span class="fc" id="L124">		final double valueReceiverLeg	= legReceiver.getValue(evaluationTime, model);</span>
-<span class="fc" id="L125">		final double valuePayerLeg	= legPayer.getValue(evaluationTime, model);</span>
+<span class="fc" id="L142">		final RandomVariable valueReceiverLeg	= legReceiver.getValue(evaluationTime, model);</span>
+<span class="fc" id="L143">		final RandomVariable valuePayerLeg	= legPayer.getValue(evaluationTime, model);</span>
 
-<span class="fc" id="L127">		return valueReceiverLeg - valuePayerLeg;</span>
+<span class="fc" id="L145">		return valueReceiverLeg.sub(valuePayerLeg);</span>
 	}
 
-	public static double getForwardSwapRate(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve) {
-<span class="fc" id="L131">		return getForwardSwapRate(new RegularSchedule(fixTenor), new RegularSchedule(floatTenor), forwardCurve);</span>
+	public static RandomVariable getForwardSwapRate(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve) {
+<span class="fc" id="L149">		return getForwardSwapRate(new RegularSchedule(fixTenor), new RegularSchedule(floatTenor), forwardCurve);</span>
 	}
 
-	public static double getForwardSwapRate(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve, final DiscountCurve discountCurve) {
-<span class="fc" id="L135">		AnalyticModelFromCurvesAndVols model = null;</span>
-<span class="pc bpc" id="L136" title="1 of 2 branches missed.">		if(discountCurve != null) {</span>
-<span class="fc" id="L137">			model			= new AnalyticModelFromCurvesAndVols(new Curve[] { forwardCurve, discountCurve });</span>
+	public static RandomVariable getForwardSwapRate(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve, final DiscountCurve discountCurve) {
+<span class="fc" id="L153">		AnalyticModelFromCurvesAndVols model = null;</span>
+<span class="pc bpc" id="L154" title="1 of 2 branches missed.">		if(discountCurve != null) {</span>
+<span class="fc" id="L155">			model			= new AnalyticModelFromCurvesAndVols(new Curve[] { forwardCurve, discountCurve });</span>
 		}
-<span class="fc" id="L139">		return getForwardSwapRate(new RegularSchedule(fixTenor), new RegularSchedule(floatTenor), forwardCurve, model);</span>
+<span class="fc" id="L157">		return getForwardSwapRate(new RegularSchedule(fixTenor), new RegularSchedule(floatTenor), forwardCurve, model);</span>
 	}
 
-	public static double getForwardSwapRate(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve) {
-<span class="fc" id="L143">		return getForwardSwapRate(fixSchedule, floatSchedule, forwardCurve, null);</span>
+	public static RandomVariable getForwardSwapRate(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve) {
+<span class="fc" id="L161">		return getForwardSwapRate(fixSchedule, floatSchedule, forwardCurve, null);</span>
 	}
 
-	public static double getForwardSwapRate(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve, AnalyticModel model) {
-<span class="fc bfc" id="L147" title="All 2 branches covered.">		DiscountCurve discountCurve = model == null ? null : model.getDiscountCurve(forwardCurve.getDiscountCurveName());</span>
-<span class="fc bfc" id="L148" title="All 2 branches covered.">		if(discountCurve == null) {</span>
-<span class="fc" id="L149">			discountCurve	= new DiscountCurveFromForwardCurve(forwardCurve.getName());</span>
-<span class="fc" id="L150">			model			= new AnalyticModelFromCurvesAndVols(new Curve[] { forwardCurve, discountCurve });</span>
-		}
-
-<span class="fc" id="L153">		final double evaluationTime = fixSchedule.getFixing(0);	// Consider all values</span>
-<span class="fc" id="L154">		final double swapAnnuity	= SwapAnnuity.getSwapAnnuity(evaluationTime, fixSchedule, discountCurve, model);</span>
-
-<span class="fc" id="L156">		double floatLeg = 0;</span>
-<span class="fc bfc" id="L157" title="All 2 branches covered.">		for(int periodIndex=0; periodIndex&lt;floatSchedule.getNumberOfPeriods(); periodIndex++) {</span>
-<span class="fc" id="L158">			final double fixing			= floatSchedule.getFixing(periodIndex);</span>
-<span class="fc" id="L159">			final double payment			= floatSchedule.getPayment(periodIndex);</span>
-<span class="fc" id="L160">			final double periodLength		= floatSchedule.getPeriodLength(periodIndex);</span>
-
-<span class="fc" id="L162">			final double forward			= forwardCurve.getForward(model, fixing, payment-fixing);</span>
-<span class="fc" id="L163">			final double discountFactor	= discountCurve.getDiscountFactor(model, payment);</span>
-
-<span class="fc" id="L165">			floatLeg += forward * periodLength * discountFactor;</span>
+	public static RandomVariable getForwardSwapRate(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve, AnalyticModel model) {
+<span class="fc bfc" id="L165" title="All 2 branches covered.">		DiscountCurve discountCurve = model == null ? null : model.getDiscountCurve(forwardCurve.getDiscountCurveName());</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">		if(discountCurve == null) {</span>
+<span class="fc" id="L167">			discountCurve	= new DiscountCurveFromForwardCurve(forwardCurve.getName());</span>
+<span class="fc" id="L168">			model			= new AnalyticModelFromCurvesAndVols(new Curve[] { forwardCurve, discountCurve });</span>
 		}
 
-<span class="fc" id="L168">		final double valueFloatLeg = floatLeg / discountCurve.getDiscountFactor(model, evaluationTime);</span>
+<span class="fc" id="L171">		final double evaluationTime = fixSchedule.getFixing(0);	// Consider all values</span>
+<span class="fc" id="L172">		final RandomVariable swapAnnuity	= SwapAnnuity.getSwapAnnuity(evaluationTime, fixSchedule, discountCurve, model);</span>
 
-<span class="fc" id="L170">		final double swapRate = valueFloatLeg / swapAnnuity;</span>
+		// Create floating leg
+<span class="fc" id="L175">		double fixing			= floatSchedule.getFixing(0);</span>
+<span class="fc" id="L176">		double payment			= floatSchedule.getPayment(0);</span>
+<span class="fc" id="L177">		double periodLength		= floatSchedule.getPeriodLength(0);</span>
 
-		//		System.out.println(forwardCurve.getName() + &quot;\t&quot; + discountCurve.getName() + &quot;\t&quot; + swapRate);
-<span class="fc" id="L173">		return swapRate;</span>
+<span class="fc" id="L179">		RandomVariable forward			= forwardCurve.getForward(model, fixing, payment-fixing);</span>
+<span class="fc" id="L180">		RandomVariable discountFactor	= discountCurve.getDiscountFactor(model, payment);</span>
+
+<span class="fc" id="L182">		RandomVariable floatLeg = forward.mult(discountFactor).mult(periodLength);</span>
+
+<span class="fc bfc" id="L184" title="All 2 branches covered.">		for(int periodIndex=1; periodIndex&lt;floatSchedule.getNumberOfPeriods(); periodIndex++) {</span>
+<span class="fc" id="L185">			fixing			= floatSchedule.getFixing(periodIndex);</span>
+<span class="fc" id="L186">			payment			= floatSchedule.getPayment(periodIndex);</span>
+<span class="fc" id="L187">			periodLength		= floatSchedule.getPeriodLength(periodIndex);</span>
+
+<span class="fc" id="L189">			forward			= forwardCurve.getForward(model, fixing, payment-fixing);</span>
+<span class="fc" id="L190">			discountFactor	= discountCurve.getDiscountFactor(model, payment);</span>
+
+<span class="fc" id="L192">			floatLeg = floatLeg.add(forward.mult(discountFactor).mult(periodLength));</span>
+		}
+
+<span class="fc" id="L195">		final RandomVariable valueFloatLeg = floatLeg.div(discountCurve.getDiscountFactor(model, evaluationTime));</span>
+
+<span class="fc" id="L197">		return valueFloatLeg.div(swapAnnuity);</span>
 	}
 
 	/**
@@ -179,7 +203,7 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct, De
 	 * @return The receiver leg of the swap.
 	 */
 	public AnalyticProduct getLegReceiver() {
-<span class="nc" id="L182">		return legReceiver;</span>
+<span class="nc" id="L206">		return legReceiver;</span>
 	}
 
 	/**
@@ -188,24 +212,50 @@ public class Swap extends AbstractAnalyticProduct implements AnalyticProduct, De
 	 * @return The payer leg of the swap.
 	 */
 	public AnalyticProduct getLegPayer() {
-<span class="nc" id="L191">		return legPayer;</span>
+<span class="nc" id="L215">		return legPayer;</span>
+	}
+
+	/** @return Dependency-preserving leg descriptors; no economic RV is converted to a double. */
+	public SwapDescriptor getDescriptorAsRandomVariable() {
+<span class="pc bpc" id="L220" title="2 of 4 branches missed.">		if(!(legReceiver instanceof DescribedProduct&lt;?&gt;) || !(legPayer instanceof DescribedProduct&lt;?&gt;)) {</span>
+<span class="nc" id="L221">			throw new IllegalStateException(&quot;Both swap legs must support a product descriptor.&quot;);</span>
+		}
+<span class="fc" id="L223">		return new SwapDescriptor(rvDescriptor(legReceiver), rvDescriptor(legPayer));</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="nc" id="L196">		return &quot;Swap [legReceiver=&quot; + legReceiver + &quot;, legPayer=&quot; + legPayer</span>
+<span class="nc" id="L228">		return &quot;Swap [legReceiver=&quot; + legReceiver + &quot;, legPayer=&quot; + legPayer</span>
 				+ &quot;]&quot;;
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L232">	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }</span>
 
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L235">	public static double getForwardSwapRateAsDouble(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getForwardSwapRate(fixTenor, floatTenor, forwardCurve)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L238">	public static double getForwardSwapRateAsDouble(final TimeDiscretization fixTenor, final TimeDiscretization floatTenor, final ForwardCurve forwardCurve, final DiscountCurve discountCurve) { return ScalarAdapter.toDouble(getForwardSwapRate(fixTenor, floatTenor, forwardCurve, discountCurve)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L241">	public static double getForwardSwapRateAsDouble(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve) { return ScalarAdapter.toDouble(getForwardSwapRate(fixSchedule, floatSchedule, forwardCurve)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L244">	public static double getForwardSwapRateAsDouble(final Schedule fixSchedule, final Schedule floatSchedule, final ForwardCurve forwardCurve, AnalyticModel model) { return ScalarAdapter.toDouble(getForwardSwapRate(fixSchedule, floatSchedule, forwardCurve, model)); }</span>
+
+	private static ProductDescriptor rvDescriptor(final AnalyticProduct product) {
+<span class="pc bpc" id="L247" title="1 of 2 branches missed.">		if(product instanceof SwapLeg) { return ((SwapLeg)product).getDescriptorAsRandomVariable(); }</span>
+<span class="nc bnc" id="L248" title="All 2 branches missed.">		if(product instanceof Swap) { return ((Swap)product).getDescriptorAsRandomVariable(); }</span>
+<span class="nc" id="L249">		return ((DescribedProduct&lt;?&gt;)product).getDescriptor();</span>
+	}
 	@Override
 	public InterestRateSwapProductDescriptor getDescriptor() {
-		// TODO what if it is not a swap leg?
-<span class="nc bnc" id="L203" title="All 4 branches missed.">		if(!(legReceiver instanceof DescribedProduct&lt;?&gt;) || !(legPayer instanceof DescribedProduct&lt;?&gt;)) {</span>
-<span class="nc" id="L204">			throw new RuntimeException(&quot;One or both of the legs of this swap do not support extraction of a descriptor.&quot;);</span>
+<span class="pc bpc" id="L253" title="2 of 4 branches missed.">		if(!(legReceiver instanceof DescribedProduct&lt;?&gt;) || !(legPayer instanceof DescribedProduct&lt;?&gt;)) {</span>
+<span class="nc" id="L254">			throw new IllegalStateException(&quot;Both swap legs must support a product descriptor.&quot;);</span>
 		}
-<span class="nc" id="L206">		final InterestRateProductDescriptor receiverDescriptor = ((DescribedProduct&lt;InterestRateProductDescriptor&gt;) legReceiver).getDescriptor();</span>
-<span class="nc" id="L207">		final InterestRateProductDescriptor payerDescriptor = ((DescribedProduct&lt;InterestRateProductDescriptor&gt;) legPayer).getDescriptor();</span>
-<span class="nc" id="L208">		return new  InterestRateSwapProductDescriptor(receiverDescriptor, payerDescriptor);</span>
+<span class="fc" id="L256">		return new InterestRateSwapProductDescriptor((InterestRateProductDescriptor)((DescribedProduct&lt;?&gt;)legReceiver).getDescriptor(),</span>
+<span class="fc" id="L257">				(InterestRateProductDescriptor)((DescribedProduct&lt;?&gt;)legPayer).getDescriptor());</span>
 	}
+
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

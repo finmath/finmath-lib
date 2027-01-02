@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OptionSurfaceData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatilities</a> &gt; <span class="el_source">OptionSurfaceData.java</span></div><h1>OptionSurfaceData.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
+
 import java.time.LocalDate;
 import java.util.HashMap;
 
@@ -16,7 +21,10 @@ import net.finmath.marketdata.model.volatilities.VolatilitySurface.QuotingConven
  *
  * The class provides also the ability to perform the conversion among different quoting conventions and hence can be used both for a calibration on prices or implied volatilities.
  *
- * The class currently does not cover normal volatilities. Lognormal volatilities are more common in the equity space. The extension is not problematic.
+ * Normal, lognormal and price conversions preserve quote, stored strike and curve
+ * dependencies through explicit first-order option rules. Dates and maturity remain
+ * passive. Numerical node keys are snapshot lookup coordinates; selected RV node
+ * identities are retained. Returned containers are defensive copies.
  *
  * @author Alessandro Gnoatto
  */
@@ -38,39 +46,62 @@ public class OptionSurfaceData {
 	 * @param strikes The vector of strikes.
 	 * @param maturities The vector of maturities.
 	 * @param values The matrix of values per (strike, maturity)
-	 * @param convention The quoting convention (@see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention).
+	 * @param convention The quoting convention (@see net.finmath.marketdata.model.volatilities.VolatilitySurface.QuotingConvention).
 	 * @param discountCurve A discount curve for discounting (funding/collateral rate).
 	 * @param equityForwardCurve A the discount curve for forwarding (repo rate (e.g. funding minus dividents).
 	 */
 	public OptionSurfaceData(final String underlying, final LocalDate referenceDate, final double[] strikes,
-			final double[] maturities, final double[][] values, final QuotingConvention convention, final DiscountCurve discountCurve,
-<span class="nc" id="L47">			final DiscountCurve equityForwardCurve) {</span>
-<span class="nc bnc" id="L48" title="All 4 branches missed.">		if(strikes.length != values.length || maturities.length != values[0].length ) {</span>
-<span class="nc" id="L49">			throw new IllegalArgumentException(&quot;Inconsistent number of strikes, maturities or values&quot;);</span>
+			final double[] maturities, final RandomVariable[][] values, final QuotingConvention convention, final DiscountCurve discountCurve,
+			final DiscountCurve equityForwardCurve) {
+<span class="nc" id="L56">		this(underlying,referenceDate,passiveStrikes(strikes),maturities,values,convention,discountCurve,equityForwardCurve);</span>
+<span class="nc" id="L57">	}</span>
+
+	/**
+	 * Construct a rectangular quote surface with selected deterministic stored strikes.
+	 * @param underlying Underlying identity.
+	 * @param referenceDate Time origin.
+	 * @param strikes Selected deterministic node strikes.
+	 * @param maturities Passive expiry coordinates.
+	 * @param values Quotes indexed by strike then maturity.
+	 * @param convention Quote units.
+	 * @param discountCurve Discount curve.
+	 * @param equityForwardCurve Forward level curve.
+	 */
+	public OptionSurfaceData(final String underlying, final LocalDate referenceDate, final RandomVariable[] strikes,
+			final double[] maturities, final RandomVariable[][] values, final QuotingConvention convention, final DiscountCurve discountCurve,
+<span class="fc" id="L72">			final DiscountCurve equityForwardCurve) {</span>
+<span class="pc bpc" id="L73" title="2 of 4 branches missed.">		if(strikes.length != values.length || maturities.length != values[0].length ) {</span>
+<span class="nc" id="L74">			throw new IllegalArgumentException(&quot;Inconsistent number of strikes, maturities or values&quot;);</span>
 		}else {
-<span class="nc" id="L51">			surface = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L76">			surface = new HashMap&lt;&gt;();</span>
 
-<span class="nc bnc" id="L53" title="All 2 branches missed.">			for(int j = 0; j&lt; maturities.length; j++) {</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">			for(int j = 0; j&lt; maturities.length; j++) {</span>
 
-<span class="nc" id="L55">				final double[] valuesOfInterest = new double[strikes.length];</span>
+<span class="fc" id="L80">				final RandomVariable[] valuesOfInterest = new RandomVariable[strikes.length];</span>
 
-<span class="nc bnc" id="L57" title="All 2 branches missed.">				for(int i= 0; i&lt; strikes.length; i++) {</span>
-<span class="nc" id="L58">					valuesOfInterest[i] = values[i][j];</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">				for(int i= 0; i&lt; strikes.length; i++) {</span>
+<span class="fc" id="L83">					valuesOfInterest[i] = values[i][j];</span>
 				}
 
-<span class="nc" id="L61">				final OptionSmileData jthSmile = new OptionSmileData(underlying, referenceDate, strikes, maturities[j], valuesOfInterest, convention);</span>
-<span class="nc" id="L62">				surface.put(maturities[j],jthSmile);</span>
+<span class="fc" id="L86">				final OptionSmileData jthSmile = new OptionSmileData(underlying, referenceDate, strikes, maturities[j], valuesOfInterest, convention);</span>
+<span class="fc" id="L87">				surface.put(maturities[j],jthSmile);</span>
 			}
 
-<span class="nc" id="L65">			this.underlying = underlying;</span>
-<span class="nc" id="L66">			this.referenceDate = referenceDate;</span>
-<span class="nc" id="L67">			this.discountCurve = discountCurve;</span>
-<span class="nc" id="L68">			this.equityForwardCurve = equityForwardCurve;</span>
-<span class="nc" id="L69">			this.convention = convention;</span>
-<span class="nc" id="L70">			this.maturities = maturities;</span>
+<span class="fc" id="L90">			this.underlying = underlying;</span>
+<span class="fc" id="L91">			this.referenceDate = referenceDate;</span>
+<span class="fc" id="L92">			this.discountCurve = discountCurve;</span>
+<span class="fc" id="L93">			this.equityForwardCurve = equityForwardCurve;</span>
+<span class="fc" id="L94">			this.convention = convention;</span>
+<span class="fc" id="L95">			this.maturities = maturities.clone();</span>
 
 		}
-<span class="nc" id="L73">	}</span>
+<span class="fc" id="L98">	}</span>
+
+	private static RandomVariable[] passiveStrikes(final double[] strikes) {
+<span class="nc" id="L101">		final RandomVariable[] result = new RandomVariable[strikes.length];</span>
+<span class="nc bnc" id="L102" title="All 2 branches missed.">		for(int i=0;i&lt;strikes.length;i++) { result[i]=new Scalar(strikes[i]); }</span>
+<span class="nc" id="L103">		return result;</span>
+	}
 
 
 	/**
@@ -81,114 +112,140 @@ public class OptionSurfaceData {
 	 * @param equityForwardCurve A the discount curve for forwarding (repo rate (e.g. funding minus dividents).
 	 */
 	public OptionSurfaceData(final OptionSmileData[] smiles, final DiscountCurve discountCurve,
-<span class="fc" id="L84">			final DiscountCurve equityForwardCurve) {</span>
+<span class="fc" id="L115">			final DiscountCurve equityForwardCurve) {</span>
 
-<span class="fc" id="L86">		final OptionSmileData firstSmile = smiles[0];</span>
-<span class="fc" id="L87">		final String myUnderlying = firstSmile.getUnderlying();</span>
-<span class="fc" id="L88">		final LocalDate myReferenceDate = firstSmile.getReferenceDate();</span>
-<span class="fc" id="L89">		final QuotingConvention myConvention = firstSmile.getSmile().get(firstSmile.getStrikes()[0]).getConvention();</span>
+<span class="fc" id="L117">		final OptionSmileData firstSmile = smiles[0];</span>
+<span class="fc" id="L118">		final String myUnderlying = firstSmile.getUnderlying();</span>
+<span class="fc" id="L119">		final LocalDate myReferenceDate = firstSmile.getReferenceDate();</span>
+<span class="fc" id="L120">		final QuotingConvention myConvention = firstSmile.getSmile().get(firstSmile.getStrikesAsDouble()[0]).getConvention();</span>
 
-<span class="fc" id="L91">		final HashMap&lt;Double, OptionSmileData&gt; mySurface = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L92">		final double[] mats = new double[smiles.length];</span>
+<span class="fc" id="L122">		final HashMap&lt;Double, OptionSmileData&gt; mySurface = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L123">		final double[] mats = new double[smiles.length];</span>
 
-<span class="fc bfc" id="L94" title="All 2 branches covered.">		for(int t = 0; t&lt;smiles.length;t++) {</span>
-<span class="fc" id="L95">			final double maturity = smiles[t].getMaturity();</span>
-<span class="fc" id="L96">			mats[t] = maturity;</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">		for(int t = 0; t&lt;smiles.length;t++) {</span>
+<span class="fc" id="L126">			final double maturity = smiles[t].getMaturity();</span>
+<span class="fc" id="L127">			mats[t] = maturity;</span>
 
-<span class="pc bpc" id="L98" title="1 of 2 branches missed.">			if(!(smiles[t].getReferenceDate().equals(myReferenceDate))) {</span>
-<span class="nc" id="L99">				throw new IllegalArgumentException(&quot;All reference dates must be equal&quot;);</span>
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">			if(!(java.util.Objects.equals(smiles[t].getReferenceDate(), myReferenceDate))) {</span>
+<span class="nc" id="L130">				throw new IllegalArgumentException(&quot;All reference dates must be equal&quot;);</span>
 			}
 
-<span class="pc bpc" id="L102" title="1 of 2 branches missed.">			if(!(smiles[t].getUnderlying().equals(myUnderlying))) {</span>
-<span class="nc" id="L103">				throw new IllegalArgumentException(&quot;Option must be written on the same underlying&quot;);</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">			if(!(java.util.Objects.equals(smiles[t].getUnderlying(), myUnderlying))) {</span>
+<span class="nc" id="L134">				throw new IllegalArgumentException(&quot;Option must be written on the same underlying&quot;);</span>
 			}
 
-<span class="fc" id="L106">			final QuotingConvention testConvention = smiles[t].getSmile().get(smiles[t].getStrikes()[0]).getConvention();</span>
-<span class="pc bpc" id="L107" title="1 of 2 branches missed.">			if(!(testConvention.equals(myConvention))) {</span>
-<span class="nc" id="L108">				throw new IllegalArgumentException(&quot;Convention must be the same for all points in the surface&quot;);</span>
+<span class="fc" id="L137">			final QuotingConvention testConvention = smiles[t].getSmile().get(smiles[t].getStrikesAsDouble()[0]).getConvention();</span>
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">			if(!(testConvention.equals(myConvention))) {</span>
+<span class="nc" id="L139">				throw new IllegalArgumentException(&quot;Convention must be the same for all points in the surface&quot;);</span>
 			}
 
-<span class="fc" id="L111">			mySurface.put(maturity, smiles[t]);</span>
+<span class="fc" id="L142">			mySurface.put(maturity, smiles[t]);</span>
 		}
-<span class="fc" id="L113">		underlying = myUnderlying;</span>
-<span class="fc" id="L114">		referenceDate = myReferenceDate;</span>
-<span class="fc" id="L115">		this.discountCurve = discountCurve;</span>
-<span class="fc" id="L116">		this.equityForwardCurve = equityForwardCurve;</span>
-<span class="fc" id="L117">		surface = mySurface;</span>
-<span class="fc" id="L118">		convention = myConvention;</span>
-<span class="fc" id="L119">		maturities = mats;</span>
+<span class="fc" id="L144">		underlying = myUnderlying;</span>
+<span class="fc" id="L145">		referenceDate = myReferenceDate;</span>
+<span class="fc" id="L146">		this.discountCurve = discountCurve;</span>
+<span class="fc" id="L147">		this.equityForwardCurve = equityForwardCurve;</span>
+<span class="fc" id="L148">		surface = mySurface;</span>
+<span class="fc" id="L149">		convention = myConvention;</span>
+<span class="fc" id="L150">		maturities = mats;</span>
 
-<span class="fc" id="L121">	}</span>
+<span class="fc" id="L152">	}</span>
 
 	public DiscountCurve getDiscountCurve() {
-<span class="fc" id="L124">		return discountCurve;</span>
+<span class="fc" id="L155">		return discountCurve;</span>
 	}
 
 	public DiscountCurve getEquityForwardCurve() {
-<span class="fc" id="L128">		return equityForwardCurve;</span>
+<span class="fc" id="L159">		return equityForwardCurve;</span>
 	}
 
 
 	public String getName() {
-<span class="nc" id="L133">		return underlying;</span>
+<span class="nc" id="L164">		return underlying;</span>
 	}
 
 	public LocalDate getReferenceDate() {
-<span class="nc" id="L137">		return referenceDate;</span>
+<span class="nc" id="L168">		return referenceDate;</span>
 	}
 
 	public QuotingConvention getQuotingConvention() {
-<span class="fc" id="L141">		return convention;</span>
+<span class="fc" id="L172">		return convention;</span>
 	}
 
 	public HashMap&lt;Double, OptionSmileData&gt; getSurface(){
-<span class="fc" id="L145">		return surface;</span>
+<span class="fc" id="L176">		return new HashMap&lt;&gt;(surface);</span>
 	}
 
 	public double[] getMaturities() {
-<span class="fc" id="L149">		return maturities;</span>
+<span class="fc" id="L180">		return maturities.clone();</span>
 	}
 
-	public double getValue(final double maturity, final double strike){
-<span class="nc" id="L153">		return getValue(maturity, strike, convention);</span>
-	}
-
-
-	public double getValue(final double maturity, final double strike, final QuotingConvention quotingConvention)  {
-
-<span class="nc" id="L159">		return getValue(null,maturity,strike,quotingConvention);</span>
+	public RandomVariable getValue(final double maturity, final double strike){
+<span class="fc" id="L184">		return getValue(maturity, strike, convention);</span>
 	}
 
 
-	public double getValue(final AnalyticModel model, final double maturity, final double strike,
+	public RandomVariable getValue(final double maturity, final double strike, final QuotingConvention quotingConvention)  {
+
+<span class="fc" id="L190">		return getValue(null,maturity,strike,quotingConvention);</span>
+	}
+
+
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final double strike,
 			final QuotingConvention quotingConvention) {
-<span class="nc bnc" id="L165" title="All 2 branches missed.">		if(quotingConvention.equals(convention)) {</span>
-<span class="nc" id="L166">			final OptionSmileData relevantSmile = surface.get(maturity);</span>
+<span class="fc" id="L196">		final OptionSmileData smile = surface.get(maturity);</span>
+<span class="pc bpc" id="L197" title="2 of 4 branches missed.">		if(smile == null || smile.getOption(strike) == null) { throw new IllegalArgumentException(&quot;No quote at requested maturity/strike.&quot;); }</span>
+<span class="fc" id="L198">		final OptionData option = smile.getOption(strike);</span>
+<span class="fc" id="L199">		return convertQuote(model, maturity, option.getStrike(), option.getValue(), quotingConvention);</span>
+	}
 
-<span class="nc" id="L168">			return relevantSmile.getSmile().get(strike).getValue();</span>
-		} else {
-<span class="nc bnc" id="L170" title="All 4 branches missed.">			if(quotingConvention == QuotingConvention.PRICE &amp;&amp; convention == QuotingConvention.VOLATILITYLOGNORMAL) {</span>
-
-<span class="nc" id="L172">				final double forwardPrice = equityForwardCurve.getValue(maturity);</span>
-<span class="nc" id="L173">				final double discountBond = discountCurve.getValue(maturity);</span>
-<span class="nc" id="L174">				final OptionSmileData relevantSmile = surface.get(maturity);</span>
-<span class="nc" id="L175">				final double volatility = relevantSmile.getSmile().get(strike).getValue();</span>
-<span class="nc" id="L176">				return net.finmath.functions.AnalyticFormulas.blackScholesGeneralizedOptionValue(forwardPrice, volatility, maturity, strike, discountBond);</span>
-
-<span class="nc bnc" id="L178" title="All 4 branches missed.">			} else if(quotingConvention == QuotingConvention.VOLATILITYLOGNORMAL &amp;&amp; convention == QuotingConvention.PRICE) {</span>
-<span class="nc" id="L179">				final double forwardPrice = equityForwardCurve.getValue(maturity);</span>
-<span class="nc" id="L180">				final double discountBond = discountCurve.getValue(maturity);</span>
-<span class="nc" id="L181">				final OptionSmileData relevantSmile = surface.get(maturity);</span>
-<span class="nc" id="L182">				final double price = relevantSmile.getSmile().get(strike).getValue();</span>
-<span class="nc" id="L183">				return net.finmath.functions.AnalyticFormulas.blackScholesOptionImpliedVolatility(forwardPrice,maturity,strike,discountBond,price);</span>
-
-			}
-<span class="nc" id="L186">			return 0.0;</span>
-		}
+	/**
+	 * Convert a quote with selected dependencies; normal/lognormal conversions are
+	 * routed through price, using an explicit first-order pricing/inversion rule.
+	 * @param model Optional curve context.
+	 * @param maturity Option maturity.
+	 * @param strike Selected strike.
+	 * @param value Quote in this surface's convention.
+	 * @param target Requested convention.
+	 * @return Converted quote with all selected first-order dependencies.
+	 */
+	protected RandomVariable convertQuote(final AnalyticModel model, final double maturity, final RandomVariable strike,
+			final RandomVariable value, final QuotingConvention target) {
+<span class="fc bfc" id="L214" title="All 2 branches covered.">		if(target == convention) { return value; }</span>
+<span class="pc bpc" id="L215" title="2 of 4 branches missed.">		if(discountCurve == null || equityForwardCurve == null) { throw new IllegalArgumentException(&quot;Quote conversion requires discount and forward curves.&quot;); }</span>
+<span class="fc" id="L216">		final RandomVariable forward = equityForwardCurve.getValue(model, maturity);</span>
+<span class="fc" id="L217">		final RandomVariable payoff = discountCurve.getValue(model, maturity);</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">		final RandomVariable price = convention == QuotingConvention.PRICE ? value</span>
+<span class="pc bpc" id="L219" title="1 of 2 branches missed.">				: OptionQuoteConversion.price(forward, value, maturity, strike, payoff, convention == QuotingConvention.VOLATILITYLOGNORMAL);</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">		return target == QuotingConvention.PRICE ? price</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">				: OptionQuoteConversion.impliedVolatility(forward, price, maturity, strike, payoff, target == QuotingConvention.VOLATILITYLOGNORMAL);</span>
 	}
 
 	public OptionSmileData getSmile(final double maturity) {
-<span class="fc" id="L191">		return surface.get(maturity);</span>
+<span class="fc" id="L225">		return surface.get(maturity);</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public OptionSurfaceData(final String underlying, final LocalDate referenceDate, final double[] strikes,
+			final double[] maturities, final double[][] values, final QuotingConvention convention, final DiscountCurve discountCurve,
+			final DiscountCurve equityForwardCurve) {
+<span class="nc" id="L232">		this(underlying, referenceDate, strikes, maturities, ScalarAdapter.toRandomVariableArray(values), convention, discountCurve, equityForwardCurve);</span>
+<span class="nc" id="L233">	}</span>
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double maturity, final double strike) {
+<span class="nc" id="L237">		return ScalarAdapter.toDouble(getValue(maturity, strike));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+<span class="nc" id="L242">		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final AnalyticModel model, final double maturity, final double strike,
+			final QuotingConvention quotingConvention) {
+<span class="nc" id="L248">		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

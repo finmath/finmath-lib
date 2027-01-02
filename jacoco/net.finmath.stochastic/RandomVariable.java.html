@@ -135,34 +135,26 @@ public interface RandomVariable extends Serializable {
 	double getAverage();
 
 	/**
-	 * Returns the expectation of this random variable for a given probability measure (weight).
+	 * Returns the average of the pathwise product, equivalent to
+	 * {@code this.mult(probabilities).getAverage()}. The weights are used as supplied.
+	 * This empirical inner product is defined even for signed weights that sum to zero.
+	 * For an expectation under a change of measure, use non-negative weights with mean one.
+	 * For example, for n paths with probabilities p_i summing to one, supply weights n * p_i.
 	 *
-	 * The result of this method is (mathematically) equivalent to
-	 * &lt;br&gt;
-	 * &lt;code&gt;this.mult(probabilities).getAverage() / probabilities.getAverage()&lt;/code&gt;
-	 * &lt;br&gt;
-	 * while the internal implementation may differ, e.g. being more efficient by performing multiplication and summation in the same loop.
-	 *
-	 * @param probabilities The probability weights.
-	 * @return The average assuming the given probability weights.
+	 * @param probabilities The path weights.
+	 * @return The average of the weighted realizations.
 	 */
 	double getAverage(RandomVariable probabilities);
 
 	/**
-	 * Possibly faster but less accurate implementation of {@code RandomVariable#getAverage(RandomVariable)}.
-	 * Returns the expectation of this random variable for a given probability measure (weight).
+	 * Possibly faster but less accurate implementation of {@link #getAverage(RandomVariable)}.
+	 * The weights are used as supplied, including when their sum is zero.
 	 *
-	 * The result of this method is (mathematically) equivalent to
-	 * &lt;br&gt;
-	 * &lt;code&gt;this.mult(probabilities).getAverage() / probabilities.getAverage()&lt;/code&gt;
-	 * &lt;br&gt;
-	 * while the internal implementation may differ, e.g. being more efficient by performing multiplication and summation in the same loop.
-	 *
-	 * @param probabilities The probability weights.
-	 * @return The average assuming the given probability weights.
+	 * @param probabilities The path weights.
+	 * @return The average of the weighted realizations.
 	 */
 	default double getAverageFast(final RandomVariable probabilities) {
-<span class="nc" id="L165">		return getAverage(probabilities);</span>
+<span class="fc" id="L157">		return getAverage(probabilities);</span>
 	}
 
 	/**
@@ -177,8 +169,8 @@ public interface RandomVariable extends Serializable {
 	 * Returns the variance of this random variable, i.e.,
 	 * V where V = ((X-m)^2).getAverage(probabilities) and X = this and m = X.getAverage(probabilities).
 	 *
-	 * @param probabilities The probability weights.
-	 * @return The average assuming the given probability weights.
+	 * @param probabilities Non-negative path weights with mean one.
+	 * @return The weighted variance.
 	 */
 	double getVariance(RandomVariable probabilities);
 
@@ -202,8 +194,8 @@ public interface RandomVariable extends Serializable {
 	 * Returns the standard deviation of this random variable, i.e.,
 	 * sqrt(V) where V = ((X-m)^2).getAverage(probabilities) and X = this and m = X.getAverage(probabilities).
 	 *
-	 * @param probabilities The probability weights.
-	 * @return The standard error assuming the given probability weights.
+	 * @param probabilities Non-negative path weights with mean one.
+	 * @return The weighted standard deviation.
 	 */
 	double getStandardDeviation(RandomVariable probabilities);
 
@@ -219,8 +211,8 @@ public interface RandomVariable extends Serializable {
 	 * Returns the standard error (discretization error) of this random variable.
 	 * For a Monte-Carlo simulation this is 1/Math.sqrt(n) * {@link #getStandardDeviation(RandomVariable) }.
 	 *
-	 * @param probabilities The probability weights.
-	 * @return The standard error assuming the given probability weights.
+	 * @param probabilities Non-negative path weights with mean one.
+	 * @return The weighted standard error.
 	 */
 	double getStandardError(RandomVariable probabilities);
 
@@ -331,7 +323,7 @@ public interface RandomVariable extends Serializable {
 	 * @return New random variable with the result of the function.
 	 */
 	default RandomVariable appy(RandomOperator operator) {
-<span class="nc" id="L334">		return operator.apply(this);</span>
+<span class="nc" id="L326">		return operator.apply(this);</span>
 	}
 
 	/**
@@ -404,7 +396,7 @@ public interface RandomVariable extends Serializable {
 	 * @return New random variable with the result of the function.
 	 */
 	default RandomVariable bus(double value) {
-<span class="nc" id="L407">		return this.mult(-1).add(value);</span>
+<span class="nc" id="L399">		return this.mult(-1).add(value);</span>
 	}
 
 	/**
@@ -427,7 +419,7 @@ public interface RandomVariable extends Serializable {
 	 * @return New random variable with the result of the function.
 	 */
 	default RandomVariable vid(double value) {
-<span class="nc" id="L430">		return invert().mult(value);</span>
+<span class="nc" id="L422">		return invert().mult(value);</span>
 	}
 
 	/**
@@ -452,7 +444,7 @@ public interface RandomVariable extends Serializable {
 	 * @return New random variable being the expectation of this random variable.
 	 */
 	default RandomVariable expectation() {
-<span class="fc" id="L455">		return average();</span>
+<span class="fc" id="L447">		return average();</span>
 	}
 
 	/**
@@ -465,8 +457,8 @@ public interface RandomVariable extends Serializable {
 	 */
 	default RandomVariable variance()
 	{
-<span class="fc" id="L468">		final RandomVariable meanDeviation = this.sub(average());</span>
-<span class="fc" id="L469">		return meanDeviation.squared().average();</span>
+<span class="fc" id="L460">		final RandomVariable meanDeviation = this.sub(average());</span>
+<span class="fc" id="L461">		return meanDeviation.squared().average();</span>
 	}
 
 	/**
@@ -480,7 +472,7 @@ public interface RandomVariable extends Serializable {
 	 */
 	default RandomVariable covariance(RandomVariable value)
 	{
-<span class="nc" id="L483">		return this.sub(average()).mult(value.sub(value.average())).average();</span>
+<span class="nc" id="L475">		return this.sub(average()).mult(value.sub(value.average())).average();</span>
 	}
 
 	/**
@@ -491,7 +483,7 @@ public interface RandomVariable extends Serializable {
 	 */
 	default RandomVariable getConditionalExpectation(final ConditionalExpectationEstimator conditionalExpectationOperator)
 	{
-<span class="fc" id="L494">		return conditionalExpectationOperator.getConditionalExpectation(this);</span>
+<span class="fc" id="L486">		return conditionalExpectationOperator.getConditionalExpectation(this);</span>
 	}
 
 	/**
@@ -517,7 +509,7 @@ public interface RandomVariable extends Serializable {
 	 * @return New random variable with the result of the function.
 	 */
 	default RandomVariable expm1() {
-<span class="nc" id="L520">		return this.exp().sub(1.0);</span>
+<span class="nc" id="L512">		return this.exp().sub(1.0);</span>
 	}
 
 	/**
@@ -675,11 +667,11 @@ public interface RandomVariable extends Serializable {
 	 */
 	default RandomVariable addSumProduct(final RandomVariable[] factor1, final RandomVariable[] factor2)
 	{
-<span class="fc" id="L678">		RandomVariable result = this;</span>
-<span class="fc bfc" id="L679" title="All 2 branches covered.">		for(int i=0; i&lt;factor1.length; i++) {</span>
-<span class="fc" id="L680">			result = result.addProduct(factor1[i], factor2[i]);</span>
+<span class="fc" id="L670">		RandomVariable result = this;</span>
+<span class="fc bfc" id="L671" title="All 2 branches covered.">		for(int i=0; i&lt;factor1.length; i++) {</span>
+<span class="fc" id="L672">			result = result.addProduct(factor1[i], factor2[i]);</span>
 		}
-<span class="fc" id="L682">		return result;</span>
+<span class="fc" id="L674">		return result;</span>
 	}
 
 	/**
@@ -690,11 +682,11 @@ public interface RandomVariable extends Serializable {
 	 */
 	default RandomVariable addSumProduct(final List&lt;RandomVariable&gt; factor1, final List&lt;RandomVariable&gt; factor2)
 	{
-<span class="nc" id="L693">		RandomVariable result = this;</span>
-<span class="nc bnc" id="L694" title="All 2 branches missed.">		for(int i=0; i&lt;factor1.size(); i++) {</span>
-<span class="nc" id="L695">			result = result.addProduct(factor1.get(i), factor2.get(i));</span>
+<span class="fc" id="L685">		RandomVariable result = this;</span>
+<span class="fc bfc" id="L686" title="All 2 branches covered.">		for(int i=0; i&lt;factor1.size(); i++) {</span>
+<span class="fc" id="L687">			result = result.addProduct(factor1.get(i), factor2.get(i));</span>
 		}
-<span class="nc" id="L697">		return result;</span>
+<span class="fc" id="L689">		return result;</span>
 	}
 
 	/**

@@ -163,7 +163,7 @@ public class HybridAssetLIBORModelMonteCarloSimulationFromModels implements Hybr
 
 <span class="pc bpc" id="L164" title="1 of 2 branches missed.">		if(discountCurve != null) {</span>
 			// This includes a control for zero bonds
-<span class="nc" id="L166">			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactor(time);</span>
+<span class="nc" id="L166">			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L167">			numeraire = numeraire.mult(deterministicNumeraireAdjustment);</span>
 		}
 

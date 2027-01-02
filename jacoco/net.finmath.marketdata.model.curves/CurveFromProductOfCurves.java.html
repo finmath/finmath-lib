@@ -5,13 +5,22 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * A curve derived from other curves by multiplying the values.
+ *
+ * &lt;p&gt;This derived curve has no independent parameter vector. Component RV
+ * dependencies remain active. Object-based constructors retain those specific
+ * immutable component snapshots; name-based constructors, where offered, resolve
+ * components from the valuation model on each call.
  *
  * @author Christian Fries
  * @version 1.0
@@ -30,35 +39,44 @@ public class CurveFromProductOfCurves extends AbstractCurve implements Serializa
 	 * @param curves Argument list or array of curves.
 	 */
 	public CurveFromProductOfCurves(final String name, final LocalDate referenceDate, final Curve... curves) {
-<span class="nc" id="L33">		super(name, referenceDate);</span>
+<span class="fc" id="L42">		super(name, referenceDate);</span>
 
-<span class="nc" id="L35">		this.curves = curves;</span>
-<span class="nc" id="L36">	}</span>
+<span class="fc" id="L44">		this.curves = curves.clone();</span>
+<span class="fc" id="L45">	}</span>
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
-<span class="nc" id="L40">		double value = 1.0;</span>
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+<span class="fc" id="L49">		RandomVariable value = new Scalar(1.0);</span>
 
-<span class="nc bnc" id="L42" title="All 2 branches missed.">		for(final Curve curve : curves) {</span>
-<span class="nc" id="L43">			value *= curve.getValue(model, time);</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">		for(final Curve curve : curves) {</span>
+<span class="fc" id="L52">			value = value.mult(curve.getValue(model, time));</span>
 		}
 
-<span class="nc" id="L46">		return value;</span>
+<span class="fc" id="L55">		return value;</span>
 	}
 
 
 	@Override
-	public double[] getParameter() {
-<span class="nc" id="L52">		return null;</span>
+	public RandomVariable[] getParameter() {
+<span class="nc" id="L61">		return null;</span>
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
-<span class="nc" id="L57">	}</span>
+	public void setParameter(final RandomVariable[] parameter) {
+<span class="nc" id="L66">	}</span>
 
 	@Override
 	public CurveBuilder getCloneBuilder() throws CloneNotSupportedException {
-<span class="nc" id="L61">		throw new CloneNotSupportedException(&quot;Cloning is unsupported for this curve.&quot;);</span>
+<span class="nc" id="L70">		throw new CloneNotSupportedException(&quot;Cloning is unsupported for this curve.&quot;);</span>
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L74">	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L77">	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L80">	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

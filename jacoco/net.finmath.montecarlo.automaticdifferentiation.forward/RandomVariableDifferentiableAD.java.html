@@ -167,102 +167,102 @@ public class RandomVariableDifferentiableAD implements RandomVariableDifferentia
 <span class="fc" id="L167">					RandomVariable derivative			= derivatives.get(id);</span>
 <span class="fc" id="L168">					RandomVariable argumentDerivative	= derivatives.get(argumentID);</span>
 
-					// Implementation of AVERAGE (see https://ssrn.com/abstract=2995695 for details).
-<span class="fc bfc" id="L171" title="All 2 branches covered.">					if(operatorType == OperatorType.AVERAGE) {</span>
-<span class="fc" id="L172">						derivative = derivative.average();</span>
+					// These statistics return a deterministic value. Average the incoming adjoint.
+<span class="fc bfc" id="L171" title="All 10 branches covered.">					if(operatorType == OperatorType.AVERAGE || operatorType == OperatorType.VARIANCE || operatorType == OperatorType.SVARIANCE</span>
+							|| operatorType == OperatorType.STDEV || operatorType == OperatorType.STDERROR) {
+<span class="fc" id="L173">						derivative = derivative.average();</span>
 					}
 					// Implementation of CONDITIONAL_EXPECTATION (see https://ssrn.com/abstract=2995695 for details).
-<span class="pc bpc" id="L175" title="1 of 2 branches missed.">					if(operatorType == OperatorType.CONDITIONAL_EXPECTATION) {</span>
-<span class="nc" id="L176">						final ConditionalExpectationEstimator estimator = (ConditionalExpectationEstimator)operator;</span>
-<span class="nc" id="L177">						derivative = estimator.getConditionalExpectation(derivative);</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">					if(operatorType == OperatorType.CONDITIONAL_EXPECTATION) {</span>
+<span class="nc" id="L177">						final ConditionalExpectationEstimator estimator = (ConditionalExpectationEstimator)operator;</span>
+<span class="nc" id="L178">						derivative = estimator.getConditionalExpectation(derivative);</span>
 					}
 
-<span class="fc bfc" id="L180" title="All 2 branches covered.">					if(argumentDerivative == null) {</span>
-<span class="fc" id="L181">						argumentDerivative = derivative.mult(partialDerivative);</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">					if(argumentDerivative == null) {</span>
+<span class="fc" id="L182">						argumentDerivative = derivative.mult(partialDerivative);</span>
 					}
 					else {
-<span class="fc" id="L184">						argumentDerivative = argumentDerivative.addProduct(partialDerivative, derivative);</span>
+<span class="fc" id="L185">						argumentDerivative = argumentDerivative.addProduct(partialDerivative, derivative);</span>
 					}
 
-<span class="fc" id="L187">					derivatives.put(argumentID, argumentDerivative);</span>
+<span class="fc" id="L188">					derivatives.put(argumentID, argumentDerivative);</span>
 				}
 			}
-<span class="fc" id="L190">		}</span>
+<span class="fc" id="L191">		}</span>
 
 		private RandomVariable getPartialDerivative(final OperatorTreeNode differential, final int differentialIndex) {
 
-<span class="pc bpc" id="L194" title="1 of 2 branches missed.">			if(!arguments.contains(differential)) {</span>
-<span class="nc" id="L195">				return zero;</span>
+<span class="pc bpc" id="L195" title="1 of 2 branches missed.">			if(!arguments.contains(differential)) {</span>
+<span class="nc" id="L196">				return zero;</span>
 			}
 
-<span class="pc bpc" id="L198" title="1 of 4 branches missed.">			final RandomVariable X = arguments.size() &gt; 0 &amp;&amp; argumentValues != null ? argumentValues.get(0) : null;</span>
-<span class="fc bfc" id="L199" title="All 4 branches covered.">			final RandomVariable Y = arguments.size() &gt; 1 &amp;&amp; argumentValues != null ? argumentValues.get(1) : null;</span>
-<span class="pc bpc" id="L200" title="1 of 4 branches missed.">			final RandomVariable Z = arguments.size() &gt; 2 &amp;&amp; argumentValues != null ? argumentValues.get(2) : null;</span>
+<span class="pc bpc" id="L199" title="1 of 4 branches missed.">			final RandomVariable X = arguments.size() &gt; 0 &amp;&amp; argumentValues != null ? argumentValues.get(0) : null;</span>
+<span class="fc bfc" id="L200" title="All 4 branches covered.">			final RandomVariable Y = arguments.size() &gt; 1 &amp;&amp; argumentValues != null ? argumentValues.get(1) : null;</span>
+<span class="pc bpc" id="L201" title="1 of 4 branches missed.">			final RandomVariable Z = arguments.size() &gt; 2 &amp;&amp; argumentValues != null ? argumentValues.get(2) : null;</span>
 
-<span class="fc" id="L202">			RandomVariable derivative = null;</span>
+<span class="fc" id="L203">			RandomVariable derivative = null;</span>
 
-<span class="pc bpc" id="L204" title="22 of 34 branches missed.">			switch(operatorType) {</span>
+<span class="pc bpc" id="L205" title="18 of 33 branches missed.">			switch(operatorType) {</span>
 			/* functions with one argument  */
 			case SQUARED:
-<span class="fc" id="L207">				derivative = X.mult(2.0);</span>
-<span class="fc" id="L208">				break;</span>
+<span class="fc" id="L208">				derivative = X.mult(2.0);</span>
+<span class="fc" id="L209">				break;</span>
 			case SQRT:
-<span class="fc" id="L210">				derivative = X.sqrt().invert().mult(0.5);</span>
-<span class="fc" id="L211">				break;</span>
+<span class="fc" id="L211">				derivative = X.sqrt().invert().mult(0.5);</span>
+<span class="fc" id="L212">				break;</span>
 			case EXP:
-<span class="fc" id="L213">				derivative = X.exp();</span>
-<span class="fc" id="L214">				break;</span>
+<span class="fc" id="L214">				derivative = X.exp();</span>
+<span class="fc" id="L215">				break;</span>
 			case LOG:
-<span class="fc" id="L216">				derivative = X.invert();</span>
-<span class="fc" id="L217">				break;</span>
+<span class="fc" id="L217">				derivative = X.invert();</span>
+<span class="fc" id="L218">				break;</span>
 			case SIN:
-<span class="nc" id="L219">				derivative = X.cos();</span>
-<span class="nc" id="L220">				break;</span>
+<span class="nc" id="L220">				derivative = X.cos();</span>
+<span class="nc" id="L221">				break;</span>
 			case COS:
-<span class="nc" id="L222">				derivative = X.sin().mult(-1.0);</span>
-<span class="nc" id="L223">				break;</span>
+<span class="nc" id="L223">				derivative = X.sin().mult(-1.0);</span>
+<span class="nc" id="L224">				break;</span>
 			case INVERT:
-<span class="nc" id="L225">				derivative = X.invert().squared().mult(-1);</span>
-<span class="nc" id="L226">				break;</span>
+<span class="nc" id="L226">				derivative = X.invert().squared().mult(-1);</span>
+<span class="nc" id="L227">				break;</span>
 			case AVERAGE:
-<span class="fc" id="L228">				derivative = one;</span>
-<span class="fc" id="L229">				break;</span>
+<span class="fc" id="L229">				derivative = one;</span>
+<span class="fc" id="L230">				break;</span>
 			case CONDITIONAL_EXPECTATION:
-<span class="nc" id="L231">				derivative = one;</span>
-<span class="nc" id="L232">				break;</span>
+<span class="nc" id="L232">				derivative = one;</span>
+<span class="nc" id="L233">				break;</span>
 			case VARIANCE:
-<span class="nc" id="L234">				derivative = X.sub(X.getAverage()*(2.0*X.size()-1.0)/X.size()).mult(2.0/X.size());</span>
-<span class="nc" id="L235">				break;</span>
+<span class="fc" id="L235">				derivative = X.sub(X.getAverage()).mult(2.0);</span>
+<span class="fc" id="L236">				break;</span>
 			case STDEV:
-<span class="nc" id="L237">				derivative = X.sub(X.getAverage()*(2.0*X.size()-1.0)/X.size()).mult(2.0/X.size()).mult(0.5).div(Math.sqrt(X.getVariance()));</span>
-<span class="nc" id="L238">				break;</span>
-			case MIN:
-<span class="nc" id="L240">				final double min = X.getMin();</span>
-<span class="nc" id="L241">				derivative = X.apply(new DoubleUnaryOperator() {</span>
-					@Override
-					public double applyAsDouble(final double x) {
-<span class="nc bnc" id="L244" title="All 2 branches missed.">						return (x == min) ? 1.0 : 0.0;</span>
-					}
-				});
-<span class="nc" id="L247">				break;</span>
-			case MAX:
-<span class="nc" id="L249">				final double max = X.getMax();</span>
-<span class="nc" id="L250">				derivative = X.apply(new DoubleUnaryOperator() {</span>
-					@Override
-					public double applyAsDouble(final double x) {
-<span class="nc bnc" id="L253" title="All 2 branches missed.">						return (x == max) ? 1.0 : 0.0;</span>
-					}
-				});
-<span class="nc" id="L256">				break;</span>
-			case ABS:
-<span class="fc" id="L258">				derivative = X.choose(one, minusOne);</span>
-<span class="fc" id="L259">				break;</span>
 			case STDERROR:
-<span class="nc" id="L261">				derivative = X.sub(X.getAverage()*(2.0*X.size()-1.0)/X.size()).mult(2.0/X.size()).mult(0.5).div(Math.sqrt(X.getVariance() * X.size()));</span>
-<span class="nc" id="L262">				break;</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">				final double scale = X.getStandardDeviation() * (operatorType == OperatorType.STDERROR ? Math.sqrt(X.size()) : 1.0);</span>
+<span class="pc bpc" id="L240" title="1 of 2 branches missed.">				derivative = scale == 0.0 ? zero : X.sub(X.getAverage()).div(scale);</span>
+<span class="fc" id="L241">				break;</span>
+			case MIN:
+<span class="nc" id="L243">				final double min = X.getMin();</span>
+<span class="nc" id="L244">				derivative = X.apply(new DoubleUnaryOperator() {</span>
+					@Override
+					public double applyAsDouble(final double x) {
+<span class="nc bnc" id="L247" title="All 2 branches missed.">						return (x == min) ? 1.0 : 0.0;</span>
+					}
+				});
+<span class="nc" id="L250">				break;</span>
+			case MAX:
+<span class="nc" id="L252">				final double max = X.getMax();</span>
+<span class="nc" id="L253">				derivative = X.apply(new DoubleUnaryOperator() {</span>
+					@Override
+					public double applyAsDouble(final double x) {
+<span class="nc bnc" id="L256" title="All 2 branches missed.">						return (x == max) ? 1.0 : 0.0;</span>
+					}
+				});
+<span class="nc" id="L259">				break;</span>
+			case ABS:
+<span class="fc" id="L261">				derivative = X.choose(one, minusOne);</span>
+<span class="fc" id="L262">				break;</span>
 			case SVARIANCE:
-<span class="nc" id="L264">				derivative = X.sub(X.getAverage()*(2.0*X.size()-1.0)/X.size()).mult(2.0/(X.size()-1));</span>
-<span class="nc" id="L265">				break;</span>
+<span class="pc bpc" id="L264" title="1 of 2 branches missed.">				derivative = X.size() &lt;= 1 ? zero : X.sub(X.getAverage()).mult(2.0 * X.size() / (X.size()-1));</span>
+<span class="fc" id="L265">				break;</span>
 			case ADD:
 <span class="fc" id="L267">				derivative = one;</span>
 <span class="fc" id="L268">				break;</span>
@@ -560,7 +560,7 @@ public class RandomVariableDifferentiableAD implements RandomVariableDifferentia
 
 	@Override
 	public double getAverage(final RandomVariable probabilities) {
-<span class="nc" id="L563">		return getValues().getAverage(probabilities);</span>
+<span class="fc" id="L563">		return getValues().getAverage(probabilities);</span>
 	}
 
 	@Override
@@ -570,12 +570,12 @@ public class RandomVariableDifferentiableAD implements RandomVariableDifferentia
 
 	@Override
 	public double getVariance(final RandomVariable probabilities) {
-<span class="nc" id="L573">		return getValues().getVariance(probabilities);</span>
+<span class="fc" id="L573">		return getValues().getVariance(probabilities);</span>
 	}
 
 	@Override
 	public double getSampleVariance() {
-<span class="nc" id="L578">		return getValues().getSampleVariance();</span>
+<span class="fc" id="L578">		return getValues().getSampleVariance();</span>
 	}
 
 	@Override
@@ -585,7 +585,7 @@ public class RandomVariableDifferentiableAD implements RandomVariableDifferentia
 
 	@Override
 	public double getStandardDeviation(final RandomVariable probabilities) {
-<span class="nc" id="L588">		return getValues().getStandardDeviation(probabilities);</span>
+<span class="fc" id="L588">		return getValues().getStandardDeviation(probabilities);</span>
 	}
 
 	@Override
@@ -595,7 +595,7 @@ public class RandomVariableDifferentiableAD implements RandomVariableDifferentia
 
 	@Override
 	public double getStandardError(final RandomVariable probabilities) {
-<span class="nc" id="L598">		return getValues().getStandardError(probabilities);</span>
+<span class="fc" id="L598">		return getValues().getStandardError(probabilities);</span>
 	}
 
 	@Override
@@ -1006,33 +1006,33 @@ public class RandomVariableDifferentiableAD implements RandomVariableDifferentia
 
 	public RandomVariable getVarianceAsRandomVariableAAD(){
 		/*returns deterministic AAD random variable */
-<span class="nc" id="L1009">		return new RandomVariableDifferentiableAD(</span>
-<span class="nc" id="L1010">				new RandomVariableFromDoubleArray(getVariance()),</span>
-<span class="nc" id="L1011">				Arrays.asList(new RandomVariable[]{ this }),</span>
+<span class="fc" id="L1009">		return new RandomVariableDifferentiableAD(</span>
+<span class="fc" id="L1010">				new RandomVariableFromDoubleArray(getVariance()),</span>
+<span class="fc" id="L1011">				Arrays.asList(new RandomVariable[]{ this }),</span>
 				OperatorType.VARIANCE);
 	}
 
 	public RandomVariable getSampleVarianceAsRandomVariableAAD() {
 		/*returns deterministic AAD random variable */
-<span class="nc" id="L1017">		return new RandomVariableDifferentiableAD(</span>
-<span class="nc" id="L1018">				new RandomVariableFromDoubleArray(getSampleVariance()),</span>
-<span class="nc" id="L1019">				Arrays.asList(new RandomVariable[]{ this }),</span>
+<span class="fc" id="L1017">		return new RandomVariableDifferentiableAD(</span>
+<span class="fc" id="L1018">				new RandomVariableFromDoubleArray(getSampleVariance()),</span>
+<span class="fc" id="L1019">				Arrays.asList(new RandomVariable[]{ this }),</span>
 				OperatorType.SVARIANCE);
 	}
 
 	public RandomVariable 	getStandardDeviationAsRandomVariableAAD(){
 		/*returns deterministic AAD random variable */
-<span class="nc" id="L1025">		return new RandomVariableDifferentiableAD(</span>
-<span class="nc" id="L1026">				new RandomVariableFromDoubleArray(getStandardDeviation()),</span>
-<span class="nc" id="L1027">				Arrays.asList(new RandomVariable[]{ this }),</span>
+<span class="fc" id="L1025">		return new RandomVariableDifferentiableAD(</span>
+<span class="fc" id="L1026">				new RandomVariableFromDoubleArray(getStandardDeviation()),</span>
+<span class="fc" id="L1027">				Arrays.asList(new RandomVariable[]{ this }),</span>
 				OperatorType.STDEV);
 	}
 
 	public RandomVariable getStandardErrorAsRandomVariableAAD(){
 		/*returns deterministic AAD random variable */
-<span class="nc" id="L1033">		return new RandomVariableDifferentiableAD(</span>
-<span class="nc" id="L1034">				new RandomVariableFromDoubleArray(getStandardError()),</span>
-<span class="nc" id="L1035">				Arrays.asList(new RandomVariable[]{ this }),</span>
+<span class="fc" id="L1033">		return new RandomVariableDifferentiableAD(</span>
+<span class="fc" id="L1034">				new RandomVariableFromDoubleArray(getStandardError()),</span>
+<span class="fc" id="L1035">				Arrays.asList(new RandomVariable[]{ this }),</span>
 				OperatorType.STDERROR);
 	}
 

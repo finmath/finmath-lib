@@ -129,7 +129,7 @@ public abstract class AbstractSingleSwapRateProduct extends AbstractAnalyticVola
 		} else {
 <span class="fc" id="L130">			forwardCurve = model.getForwardCurve(getForwardCurveName());</span>
 		}
-<span class="fc" id="L132">		forwardSwapRate	= Swap.getForwardSwapRate(getFixSchedule(), getFloatSchedule(), forwardCurve, model);</span>
+<span class="fc" id="L132">		forwardSwapRate	= Swap.getForwardSwapRateAsDouble(getFixSchedule(), getFloatSchedule(), forwardCurve, model);</span>
 
 		// check if there is an annuity mapping provided, otherwise get new one.
 <span class="fc bfc" id="L135" title="All 2 branches covered.">		final AnnuityMapping internalAnnuityMapping = annuityMapping == null ? buildAnnuityMapping(model) : annuityMapping;</span>
@@ -154,8 +154,8 @@ public abstract class AbstractSingleSwapRateProduct extends AbstractAnalyticVola
 <span class="fc" id="L154">		double value = ((payoffFunction(forwardSwapRate, internalAnnuityMapping, model)) + receiverLeg + payerLeg</span>
 <span class="fc" id="L155">				+ singularAddon(forwardSwapRate, internalAnnuityMapping, model));</span>
 <span class="pc bpc" id="L156" title="1 of 2 branches missed.">		if(evaluationTime != getFixSchedule().getPeriodStart(0)) {</span>
-<span class="nc" id="L157">			value *= model.getDiscountCurve(getDiscountCurveName()).getDiscountFactor(model, getFixSchedule().getPeriodStart(0))</span>
-<span class="nc" id="L158">					/ model.getDiscountCurve(getDiscountCurveName()).getDiscountFactor(model, evaluationTime);</span>
+<span class="nc" id="L157">			value *= model.getDiscountCurve(getDiscountCurveName()).getDiscountFactorAsDouble(model, getFixSchedule().getPeriodStart(0))</span>
+<span class="nc" id="L158">					/ model.getDiscountCurve(getDiscountCurveName()).getDiscountFactorAsDouble(model, evaluationTime);</span>
 		}
 <span class="fc" id="L160">		return value;</span>
 	}

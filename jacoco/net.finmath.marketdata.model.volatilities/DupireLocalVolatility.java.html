@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DupireLocalVolatility.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatilities</a> &gt; <span class="el_source">DupireLocalVolatility.java</span></div><h1>DupireLocalVolatility.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
+
 import java.util.Objects;
 
 import net.finmath.marketdata.model.volatilities.VolatilitySurface.QuotingConvention;
@@ -41,11 +46,19 @@ import net.finmath.marketdata.model.volatilities.VolatilitySurface.QuotingConven
  * &lt;p&gt;
  * If a formula is selected explicitly, the constructor creates the appropriate
  * converted surface at the original nodes by using
- * {@link OptionSurfaceDataInterpolated#getCloneForQuotingConvention(QuotingConv
- * ention)}.
+ * {@link OptionSurfaceDataInterpolated#getCloneForQuotingConvention(QuotingConvention)}.
  * &lt;/p&gt;
  *
  * @author Alessandro Gnoatto
+ *
+ * &lt;p&gt;Economic quote, forward, discount and selected asset inputs retain RV/AAD
+ * dependencies through the declared finite-difference stencil, including its
+ * spot-dependent strike step. Numerical comparison masks hold the selected
+ * branch fixed. At zero/floored local volatility the chosen local derivative is
+ * zero; at a positive variance-floor equality the unfloored branch is selected.
+ * These are derivatives of this discretized Dupire/Gatheral procedure, not an
+ * assertion that its finite-difference stencil is an exact continuum derivative.
+ * No input graph is detached except passive branch decisions and validation.&lt;/p&gt;
  */
 public class DupireLocalVolatility implements LocalVolatility {
 
@@ -54,23 +67,23 @@ public class DupireLocalVolatility implements LocalVolatility {
 	 *
 	 * @author Alessandro Gnoatto
 	 */
-<span class="nc" id="L57">	public enum LocalVolatilityFormula {</span>
+<span class="fc" id="L70">	public enum LocalVolatilityFormula {</span>
 
 		/**
 		 * Infer the formula from the surface quoting convention.
 		 */
-<span class="nc" id="L62">		AUTOMATIC,</span>
+<span class="fc" id="L75">		AUTOMATIC,</span>
 
 		/**
 		 * Use Dupire's formula from option prices.
 		 */
-<span class="nc" id="L67">		DUPIRE_FROM_PRICES,</span>
+<span class="fc" id="L80">		DUPIRE_FROM_PRICES,</span>
 
 		/**
 		 * Use Gatheral's formula from Black-Scholes implied lognormal
 		 * volatilities.
 		 */
-<span class="nc" id="L73">		GATHERAL_FROM_IMPLIED_VOLATILITIES</span>
+<span class="fc" id="L86">		GATHERAL_FROM_IMPLIED_VOLATILITIES</span>
 	}
 
 	/**
@@ -78,23 +91,23 @@ public class DupireLocalVolatility implements LocalVolatility {
 	 *
 	 * @author Alessandro Gnoatto
 	 */
-<span class="nc" id="L81">	public enum NegativeLocalVarianceHandling {</span>
+<span class="fc" id="L94">	public enum NegativeLocalVarianceHandling {</span>
 
 		/**
 		 * Replace negative values by a variance floor.
 		 */
-<span class="nc" id="L86">		FLOOR_AT_ZERO,</span>
+<span class="fc" id="L99">		FLOOR_AT_ZERO,</span>
 
 		/**
 		 * Take the absolute value. This reproduces the behavior of the original
 		 * prototype but may hide arbitrage or interpolation issues.
 		 */
-<span class="nc" id="L92">		ABSOLUTE_VALUE,</span>
+<span class="fc" id="L105">		ABSOLUTE_VALUE,</span>
 
 		/**
 		 * Throw an exception if the local variance is below the floor.
 		 */
-<span class="nc" id="L97">		THROW_EXCEPTION</span>
+<span class="fc" id="L110">		THROW_EXCEPTION</span>
 	}
 
 	/**
@@ -153,7 +166,7 @@ public class DupireLocalVolatility implements LocalVolatility {
 	 * @param quoteSurface The interpolated option surface.
 	 */
 	public DupireLocalVolatility(final OptionSurfaceDataInterpolated quoteSurface) {
-<span class="nc" id="L156">		this(</span>
+<span class="fc" id="L169">		this(</span>
 				quoteSurface,
 				LocalVolatilityFormula.AUTOMATIC,
 				DEFAULT_TIME_EPSILON,
@@ -161,7 +174,7 @@ public class DupireLocalVolatility implements LocalVolatility {
 				DEFAULT_VARIANCE_FLOOR,
 				NegativeLocalVarianceHandling.FLOOR_AT_ZERO
 				);
-<span class="nc" id="L164">	}</span>
+<span class="fc" id="L177">	}</span>
 
 	/**
 	 * Creates a Dupire local volatility provider using the selected formula.
@@ -173,7 +186,7 @@ public class DupireLocalVolatility implements LocalVolatility {
 			final OptionSurfaceDataInterpolated quoteSurface,
 			final LocalVolatilityFormula formula) {
 
-<span class="nc" id="L176">		this(</span>
+<span class="fc" id="L189">		this(</span>
 				quoteSurface,
 				formula,
 				DEFAULT_TIME_EPSILON,
@@ -181,7 +194,7 @@ public class DupireLocalVolatility implements LocalVolatility {
 				DEFAULT_VARIANCE_FLOOR,
 				NegativeLocalVarianceHandling.FLOOR_AT_ZERO
 				);
-<span class="nc" id="L184">	}</span>
+<span class="fc" id="L197">	}</span>
 
 	/**
 	 * Creates a Dupire local volatility provider.
@@ -200,185 +213,110 @@ public class DupireLocalVolatility implements LocalVolatility {
 			final double timeEpsilon,
 			final double strikeEpsilonFactor,
 			final double varianceFloor,
-<span class="nc" id="L203">			final NegativeLocalVarianceHandling negativeLocalVarianceHandling) {</span>
+<span class="fc" id="L216">			final NegativeLocalVarianceHandling negativeLocalVarianceHandling) {</span>
 
-<span class="nc" id="L205">		this.quoteSurface = Objects.requireNonNull(quoteSurface, &quot;quoteSurface&quot;);</span>
-<span class="nc" id="L206">		this.requestedFormula = Objects.requireNonNull(formula, &quot;formula&quot;);</span>
-<span class="nc" id="L207">		this.effectiveFormula = resolveFormula(quoteSurface, formula);</span>
-<span class="nc" id="L208">		this.formulaSurface = createFormulaSurface(quoteSurface, effectiveFormula);</span>
+<span class="fc" id="L218">		this.quoteSurface = Objects.requireNonNull(quoteSurface, &quot;quoteSurface&quot;);</span>
+<span class="fc" id="L219">		this.requestedFormula = Objects.requireNonNull(formula, &quot;formula&quot;);</span>
+<span class="fc" id="L220">		this.effectiveFormula = resolveFormula(quoteSurface, formula);</span>
+<span class="fc" id="L221">		this.formulaSurface = createFormulaSurface(quoteSurface, effectiveFormula);</span>
 
-<span class="nc bnc" id="L210" title="All 6 branches missed.">		if (timeEpsilon &lt;= 0.0 || Double.isNaN(timeEpsilon) || Double.isInfinite(timeEpsilon)) {</span>
-<span class="nc" id="L211">			throw new IllegalArgumentException(&quot;timeEpsilon must be positive and finite.&quot;);</span>
+<span class="pc bpc" id="L223" title="3 of 6 branches missed.">		if (timeEpsilon &lt;= 0.0 || Double.isNaN(timeEpsilon) || Double.isInfinite(timeEpsilon)) {</span>
+<span class="nc" id="L224">			throw new IllegalArgumentException(&quot;timeEpsilon must be positive and finite.&quot;);</span>
 		}
 
-<span class="nc bnc" id="L214" title="All 2 branches missed.">		if (strikeEpsilonFactor &lt;= 0.0</span>
-<span class="nc bnc" id="L215" title="All 2 branches missed.">				|| Double.isNaN(strikeEpsilonFactor)</span>
-<span class="nc bnc" id="L216" title="All 2 branches missed.">				|| Double.isInfinite(strikeEpsilonFactor)) {</span>
-<span class="nc" id="L217">			throw new IllegalArgumentException(&quot;strikeEpsilonFactor must be positive and finite.&quot;);</span>
+<span class="pc bpc" id="L227" title="1 of 2 branches missed.">		if (strikeEpsilonFactor &lt;= 0.0</span>
+<span class="pc bpc" id="L228" title="1 of 2 branches missed.">				|| Double.isNaN(strikeEpsilonFactor)</span>
+<span class="pc bpc" id="L229" title="1 of 2 branches missed.">				|| Double.isInfinite(strikeEpsilonFactor)) {</span>
+<span class="nc" id="L230">			throw new IllegalArgumentException(&quot;strikeEpsilonFactor must be positive and finite.&quot;);</span>
 		}
 
-<span class="nc bnc" id="L220" title="All 6 branches missed.">		if (varianceFloor &lt; 0.0 || Double.isNaN(varianceFloor) || Double.isInfinite(varianceFloor)) {</span>
-<span class="nc" id="L221">			throw new IllegalArgumentException(&quot;varianceFloor must be non-negative and finite.&quot;);</span>
+<span class="pc bpc" id="L233" title="3 of 6 branches missed.">		if (varianceFloor &lt; 0.0 || Double.isNaN(varianceFloor) || Double.isInfinite(varianceFloor)) {</span>
+<span class="nc" id="L234">			throw new IllegalArgumentException(&quot;varianceFloor must be non-negative and finite.&quot;);</span>
 		}
 
-<span class="nc" id="L224">		this.timeEpsilon = timeEpsilon;</span>
-<span class="nc" id="L225">		this.strikeEpsilonFactor = strikeEpsilonFactor;</span>
-<span class="nc" id="L226">		this.varianceFloor = varianceFloor;</span>
-<span class="nc" id="L227">		this.negativeLocalVarianceHandling =</span>
-<span class="nc" id="L228">				Objects.requireNonNull(negativeLocalVarianceHandling, &quot;negativeLocalVarianceHandling&quot;);</span>
-<span class="nc" id="L229">	}</span>
+<span class="fc" id="L237">		this.timeEpsilon = timeEpsilon;</span>
+<span class="fc" id="L238">		this.strikeEpsilonFactor = strikeEpsilonFactor;</span>
+<span class="fc" id="L239">		this.varianceFloor = varianceFloor;</span>
+<span class="fc" id="L240">		this.negativeLocalVarianceHandling =</span>
+<span class="fc" id="L241">				Objects.requireNonNull(negativeLocalVarianceHandling, &quot;negativeLocalVarianceHandling&quot;);</span>
+<span class="fc" id="L242">	}</span>
 
 	@Override
-	public double getValue(final double time, final double assetValue) {
-
-<span class="nc bnc" id="L234" title="All 2 branches missed.">		if (assetValue &lt;= 0.0) {</span>
-<span class="nc" id="L235">			return 0.0;</span>
-		}
-
-		final double localVariance;
-
-<span class="nc bnc" id="L240" title="All 2 branches missed.">		if (effectiveFormula == LocalVolatilityFormula.DUPIRE_FROM_PRICES) {</span>
-<span class="nc" id="L241">			localVariance = getLocalVarianceFromOptionPrices(time, assetValue);</span>
-<span class="nc bnc" id="L242" title="All 2 branches missed.">		} else if (effectiveFormula == LocalVolatilityFormula.GATHERAL_FROM_IMPLIED_VOLATILITIES) {</span>
-<span class="nc" id="L243">			localVariance = getLocalVarianceFromImpliedVolatilities(time, assetValue);</span>
-		} else {
-<span class="nc" id="L245">			throw new IllegalStateException(&quot;Unresolved local volatility formula.&quot;);</span>
-		}
-
-<span class="nc" id="L248">		return Math.sqrt(handleLocalVariance(localVariance, time, assetValue));</span>
+	public RandomVariable getValue(final double time, final double assetValue) {
+<span class="fc" id="L246">		return getValue(time, constant(assetValue));</span>
 	}
 
-	/**
-	 * Returns the local variance from Dupire's formula applied to option
-	 * prices.
-	 *
-	 * @param time The option maturity.
-	 * @param strike The strike, interpreted as the asset value at which local
-	 *     volatility is evaluated.
-	 * @return The local variance.
-	 */
-	public double getLocalVarianceFromOptionPrices(final double time, final double strike) {
-
-<span class="nc" id="L262">		final double t = makeTimeSafe(time);</span>
-<span class="nc" id="L263">		final double k = makeStrikeSafe(strike);</span>
-
-<span class="nc" id="L265">		final double price = formulaSurface.getValue(t, k, QuotingConvention.PRICE);</span>
-
-<span class="nc" id="L267">		final double r = getRiskFreeRate(t);</span>
-<span class="nc" id="L268">		final double q = getDividendYieldRate(t);</span>
-
-<span class="nc" id="L270">		final double dT = getFirstTimeDerivative(formulaSurface, t, k, QuotingConvention.PRICE, price);</span>
-<span class="nc" id="L271">		final double dK = getFirstStrikeDerivative(formulaSurface, t, k, QuotingConvention.PRICE, price);</span>
-<span class="nc" id="L272">		final double dKK = getSecondStrikeDerivative(formulaSurface, t, k, QuotingConvention.PRICE, price);</span>
-
-<span class="nc" id="L274">		final double numerator = 2.0 * (dT + q * price + (r - q) * k * dK);</span>
-<span class="nc" id="L275">		final double denominator = k * k * dKK;</span>
-
-<span class="nc bnc" id="L277" title="All 2 branches missed.">		if (Math.abs(denominator) &lt; 1E-16) {</span>
-<span class="nc" id="L278">			throw new ArithmeticException(</span>
-					&quot;Dupire denominator is numerically zero at time &quot;
-							+ t + &quot; and strike &quot; + k + &quot;.&quot;
-					);
-		}
-
-<span class="nc" id="L284">		return numerator / denominator;</span>
+	@Override
+	public RandomVariable getValue(final double time, final RandomVariable assetValue) {
+<span class="fc" id="L251">		final RandomVariable activePaths = positiveMask(assetValue);</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">		if(assetValue.getMax() &lt;= 0) { return assetValue.mult(0); }</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">		final RandomVariable variance = effectiveFormula == LocalVolatilityFormula.DUPIRE_FROM_PRICES</span>
+<span class="fc" id="L254">				? getLocalVarianceFromOptionPrices(time, assetValue, activePaths) : getLocalVarianceFromImpliedVolatilities(time, assetValue, activePaths);</span>
+<span class="fc" id="L255">		return positiveMask(assetValue).mult(safeSqrt(handleLocalVariance(variance, time, assetValue)));</span>
 	}
 
-	/**
-	 * Returns the local volatility from Dupire's formula applied to option
-	 * prices.
-	 *
-	 * @param time The option maturity.
-	 * @param strike The strike, interpreted as the asset value at which local
-	 *     volatility is evaluated.
-	 * @return The local volatility.
-	 */
-	public double getLocalVolatilityFromOptionPrices(final double time, final double strike) {
-<span class="nc" id="L297">		return Math.sqrt(handleLocalVariance(getLocalVarianceFromOptionPrices(time, strike), time, strike));</span>
+	/** @param time Maturity. @param strike Strike. @return Dupire local variance retaining quote and curve risk. */
+	public RandomVariable getLocalVarianceFromOptionPrices(final double time, final double strike) {
+<span class="nc" id="L260">		return getLocalVarianceFromOptionPrices(time, constant(strike));</span>
 	}
 
-	/**
-	 * Returns the local variance from Gatheral's implied-volatility formula.
-	 *
-	 * @param time The option maturity.
-	 * @param strike The strike, interpreted as the asset value at which local
-	 *     volatility is evaluated.
-	 * @return The local variance.
-	 */
-	public double getLocalVarianceFromImpliedVolatilities(final double time, final double strike) {
-
-<span class="nc" id="L310">		final double t = makeTimeSafe(time);</span>
-<span class="nc" id="L311">		final double k = makeStrikeSafe(strike);</span>
-
-<span class="nc" id="L313">		final double volatility =</span>
-<span class="nc" id="L314">				formulaSurface.getValue(t, k, QuotingConvention.VOLATILITYLOGNORMAL);</span>
-
-<span class="nc bnc" id="L316" title="All 2 branches missed.">		if (volatility &lt;= 0.0) {</span>
-<span class="nc" id="L317">			return 0.0;</span>
-		}
-
-<span class="nc" id="L320">		final double forward = getForward(t);</span>
-<span class="nc" id="L321">		final double drift = Math.log(forward / getSpot()) / t;</span>
-
-<span class="nc" id="L323">		final double dT = getFirstTimeDerivative(</span>
-				formulaSurface,
-				t,
-				k,
-				QuotingConvention.VOLATILITYLOGNORMAL,
-				volatility
-				);
-
-<span class="nc" id="L331">		final double dK = getFirstStrikeDerivative(</span>
-				formulaSurface,
-				t,
-				k,
-				QuotingConvention.VOLATILITYLOGNORMAL,
-				volatility
-				);
-
-<span class="nc" id="L339">		final double dKK = getSecondStrikeDerivative(</span>
-				formulaSurface,
-				t,
-				k,
-				QuotingConvention.VOLATILITYLOGNORMAL,
-				volatility
-				);
-
-<span class="nc" id="L347">		final double h1 =</span>
-<span class="nc" id="L348">				(Math.log(getSpot() / k) + (drift + 0.5 * volatility * volatility) * t)</span>
-				/ volatility;
-
-<span class="nc" id="L351">		final double h2 = h1 - volatility * t;</span>
-
-<span class="nc" id="L353">		final double numerator =</span>
-				volatility * volatility
-				+ 2.0 * volatility * t * (dT + drift * k * dK);
-
-<span class="nc" id="L357">		final double denominator =</span>
-				1.0
-				+ 2.0 * h1 * k * dK
-				+ k * k * (h1 * h2 * dK * dK + t * volatility * dKK);
-
-<span class="nc bnc" id="L362" title="All 2 branches missed.">		if (Math.abs(denominator) &lt; 1E-16) {</span>
-<span class="nc" id="L363">			throw new ArithmeticException(</span>
-					&quot;Gatheral denominator is numerically zero at time &quot;
-							+ t + &quot; and strike &quot; + k + &quot;.&quot;
-					);
-		}
-
-<span class="nc" id="L369">		return numerator / denominator;</span>
+	/** @param time Maturity. @param strike Selected strike. @return Dupire local variance. */
+	public RandomVariable getLocalVarianceFromOptionPrices(final double time, final RandomVariable strike) {
+<span class="nc" id="L265">		return getLocalVarianceFromOptionPrices(time, strike, constant(1));</span>
 	}
 
-	/**
-	 * Returns the local volatility from Gatheral's implied-volatility formula.
-	 *
-	 * @param time The option maturity.
-	 * @param strike The strike, interpreted as the asset value at which local
-	 *     volatility is evaluated.
-	 * @return The local volatility.
-	 */
-	public double getLocalVolatilityFromImpliedVolatilities(final double time, final double strike) {
-<span class="nc" id="L381">		return Math.sqrt(handleLocalVariance(getLocalVarianceFromImpliedVolatilities(time, strike), time, strike));</span>
+	private RandomVariable getLocalVarianceFromOptionPrices(final double time, final RandomVariable strike, final RandomVariable activePaths) {
+<span class="fc" id="L269">		final double t = makeTimeSafe(time);</span>
+<span class="fc" id="L270">		final RandomVariable k = makeStrikeSafe(strike);</span>
+<span class="fc" id="L271">		final RandomVariable price = formulaSurface.getValue(null, t, k, QuotingConvention.PRICE);</span>
+<span class="fc" id="L272">		final RandomVariable r = getRiskFreeRate(t), q = getDividendYieldRate(t);</span>
+<span class="fc" id="L273">		final RandomVariable dT = getFirstTimeDerivative(t, k, QuotingConvention.PRICE, price);</span>
+<span class="fc" id="L274">		final RandomVariable dK = getFirstStrikeDerivative(t, k, QuotingConvention.PRICE, price);</span>
+<span class="fc" id="L275">		final RandomVariable dKK = getSecondStrikeDerivative(t, k, QuotingConvention.PRICE, price);</span>
+<span class="fc" id="L276">		final RandomVariable numerator = dT.add(q.mult(price)).add(r.sub(q).mult(k).mult(dK)).mult(2);</span>
+<span class="fc" id="L277">		final RandomVariable denominator = k.squared().mult(dKK).mult(activePaths).add(activePaths.mult(-1).add(1));</span>
+<span class="fc" id="L278">		checkDenominator(denominator, &quot;Dupire&quot;, t);</span>
+<span class="fc" id="L279">		return numerator.div(denominator).mult(activePaths);</span>
+	}
+
+	/** @param time Maturity. @param strike Strike. @return Local volatility from option prices. */
+	public RandomVariable getLocalVolatilityFromOptionPrices(final double time, final double strike) {
+<span class="nc" id="L284">		return safeSqrt(handleLocalVariance(getLocalVarianceFromOptionPrices(time, strike), time, constant(strike)));</span>
+	}
+
+	/** @param time Maturity. @param strike Strike. @return Gatheral local variance. */
+	public RandomVariable getLocalVarianceFromImpliedVolatilities(final double time, final double strike) {
+<span class="nc" id="L289">		return getLocalVarianceFromImpliedVolatilities(time, constant(strike));</span>
+	}
+
+	/** @param time Maturity. @param strike Selected strike. @return Gatheral local variance retaining strike/quote/curve dependencies. */
+	public RandomVariable getLocalVarianceFromImpliedVolatilities(final double time, final RandomVariable strike) {
+<span class="nc" id="L294">		return getLocalVarianceFromImpliedVolatilities(time, strike, constant(1));</span>
+	}
+
+	private RandomVariable getLocalVarianceFromImpliedVolatilities(final double time, final RandomVariable strike, final RandomVariable activePaths) {
+<span class="fc" id="L298">		final double t = makeTimeSafe(time);</span>
+<span class="fc" id="L299">		final RandomVariable k = makeStrikeSafe(strike);</span>
+<span class="fc" id="L300">		final RandomVariable volatility = formulaSurface.getValue(null, t, k, QuotingConvention.VOLATILITYLOGNORMAL);</span>
+<span class="fc" id="L301">		final RandomVariable mask = positiveMask(volatility).mult(activePaths);</span>
+<span class="fc" id="L302">		final RandomVariable safeVolatility = volatility.mult(mask).add(mask.mult(-1).add(1));</span>
+<span class="fc" id="L303">		final RandomVariable drift = getForward(t).div(getSpot()).log().div(t);</span>
+<span class="fc" id="L304">		final RandomVariable dT = getFirstTimeDerivative(t, k, QuotingConvention.VOLATILITYLOGNORMAL, volatility);</span>
+<span class="fc" id="L305">		final RandomVariable dK = getFirstStrikeDerivative(t, k, QuotingConvention.VOLATILITYLOGNORMAL, volatility);</span>
+<span class="fc" id="L306">		final RandomVariable dKK = getSecondStrikeDerivative(t, k, QuotingConvention.VOLATILITYLOGNORMAL, volatility);</span>
+<span class="fc" id="L307">		final RandomVariable h1 = getSpot().div(k).log().add(drift.add(safeVolatility.squared().mult(0.5)).mult(t)).div(safeVolatility);</span>
+<span class="fc" id="L308">		final RandomVariable h2 = h1.sub(safeVolatility.mult(t));</span>
+<span class="fc" id="L309">		final RandomVariable numerator = volatility.squared().add(volatility.mult(2*t).mult(dT.add(drift.mult(k).mult(dK))));</span>
+<span class="fc" id="L310">		final RandomVariable denominator = h1.mult(k).mult(dK).mult(2).add(1)</span>
+<span class="fc" id="L311">				.add(k.squared().mult(h1.mult(h2).mult(dK.squared()).add(volatility.mult(t).mult(dKK))));</span>
+<span class="fc" id="L312">		final RandomVariable safeDenominator = denominator.mult(mask).add(mask.mult(-1).add(1));</span>
+<span class="fc" id="L313">		checkDenominator(safeDenominator, &quot;Gatheral&quot;, t);</span>
+<span class="fc" id="L314">		return numerator.div(safeDenominator).mult(mask);</span>
+	}
+
+	/** @param time Maturity. @param strike Strike. @return Local volatility from implied volatilities. */
+	public RandomVariable getLocalVolatilityFromImpliedVolatilities(final double time, final double strike) {
+<span class="nc" id="L319">		return safeSqrt(handleLocalVariance(getLocalVarianceFromImpliedVolatilities(time, strike), time, constant(strike)));</span>
 	}
 
 	/**
@@ -387,7 +325,7 @@ public class DupireLocalVolatility implements LocalVolatility {
 	 * @return The input quote surface.
 	 */
 	public OptionSurfaceDataInterpolated getQuoteSurface() {
-<span class="nc" id="L390">		return quoteSurface;</span>
+<span class="nc" id="L328">		return quoteSurface;</span>
 	}
 
 	/**
@@ -400,7 +338,7 @@ public class DupireLocalVolatility implements LocalVolatility {
 	 * @return The formula surface.
 	 */
 	public OptionSurfaceDataInterpolated getFormulaSurface() {
-<span class="nc" id="L403">		return formulaSurface;</span>
+<span class="nc" id="L341">		return formulaSurface;</span>
 	}
 
 	/**
@@ -409,7 +347,7 @@ public class DupireLocalVolatility implements LocalVolatility {
 	 * @return The requested formula.
 	 */
 	public LocalVolatilityFormula getRequestedFormula() {
-<span class="nc" id="L412">		return requestedFormula;</span>
+<span class="nc" id="L350">		return requestedFormula;</span>
 	}
 
 	/**
@@ -418,7 +356,7 @@ public class DupireLocalVolatility implements LocalVolatility {
 	 * @return The effective formula.
 	 */
 	public LocalVolatilityFormula getEffectiveFormula() {
-<span class="nc" id="L421">		return effectiveFormula;</span>
+<span class="nc" id="L359">		return effectiveFormula;</span>
 	}
 
 	/**
@@ -427,7 +365,7 @@ public class DupireLocalVolatility implements LocalVolatility {
 	 * @return The time bump.
 	 */
 	public double getTimeEpsilon() {
-<span class="nc" id="L430">		return timeEpsilon;</span>
+<span class="nc" id="L368">		return timeEpsilon;</span>
 	}
 
 	/**
@@ -436,7 +374,7 @@ public class DupireLocalVolatility implements LocalVolatility {
 	 * @return The strike bump factor.
 	 */
 	public double getStrikeEpsilonFactor() {
-<span class="nc" id="L439">		return strikeEpsilonFactor;</span>
+<span class="nc" id="L377">		return strikeEpsilonFactor;</span>
 	}
 
 	/**
@@ -445,7 +383,7 @@ public class DupireLocalVolatility implements LocalVolatility {
 	 * @return The variance floor.
 	 */
 	public double getVarianceFloor() {
-<span class="nc" id="L448">		return varianceFloor;</span>
+<span class="nc" id="L386">		return varianceFloor;</span>
 	}
 
 	/**
@@ -454,26 +392,26 @@ public class DupireLocalVolatility implements LocalVolatility {
 	 * @return The policy.
 	 */
 	public NegativeLocalVarianceHandling getNegativeLocalVarianceHandling() {
-<span class="nc" id="L457">		return negativeLocalVarianceHandling;</span>
+<span class="nc" id="L395">		return negativeLocalVarianceHandling;</span>
 	}
 
 	private static LocalVolatilityFormula resolveFormula(
 			final OptionSurfaceDataInterpolated surface,
 			final LocalVolatilityFormula formula) {
 
-<span class="nc bnc" id="L464" title="All 2 branches missed.">		if (formula != LocalVolatilityFormula.AUTOMATIC) {</span>
-<span class="nc" id="L465">			return formula;</span>
+<span class="fc bfc" id="L402" title="All 2 branches covered.">		if (formula != LocalVolatilityFormula.AUTOMATIC) {</span>
+<span class="fc" id="L403">			return formula;</span>
 		}
 
-<span class="nc bnc" id="L468" title="All 2 branches missed.">		if (surface.getQuotingConvention() == QuotingConvention.PRICE) {</span>
-<span class="nc" id="L469">			return LocalVolatilityFormula.DUPIRE_FROM_PRICES;</span>
+<span class="pc bpc" id="L406" title="1 of 2 branches missed.">		if (surface.getQuotingConvention() == QuotingConvention.PRICE) {</span>
+<span class="nc" id="L407">			return LocalVolatilityFormula.DUPIRE_FROM_PRICES;</span>
 		}
 
-<span class="nc bnc" id="L472" title="All 2 branches missed.">		if (surface.getQuotingConvention() == QuotingConvention.VOLATILITYLOGNORMAL) {</span>
-<span class="nc" id="L473">			return LocalVolatilityFormula.GATHERAL_FROM_IMPLIED_VOLATILITIES;</span>
+<span class="pc bpc" id="L410" title="1 of 2 branches missed.">		if (surface.getQuotingConvention() == QuotingConvention.VOLATILITYLOGNORMAL) {</span>
+<span class="fc" id="L411">			return LocalVolatilityFormula.GATHERAL_FROM_IMPLIED_VOLATILITIES;</span>
 		}
 
-<span class="nc" id="L476">		throw new IllegalArgumentException(</span>
+<span class="nc" id="L414">		throw new IllegalArgumentException(</span>
 				&quot;Automatic local volatility formula selection supports only PRICE &quot;
 						+ &quot;and VOLATILITYLOGNORMAL surfaces.&quot;
 				);
@@ -483,161 +421,127 @@ public class DupireLocalVolatility implements LocalVolatility {
 			final OptionSurfaceDataInterpolated surface,
 			final LocalVolatilityFormula formula) {
 
-<span class="nc bnc" id="L486" title="All 2 branches missed.">		if (formula == LocalVolatilityFormula.DUPIRE_FROM_PRICES) {</span>
-<span class="nc bnc" id="L487" title="All 2 branches missed.">			return surface.getQuotingConvention() == QuotingConvention.PRICE</span>
-<span class="nc" id="L488">					? surface</span>
-<span class="nc" id="L489">							: surface.getCloneForQuotingConvention(QuotingConvention.PRICE);</span>
+<span class="fc bfc" id="L424" title="All 2 branches covered.">		if (formula == LocalVolatilityFormula.DUPIRE_FROM_PRICES) {</span>
+<span class="pc bpc" id="L425" title="1 of 2 branches missed.">			return surface.getQuotingConvention() == QuotingConvention.PRICE</span>
+<span class="fc" id="L426">					? surface</span>
+<span class="nc" id="L427">							: surface.getCloneForQuotingConvention(QuotingConvention.PRICE);</span>
 		}
 
-<span class="nc bnc" id="L492" title="All 2 branches missed.">		if (formula == LocalVolatilityFormula.GATHERAL_FROM_IMPLIED_VOLATILITIES) {</span>
-<span class="nc bnc" id="L493" title="All 2 branches missed.">			return surface.getQuotingConvention() == QuotingConvention.VOLATILITYLOGNORMAL</span>
-<span class="nc" id="L494">					? surface</span>
-<span class="nc" id="L495">							: surface.getCloneForQuotingConvention(QuotingConvention.VOLATILITYLOGNORMAL);</span>
+<span class="pc bpc" id="L430" title="1 of 2 branches missed.">		if (formula == LocalVolatilityFormula.GATHERAL_FROM_IMPLIED_VOLATILITIES) {</span>
+<span class="pc bpc" id="L431" title="1 of 2 branches missed.">			return surface.getQuotingConvention() == QuotingConvention.VOLATILITYLOGNORMAL</span>
+<span class="fc" id="L432">					? surface</span>
+<span class="nc" id="L433">							: surface.getCloneForQuotingConvention(QuotingConvention.VOLATILITYLOGNORMAL);</span>
 		}
 
-<span class="nc" id="L498">		throw new IllegalArgumentException(&quot;Unsupported formula: &quot; + formula);</span>
+<span class="nc" id="L436">		throw new IllegalArgumentException(&quot;Unsupported formula: &quot; + formula);</span>
 	}
 
-	private double getFirstTimeDerivative(
-			final OptionSurfaceDataInterpolated surface,
-			final double time,
-			final double strike,
-			final QuotingConvention quotingConvention,
-			final double mid) {
-
-<span class="nc bnc" id="L508" title="All 2 branches missed.">		if (time &lt;= timeEpsilon) {</span>
-<span class="nc" id="L509">			final double up = surface.getValue(time + timeEpsilon, strike, quotingConvention);</span>
-<span class="nc" id="L510">			return (up - mid) / timeEpsilon;</span>
-		}
-
-<span class="nc" id="L513">		final double up = surface.getValue(time + timeEpsilon, strike, quotingConvention);</span>
-<span class="nc" id="L514">		final double down = surface.getValue(time - timeEpsilon, strike, quotingConvention);</span>
-
-<span class="nc" id="L516">		return (up - down) / (2.0 * timeEpsilon);</span>
+	private RandomVariable getFirstTimeDerivative(final double time, final RandomVariable strike,
+			final QuotingConvention convention, final RandomVariable mid) {
+<span class="fc" id="L441">		final RandomVariable up = formulaSurface.getValue(null, time + timeEpsilon, strike, convention);</span>
+<span class="pc bpc" id="L442" title="1 of 2 branches missed.">		return time &lt;= timeEpsilon ? up.sub(mid).div(timeEpsilon)</span>
+<span class="fc" id="L443">				: up.sub(formulaSurface.getValue(null, time - timeEpsilon, strike, convention)).div(2*timeEpsilon);</span>
 	}
 
-	private double getFirstStrikeDerivative(
-			final OptionSurfaceDataInterpolated surface,
-			final double time,
-			final double strike,
-			final QuotingConvention quotingConvention,
-			final double mid) {
-
-<span class="nc" id="L526">		final double eps = getStrikeEpsilon();</span>
-
-<span class="nc bnc" id="L528" title="All 2 branches missed.">		if (strike &lt;= eps) {</span>
-<span class="nc" id="L529">			final double up = surface.getValue(time, strike + eps, quotingConvention);</span>
-<span class="nc" id="L530">			return (up - mid) / eps;</span>
-		}
-
-<span class="nc" id="L533">		final double up = surface.getValue(time, strike + eps, quotingConvention);</span>
-<span class="nc" id="L534">		final double down = surface.getValue(time, strike - eps, quotingConvention);</span>
-
-<span class="nc" id="L536">		return (up - down) / (2.0 * eps);</span>
+	private RandomVariable getFirstStrikeDerivative(final double time, final RandomVariable strike,
+			final QuotingConvention convention, final RandomVariable mid) {
+<span class="fc" id="L448">		final RandomVariable eps = getStrikeEpsilon();</span>
+<span class="fc" id="L449">		final RandomVariable up = formulaSurface.getValue(null, time, strike.add(eps), convention);</span>
+<span class="fc" id="L450">		final RandomVariable forward = up.sub(mid).div(eps);</span>
+<span class="fc" id="L451">		final RandomVariable central = up.sub(formulaSurface.getValue(null, time, strike.sub(eps), convention)).div(eps.mult(2));</span>
+<span class="fc" id="L452">		return choose(eps.sub(strike), forward, central);</span>
 	}
 
-	private double getSecondStrikeDerivative(
-			final OptionSurfaceDataInterpolated surface,
-			final double time,
-			final double strike,
-			final QuotingConvention quotingConvention,
-			final double mid) {
-
-<span class="nc" id="L546">		final double eps = getStrikeEpsilon();</span>
-
-		final double center;
-		final double offset;
-
-<span class="nc bnc" id="L551" title="All 2 branches missed.">		if (strike &lt;= eps) {</span>
-<span class="nc" id="L552">			offset = eps - strike;</span>
-<span class="nc" id="L553">			center = surface.getValue(time, strike + offset, quotingConvention);</span>
-		} else {
-<span class="nc" id="L555">			offset = 0.0;</span>
-<span class="nc" id="L556">			center = mid;</span>
-		}
-
-<span class="nc" id="L559">		final double up = surface.getValue(time, strike + eps + offset, quotingConvention);</span>
-<span class="nc" id="L560">		final double down = surface.getValue(time, strike - eps + offset, quotingConvention);</span>
-
-<span class="nc" id="L562">		return (up + down - 2.0 * center) / (eps * eps);</span>
+	private RandomVariable getSecondStrikeDerivative(final double time, final RandomVariable strike,
+			final QuotingConvention convention, final RandomVariable mid) {
+<span class="fc" id="L457">		final RandomVariable eps = getStrikeEpsilon();</span>
+<span class="fc" id="L458">		final RandomVariable centerStrike = choose(eps.sub(strike), eps, strike);</span>
+<span class="fc" id="L459">		final RandomVariable center = formulaSurface.getValue(null, time, centerStrike, convention);</span>
+<span class="fc" id="L460">		final RandomVariable up = formulaSurface.getValue(null, time, centerStrike.add(eps), convention);</span>
+<span class="fc" id="L461">		final RandomVariable down = formulaSurface.getValue(null, time, centerStrike.sub(eps), convention);</span>
+<span class="fc" id="L462">		return up.add(down).sub(center.mult(2)).div(eps.squared());</span>
 	}
 
-	private double handleLocalVariance(
-			final double localVariance,
-			final double time,
-			final double strike) {
-
-<span class="nc bnc" id="L570" title="All 4 branches missed.">		if (Double.isNaN(localVariance) || Double.isInfinite(localVariance)) {</span>
-<span class="nc" id="L571">			throw new ArithmeticException(</span>
-					&quot;Local variance is not finite at time &quot;
-							+ time + &quot; and strike &quot; + strike + &quot;.&quot;
-					);
+	private RandomVariable handleLocalVariance(final RandomVariable variance, final double time, final RandomVariable strike) {
+<span class="fc bfc" id="L466" title="All 2 branches covered.">		for(int path=0; path&lt;variance.size(); path++) {</span>
+<span class="fc" id="L467">			final double value = variance.get(path);</span>
+<span class="pc bpc" id="L468" title="1 of 2 branches missed.">			if(!Double.isFinite(value)) { throw new ArithmeticException(&quot;Nonfinite local variance at time &quot; + time + &quot;, path &quot; + path); }</span>
+<span class="fc bfc" id="L469" title="All 4 branches covered.">			if(value &lt; varianceFloor &amp;&amp; negativeLocalVarianceHandling == NegativeLocalVarianceHandling.THROW_EXCEPTION) {</span>
+<span class="fc" id="L470">				throw new ArithmeticException(&quot;Local variance below floor at time &quot; + time + &quot;, path &quot; + path);</span>
+			}
 		}
-
-<span class="nc bnc" id="L577" title="All 2 branches missed.">		if (localVariance &gt;= varianceFloor) {</span>
-<span class="nc" id="L578">			return localVariance;</span>
-		}
-
-<span class="nc bnc" id="L581" title="All 2 branches missed.">		if (negativeLocalVarianceHandling == NegativeLocalVarianceHandling.FLOOR_AT_ZERO) {</span>
-<span class="nc" id="L582">			return varianceFloor;</span>
-		}
-
-<span class="nc bnc" id="L585" title="All 2 branches missed.">		if (negativeLocalVarianceHandling == NegativeLocalVarianceHandling.ABSOLUTE_VALUE) {</span>
-<span class="nc" id="L586">			return Math.max(Math.abs(localVariance), varianceFloor);</span>
-		}
-
-<span class="nc" id="L589">		throw new ArithmeticException(</span>
-				&quot;Negative local variance &quot; + localVariance
-				+ &quot; at time &quot; + time
-				+ &quot; and strike &quot; + strike + &quot;.&quot;
-				);
+<span class="fc bfc" id="L473" title="All 2 branches covered.">		if(negativeLocalVarianceHandling == NegativeLocalVarianceHandling.THROW_EXCEPTION) { return variance; }</span>
+<span class="fc" id="L474">		final RandomVariable floor = constant(varianceFloor);</span>
+<span class="fc bfc" id="L475" title="All 2 branches covered.">		final RandomVariable lower = negativeLocalVarianceHandling == NegativeLocalVarianceHandling.ABSOLUTE_VALUE</span>
+<span class="fc" id="L476">				? choose(variance.abs().sub(varianceFloor), variance.abs(), floor) : floor;</span>
+<span class="fc" id="L477">		return choose(variance.sub(varianceFloor), variance, lower);</span>
 	}
 
 	private double makeTimeSafe(final double time) {
+<span class="pc bpc" id="L481" title="1 of 2 branches missed.">		if(!Double.isFinite(time)) { throw new IllegalArgumentException(&quot;Time must be finite.&quot;); }</span>
+<span class="fc" id="L482">		return Math.max(time, timeEpsilon);</span>
+	}
 
-<span class="nc bnc" id="L598" title="All 4 branches missed.">		if (Double.isNaN(time) || Double.isInfinite(time)) {</span>
-<span class="nc" id="L599">			throw new IllegalArgumentException(&quot;time must be finite.&quot;);</span>
+	private RandomVariable makeStrikeSafe(final RandomVariable strike) {
+<span class="fc bfc" id="L486" title="All 2 branches covered.">		for(int path=0; path&lt;strike.size(); path++) {</span>
+<span class="pc bpc" id="L487" title="1 of 2 branches missed.">			if(!Double.isFinite(strike.get(path))) { throw new IllegalArgumentException(&quot;Strike must be finite.&quot;); }</span>
 		}
-
-<span class="nc" id="L602">		return Math.max(time, timeEpsilon);</span>
+<span class="fc" id="L489">		final RandomVariable eps = getStrikeEpsilon();</span>
+<span class="fc" id="L490">		return choose(strike.sub(eps), strike, eps);</span>
 	}
 
-	private double makeStrikeSafe(final double strike) {
+	private RandomVariable getStrikeEpsilon() {
+<span class="fc" id="L494">		final RandomVariable scaled = getSpot().abs().mult(strikeEpsilonFactor);</span>
+<span class="fc" id="L495">		return choose(scaled.sub(strikeEpsilonFactor), scaled, constant(strikeEpsilonFactor));</span>
+	}
+<span class="fc" id="L497">	private RandomVariable getSpot() { return formulaSurface.getEquityForwardCurve().getValue(0); }</span>
+<span class="fc" id="L498">	private RandomVariable getForward(final double time) { return formulaSurface.getEquityForwardCurve().getValue(time); }</span>
+<span class="fc" id="L499">	private RandomVariable getDiscountFactor(final double time) { return formulaSurface.getDiscountCurve().getDiscountFactor(time); }</span>
+<span class="fc" id="L500">	private RandomVariable getRiskFreeRate(final double time) { return getDiscountFactor(time).log().div(-time); }</span>
+<span class="fc" id="L501">	private RandomVariable getDividendYieldRate(final double time) { return getRiskFreeRate(time).sub(getForward(time).div(getSpot()).log().div(time)); }</span>
 
-<span class="nc bnc" id="L607" title="All 4 branches missed.">		if (Double.isNaN(strike) || Double.isInfinite(strike)) {</span>
-<span class="nc" id="L608">			throw new IllegalArgumentException(&quot;strike must be finite.&quot;);</span>
+<span class="fc" id="L503">	private static RandomVariable constant(final double value) { return new Scalar(value); }</span>
+	private static RandomVariable choose(final RandomVariable trigger, final RandomVariable nonnegative, final RandomVariable negative) {
+		// Local fixed-regime derivative: criterion is passive, branch expressions are active.
+<span class="fc" id="L506">		final RandomVariable mask = trigger.getValues().choose(constant(1), constant(0));</span>
+<span class="fc" id="L507">		return nonnegative.mult(mask).add(negative.mult(mask.mult(-1).add(1)));</span>
+	}
+<span class="fc" id="L509">	private static RandomVariable positiveMask(final RandomVariable value) { return value.getValues().mult(-1).choose(constant(0), constant(1)); }</span>
+	private static RandomVariable safeSqrt(final RandomVariable value) {
+<span class="fc" id="L511">		final RandomVariable mask = positiveMask(value);</span>
+<span class="fc" id="L512">		return value.mult(mask).add(mask.mult(-1).add(1)).sqrt().mult(mask);</span>
+	}
+	private static void checkDenominator(final RandomVariable denominator, final String formula, final double time) {
+<span class="fc bfc" id="L515" title="All 2 branches covered.">		for(int path=0; path&lt;denominator.size(); path++) {</span>
+<span class="pc bpc" id="L516" title="1 of 4 branches missed.">			if(!Double.isFinite(denominator.get(path)) || Math.abs(denominator.get(path)) &lt; 1E-16) {</span>
+<span class="fc" id="L517">				throw new ArithmeticException(formula + &quot; denominator is nonfinite or numerically zero at time &quot; + time + &quot;, path &quot; + path);</span>
+			}
 		}
+<span class="fc" id="L520">	}</span>
 
-<span class="nc" id="L611">		return Math.max(strike, getStrikeEpsilon());</span>
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double time, final double assetValue) {
+<span class="nc" id="L524">		return ScalarAdapter.toDouble(getValue(time, assetValue));</span>
 	}
 
-	private double getStrikeEpsilon() {
-<span class="nc" id="L615">		return Math.max(Math.abs(getSpot()) * strikeEpsilonFactor, strikeEpsilonFactor);</span>
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getLocalVarianceFromOptionPricesAsDouble(final double time, final double strike) {
+<span class="nc" id="L529">		return ScalarAdapter.toDouble(getLocalVarianceFromOptionPrices(time, strike));</span>
 	}
 
-	private double getSpot() {
-<span class="nc" id="L619">		return formulaSurface.getEquityForwardCurve().getValue(0.0);</span>
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getLocalVolatilityFromOptionPricesAsDouble(final double time, final double strike) {
+<span class="nc" id="L534">		return ScalarAdapter.toDouble(getLocalVolatilityFromOptionPrices(time, strike));</span>
 	}
 
-	private double getForward(final double time) {
-<span class="nc" id="L623">		return formulaSurface.getEquityForwardCurve().getValue(time);</span>
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getLocalVarianceFromImpliedVolatilitiesAsDouble(final double time, final double strike) {
+<span class="nc" id="L539">		return ScalarAdapter.toDouble(getLocalVarianceFromImpliedVolatilities(time, strike));</span>
 	}
 
-	private double getDiscountFactor(final double time) {
-<span class="nc" id="L627">		return formulaSurface.getDiscountCurve().getDiscountFactor(time);</span>
-	}
-
-	private double getRiskFreeRate(final double time) {
-<span class="nc" id="L631">		return -Math.log(getDiscountFactor(time)) / time;</span>
-	}
-
-	private double getDividendYieldRate(final double time) {
-
-<span class="nc" id="L636">		final double spot = getSpot();</span>
-<span class="nc" id="L637">		final double forward = getForward(time);</span>
-<span class="nc" id="L638">		final double riskFreeRate = getRiskFreeRate(time);</span>
-
-<span class="nc" id="L640">		return riskFreeRate - Math.log(forward / spot) / time;</span>
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getLocalVolatilityFromImpliedVolatilitiesAsDouble(final double time, final double strike) {
+<span class="nc" id="L544">		return ScalarAdapter.toDouble(getLocalVolatilityFromImpliedVolatilities(time, strike));</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

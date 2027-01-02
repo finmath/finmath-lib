@@ -11,6 +11,7 @@ import java.util.Map;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.products.AnalyticProduct;
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * A product throwing an exception if its &lt;code&gt;getValue&lt;/code&gt; method is called.
@@ -31,28 +32,28 @@ public class UnsupportedProduct implements Product, AnalyticProduct, Serializabl
 	 * @param exception The exception to be thrown if this product is evaluated.
 	 */
 	public UnsupportedProduct(final Exception exception) {
-<span class="nc" id="L34">		super();</span>
-<span class="nc" id="L35">		this.exception = exception;</span>
-<span class="nc" id="L36">	}</span>
+<span class="nc" id="L35">		super();</span>
+<span class="nc" id="L36">		this.exception = exception;</span>
+<span class="nc" id="L37">	}</span>
 
 	@Override
-	public Object getValue(final double evaluationTime, final Model model) {
-<span class="nc bnc" id="L40" title="All 2 branches missed.">		throw exception instanceof RuntimeException ? (RuntimeException)exception : new RuntimeException(exception);</span>
+	public RandomVariable getValue(final double evaluationTime, final Model model) {
+<span class="nc bnc" id="L41" title="All 2 branches missed.">		throw exception instanceof RuntimeException ? (RuntimeException)exception : new RuntimeException(exception);</span>
 	}
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
-<span class="nc bnc" id="L45" title="All 2 branches missed.">		throw exception instanceof RuntimeException ? (RuntimeException)exception : new RuntimeException(exception);</span>
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
+<span class="nc bnc" id="L46" title="All 2 branches missed.">		throw exception instanceof RuntimeException ? (RuntimeException)exception : new RuntimeException(exception);</span>
 	}
 
 	@Override
 	public Map&lt;String, Object&gt; getValues(final double evaluationTime, final Model model) {
-<span class="nc bnc" id="L50" title="All 2 branches missed.">		throw exception instanceof RuntimeException ? (RuntimeException)exception : new RuntimeException(exception);</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">		throw exception instanceof RuntimeException ? (RuntimeException)exception : new RuntimeException(exception);</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="nc" id="L55">		return &quot;UnsupportedProduct [exception=&quot; + exception + &quot;]&quot;;</span>
+<span class="nc" id="L56">		return &quot;UnsupportedProduct [exception=&quot; + exception + &quot;]&quot;;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

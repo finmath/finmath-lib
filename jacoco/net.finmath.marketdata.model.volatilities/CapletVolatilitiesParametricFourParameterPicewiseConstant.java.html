@@ -6,10 +6,14 @@
 
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.time.TimeDiscretization;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * A parametric caplet volatility surface created form the
@@ -20,13 +24,15 @@ import net.finmath.time.TimeDiscretization;
  * In other words, the Black volatility for maturity T is given by
  * \[ \sqrt{ \frac{1}{t_{n}} \sum_{i=0}^{n-1} ((a + b t_{i}) \exp(- c t_{i}) + d)^2 (t_{i+1}-t_{i}) } \],
  * where \( t_{i} \) is given time discretization.
+ * The zero integrated shape uses the zero subgradient convention per path;
+ * negative or nonfinite computed variance is diagnosed explicitly.
  *
  * @author Christian Fries
  * @version 1.0
  */
 public class CapletVolatilitiesParametricFourParameterPicewiseConstant extends AbstractVolatilitySurfaceParametric {
 
-	private final double a,b,c,d;
+	private final RandomVariable a,b,c,d;
 	private final TimeDiscretization timeDiscretization;
 
 	/**
@@ -40,72 +46,108 @@ public class CapletVolatilitiesParametricFourParameterPicewiseConstant extends A
 	 * @param d The parameter d
 	 * @param timeDiscretization The timeDiscretizationFromArray used in numerical integration.
 	 */
-	public CapletVolatilitiesParametricFourParameterPicewiseConstant(final String name, final LocalDate referenceDate, final double a, final double b, final double c, final double d, final TimeDiscretization timeDiscretization) {
-<span class="nc" id="L44">		super(name, referenceDate, null, null, QuotingConvention.VOLATILITYLOGNORMAL, null);</span>
-<span class="nc" id="L45">		this.a = a;</span>
-<span class="nc" id="L46">		this.b = b;</span>
-<span class="nc" id="L47">		this.c = c;</span>
-<span class="nc" id="L48">		this.d = d;</span>
-<span class="nc" id="L49">		this.timeDiscretization = timeDiscretization;</span>
-<span class="nc" id="L50">	}</span>
+	public CapletVolatilitiesParametricFourParameterPicewiseConstant(final String name, final LocalDate referenceDate, final RandomVariable a, final RandomVariable b, final RandomVariable c, final RandomVariable d, final TimeDiscretization timeDiscretization) {
+<span class="fc" id="L50">		super(name, referenceDate, null, null, QuotingConvention.VOLATILITYLOGNORMAL, null);</span>
+<span class="fc" id="L51">		this.a = a;</span>
+<span class="fc" id="L52">		this.b = b;</span>
+<span class="fc" id="L53">		this.c = c;</span>
+<span class="fc" id="L54">		this.d = d;</span>
+<span class="fc" id="L55">		this.timeDiscretization = timeDiscretization;</span>
+<span class="fc" id="L56">	}</span>
 
 	/* (non-Javadoc)
 	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValue(double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
 	 */
 	@Override
-	public double getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
-<span class="nc" id="L57">		return getValue(null, maturity, strike, quotingConvention);</span>
+	public RandomVariable getValue(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+<span class="fc" id="L63">		return getValue(null, maturity, strike, quotingConvention);</span>
 	}
 
 	/* (non-Javadoc)
 	 * @see net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface#getValue(net.finmath.marketdata.model.AnalyticModelInterface, double, double, net.finmath.marketdata.model.volatilities.VolatilitySurfaceInterface.QuotingConvention)
 	 */
 	@Override
-	public double getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
-<span class="nc bnc" id="L65" title="All 2 branches missed.">		if(maturity == 0) {</span>
-<span class="nc" id="L66">			return 0;</span>
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
+<span class="fc" id="L71">		return getValue(model, maturity, new Scalar(strike), quotingConvention);</span>
+	}
+
+	@Override
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention quotingConvention) {
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">		if(maturity &lt;= 0) {</span>
+<span class="nc" id="L77">			return new Scalar(0);</span>
 		}
 
 		/*
 		 * Integral of the square of the instantaneous volatility function
 		 * ((a + b * T) * Math.exp(- c * T) + d);
 		 */
-<span class="nc" id="L73">		double integratedVariance = 0.0;</span>
-<span class="nc bnc" id="L74" title="All 2 branches missed.">		for(int timeIndex = 0; timeIndex &lt; timeDiscretization.getNumberOfTimeSteps(); timeIndex++) {</span>
-<span class="nc" id="L75">			final double time = timeDiscretization.getTime(timeIndex);</span>
-<span class="nc bnc" id="L76" title="All 2 branches missed.">			if(time &gt; maturity) {</span>
-<span class="nc" id="L77">				break;</span>
+<span class="fc" id="L84">		RandomVariable integratedVariance = new Scalar(0);</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">		for(int timeIndex = 0; timeIndex &lt; timeDiscretization.getNumberOfTimeSteps(); timeIndex++) {</span>
+<span class="fc" id="L86">			final double time = timeDiscretization.getTime(timeIndex);</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">			if(time &gt; maturity) {</span>
+<span class="fc" id="L88">				break;</span>
 			}
 
-<span class="nc" id="L80">			final double timeStep = timeDiscretization.getTimeStep(timeIndex);</span>
-<span class="nc" id="L81">			final double instantaneousVolatility = (a + b * (maturity-time)) * Math.exp(-c * (maturity-time)) + d;</span>
+<span class="fc" id="L91">			final double timeStep = timeDiscretization.getTimeStep(timeIndex);</span>
+<span class="fc" id="L92">			final RandomVariable instantaneousVolatility = a.add(b.mult(maturity-time)).mult(c.mult(-(maturity-time)).exp()).add(d);</span>
 
-<span class="nc" id="L83">			integratedVariance += instantaneousVolatility*instantaneousVolatility * Math.min(maturity-time, timeStep);</span>
+<span class="fc" id="L94">			integratedVariance = integratedVariance.add(instantaneousVolatility.squared().mult(Math.min(maturity-time, timeStep)));</span>
 		}
 
-<span class="nc" id="L86">		final double value = Math.sqrt(integratedVariance/maturity);</span>
-<span class="nc" id="L87">		return convertFromTo(model, maturity, strike, value, this.getQuotingConvention(), quotingConvention);</span>
+<span class="fc" id="L97">		final RandomVariable value = CapletVolatilitiesParametric.sqrtIntegratedVariance(integratedVariance.div(maturity));</span>
+<span class="fc" id="L98">		return convertFromTo(model, maturity, strike, value, this.getQuotingConvention(), quotingConvention);</span>
 	}
 
 	@Override
-	public double[] getParameter() {
-<span class="nc" id="L92">		final double[] parameter = new double[4];</span>
-<span class="nc" id="L93">		parameter[0] = a;</span>
-<span class="nc" id="L94">		parameter[1] = b;</span>
-<span class="nc" id="L95">		parameter[2] = c;</span>
-<span class="nc" id="L96">		parameter[3] = d;</span>
+	public RandomVariable[] getParameter() {
+<span class="nc" id="L103">		final RandomVariable[] parameter = new RandomVariable[4];</span>
+<span class="nc" id="L104">		parameter[0] = a;</span>
+<span class="nc" id="L105">		parameter[1] = b;</span>
+<span class="nc" id="L106">		parameter[2] = c;</span>
+<span class="nc" id="L107">		parameter[3] = d;</span>
 
-<span class="nc" id="L98">		return parameter;</span>
+<span class="nc" id="L109">		return parameter;</span>
 	}
 
 	@Override
+	public void setParameter(final RandomVariable[] parameter) {
+<span class="nc" id="L114">		throw new UnsupportedOperationException(&quot;This class is immutable.&quot;);</span>
+	}
+
+	@Override
+	public AbstractVolatilitySurfaceParametric getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException {
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">		if(value.length != 4) { throw new IllegalArgumentException(&quot;Four parameters required.&quot;); }</span>
+<span class="fc" id="L120">		return new CapletVolatilitiesParametricFourParameterPicewiseConstant(getName(), getReferenceDate(), value[0], value[1], value[2], value[3], timeDiscretization);</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public CapletVolatilitiesParametricFourParameterPicewiseConstant(final String name, final LocalDate referenceDate, final double a, final double b, final double c, final double d, final TimeDiscretization timeDiscretization) {
+<span class="fc" id="L125">		this(name, referenceDate, ScalarAdapter.toRandomVariable(a), ScalarAdapter.toRandomVariable(b), ScalarAdapter.toRandomVariable(c), ScalarAdapter.toRandomVariable(d), timeDiscretization);</span>
+<span class="fc" id="L126">	}</span>
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double maturity, final double strike, final QuotingConvention quotingConvention) {
+<span class="fc" id="L130">		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final AnalyticModel model, final double maturity, final double strike, final QuotingConvention quotingConvention) {
+<span class="nc" id="L135">		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[] getParameterAsDouble() {
+<span class="nc" id="L140">		return ScalarAdapter.toDoubleArray(getParameter());</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public void setParameter(final double[] parameter) {
-<span class="nc" id="L103">		throw new UnsupportedOperationException(&quot;This class is immutable.&quot;);</span>
-	}
+<span class="nc" id="L145">		setParameter(ScalarAdapter.toRandomVariableArray(parameter));</span>
+<span class="nc" id="L146">	}</span>
 
-	@Override
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public AbstractVolatilitySurfaceParametric getCloneForParameter(final double[] value) throws CloneNotSupportedException {
-<span class="nc" id="L108">		return new CapletVolatilitiesParametricFourParameterPicewiseConstant(getName(), getReferenceDate(), value[0], value[1], value[2], value[3], timeDiscretization);</span>
+<span class="nc" id="L150">		return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value));</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

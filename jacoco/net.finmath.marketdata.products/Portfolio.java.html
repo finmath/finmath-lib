@@ -6,13 +6,16 @@
 
 package net.finmath.marketdata.products;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.IntToDoubleFunction;
-import java.util.stream.IntStream;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * Implements the valuation of a portfolio of products implementing
@@ -42,12 +45,12 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	 * @param weights Array of weights used in the valuation as a multiplicator.
 	 */
 	public Portfolio(final List&lt;AnalyticProduct&gt; products, final List&lt;Double&gt; weights) {
-<span class="nc" id="L45">		super();</span>
-<span class="nc" id="L46">		this.products = new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L47">		this.weights = new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L48">		this.products.addAll(products);</span>
-<span class="nc" id="L49">		this.weights.addAll(weights);</span>
-<span class="nc" id="L50">	}</span>
+<span class="fc" id="L48">		super();</span>
+<span class="fc" id="L49">		this.products = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L50">		this.weights = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L51">		this.products.addAll(products);</span>
+<span class="fc" id="L52">		this.weights.addAll(weights);</span>
+<span class="fc" id="L53">	}</span>
 
 	/**
 	 * Create a portfolio of products implementing
@@ -66,14 +69,14 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	 * @param weights Array of weights used in the valuation as a multiplicator.
 	 */
 	public Portfolio(final Portfolio portfolio, final List&lt;AnalyticProduct&gt; products, final List&lt;Double&gt; weights) {
-<span class="nc" id="L69">		super();</span>
-<span class="nc" id="L70">		this.products = new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L71">		this.weights = new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L72">		this.products.addAll(portfolio.getProducts());</span>
-<span class="nc" id="L73">		this.weights.addAll(portfolio.getWeights());</span>
-<span class="nc" id="L74">		this.products.addAll(products);</span>
-<span class="nc" id="L75">		this.weights.addAll(weights);</span>
-<span class="nc" id="L76">	}</span>
+<span class="fc" id="L72">		super();</span>
+<span class="fc" id="L73">		this.products = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L74">		this.weights = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L75">		this.products.addAll(portfolio.getProducts());</span>
+<span class="fc" id="L76">		this.weights.addAll(portfolio.getWeights());</span>
+<span class="fc" id="L77">		this.products.addAll(products);</span>
+<span class="fc" id="L78">		this.weights.addAll(weights);</span>
+<span class="fc" id="L79">	}</span>
 
 	/**
 	 * Create a portfolio consisting of a single product with a given weight.
@@ -82,12 +85,12 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	 * @param weight A weight used in the valuation as a multiplicator.
 	 */
 	public Portfolio(final AnalyticProduct product, final double weight) {
-<span class="nc" id="L85">		super();</span>
-<span class="nc" id="L86">		products = new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L87">		weights = new ArrayList&lt;&gt;();</span>
-<span class="nc" id="L88">		products.add(product);</span>
-<span class="nc" id="L89">		weights.add(weight);</span>
-<span class="nc" id="L90">	}</span>
+<span class="fc" id="L88">		super();</span>
+<span class="fc" id="L89">		products = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L90">		weights = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L91">		products.add(product);</span>
+<span class="fc" id="L92">		weights.add(weight);</span>
+<span class="fc" id="L93">	}</span>
 
 	/**
 	 * Create a portfolio of products implementing
@@ -104,19 +107,29 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	 * @param products Array of products implementing &lt;code&gt;AnalyticProductInterface&lt;/code&gt;.
 	 */
 	public Portfolio(final List&lt;AnalyticProduct&gt; products) {
-<span class="nc" id="L107">		this(products, Collections.nCopies(products.size(), new Double(1.0)));</span>
-<span class="nc" id="L108">	}</span>
+<span class="nc" id="L110">		this(products, Collections.nCopies(products.size(), Double.valueOf(1.0)));</span>
+<span class="nc" id="L111">	}</span>
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
-<span class="nc" id="L112">		return IntStream.range(0, products.size()).parallel().mapToDouble(</span>
-<span class="nc" id="L113">				new IntToDoubleFunction() {</span>
-					@Override
-					public double applyAsDouble(final int i) {
-<span class="nc" id="L116">						return weights.get(i) * products.get(i).getValue(evaluationTime, model);</span>
-					}
-				}
-<span class="nc" id="L119">				).sum();</span>
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
+<span class="fc" id="L115">		RandomVariable value = model.getRandomVariableForConstant(0.0);</span>
+
+<span class="fc" id="L117">		final List&lt;RandomVariable&gt; productValues	= products.parallelStream().map(new Function&lt;AnalyticProduct, RandomVariable&gt;() {</span>
+			@Override
+			public RandomVariable apply(final AnalyticProduct product) {
+<span class="fc" id="L120">				return product.getValue(evaluationTime, model);</span>
+			}
+<span class="fc" id="L122">		}).collect(Collectors.toList());</span>
+<span class="fc" id="L123">		final List&lt;RandomVariable&gt; weightsRandomVariables = weights.parallelStream().map(new Function&lt;Double, RandomVariable&gt;() {</span>
+			@Override
+			public RandomVariable apply(final Double weight) {
+<span class="fc" id="L126">				return model.getRandomVariableForConstant(weight);</span>
+			}
+<span class="fc" id="L128">		}).collect(Collectors.toList());</span>
+
+<span class="fc" id="L130">		value = value.addSumProduct(productValues, weightsRandomVariables);</span>
+
+<span class="fc" id="L132">		return value;</span>
 	}
 
 	/**
@@ -126,7 +139,7 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	 * @return The list of products as an unmodifiable list.
 	 */
 	public List&lt;AnalyticProduct&gt; getProducts() {
-<span class="nc" id="L129">		return Collections.unmodifiableList(products);</span>
+<span class="fc" id="L142">		return Collections.unmodifiableList(products);</span>
 	}
 
 	/**
@@ -136,7 +149,10 @@ public class Portfolio extends AbstractAnalyticProduct implements AnalyticProduc
 	 * @return The list of weights as an unmodifiable list.
 	 */
 	public List&lt;Double&gt; getWeights() {
-<span class="nc" id="L139">		return Collections.unmodifiableList(weights);</span>
+<span class="fc" id="L152">		return Collections.unmodifiableList(weights);</span>
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L155">	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }</span>
+
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

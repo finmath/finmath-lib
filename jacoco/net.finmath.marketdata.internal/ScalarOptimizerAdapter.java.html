@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ScalarOptimizerAdapter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.internal</a> &gt; <span class="el_source">ScalarOptimizerAdapter.java</span></div><h1>ScalarOptimizerAdapter.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.internal;
+
+import net.finmath.optimizer.Optimizer;
+import net.finmath.optimizer.OptimizerFactory;
+import net.finmath.optimizer.SolverException;
+import net.finmath.optimizer.StochasticOptimizer;
+import net.finmath.optimizer.StochasticOptimizerFactory;
+import net.finmath.stochastic.RandomVariable;
+
+/** Legacy deterministic optimizer integration with the canonical RV residual. */
+public final class ScalarOptimizerAdapter {
+
+	private ScalarOptimizerAdapter() { }
+
+	/**
+	 * Adapts a deterministic optimizer. Detachment here is a declared numerical
+	 * calibration boundary: quote risk is computed from the converged equations,
+	 * not the optimizer tape. Scenarios are rejected, never averaged.
+	 * @param factory Legacy optimizer factory.
+	 * @return A factory calling the RV objective with passive parameters.
+	 */
+	public static StochasticOptimizerFactory of(final OptimizerFactory factory) {
+<span class="nc" id="L23">		return (objective, initial, lower, upper, steps, targets) -&gt; {</span>
+<span class="nc" id="L24">			final Optimizer optimizer = factory.getOptimizer((parameters, values) -&gt; {</span>
+<span class="nc" id="L25">				final RandomVariable[] rvParameters = ScalarAdapter.toRandomVariableArray(parameters);</span>
+<span class="nc" id="L26">				final RandomVariable[] rvValues = new RandomVariable[values.length];</span>
+<span class="nc" id="L27">				objective.setValues(rvParameters, rvValues);</span>
+<span class="nc" id="L28">				final double[] objectiveValues = passiveDoubles(rvValues);</span>
+<span class="nc" id="L29">				System.arraycopy(objectiveValues, 0, values, 0, values.length);</span>
+				// The existing transformation contract may adjust solver coordinates.
+<span class="nc" id="L31">				System.arraycopy(passiveDoubles(rvParameters), 0, parameters, 0, parameters.length);</span>
+<span class="nc" id="L32">			}, passiveDoubles(initial), passiveDoubles(lower), passiveDoubles(upper), passiveDoubles(steps), passiveDoubles(targets));</span>
+<span class="nc" id="L33">			return new StochasticOptimizer() {</span>
+				@Override
+				public RandomVariable[] getBestFitParameters() {
+<span class="nc" id="L36">					return ScalarAdapter.toRandomVariableArray(optimizer.getBestFitParameters());</span>
+				}
+				@Override
+<span class="nc" id="L39">				public double getRootMeanSquaredError() { return optimizer.getRootMeanSquaredError(); }</span>
+				@Override
+<span class="nc" id="L41">				public int getIterations() { return optimizer.getIterations(); }</span>
+				@Override
+<span class="nc" id="L43">				public void run() throws SolverException { optimizer.run(); }</span>
+			};
+		};
+	}
+
+	private static double[] passiveDoubles(final RandomVariable[] values) {
+<span class="nc bnc" id="L49" title="All 2 branches missed.">		if(values == null) { return null; }</span>
+<span class="nc" id="L50">		final double[] result = new double[values.length];</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">		for(int i=0; i&lt;values.length; i++) { result[i] = ScalarAdapter.toDouble(values[i].getValues()); }</span>
+<span class="nc" id="L52">		return result;</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

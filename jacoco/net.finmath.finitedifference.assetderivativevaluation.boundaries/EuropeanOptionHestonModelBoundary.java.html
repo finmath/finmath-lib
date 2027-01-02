@@ -104,8 +104,8 @@ public class EuropeanOptionHestonModelBoundary implements FiniteDifferenceBounda
 <span class="fc" id="L104">		final double maturity = option.getMaturity();</span>
 <span class="fc" id="L105">		final double tau = Math.max(maturity - evaluationTime, 0.0);</span>
 
-<span class="fc" id="L107">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(tau);</span>
-<span class="fc" id="L108">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactor(tau);</span>
+<span class="fc" id="L107">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(tau);</span>
+<span class="fc" id="L108">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactorAsDouble(tau);</span>
 
 <span class="fc" id="L110">		final double discountedForwardLikeSpot = stock * discountFactorDividend;</span>
 <span class="fc" id="L111">		final double discountedStrike = option.getStrike() * discountFactorRiskFree;</span>

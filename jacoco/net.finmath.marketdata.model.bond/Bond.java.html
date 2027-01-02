@@ -1,9 +1,6 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Bond.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.bond</a> &gt; <span class="el_source">Bond.java</span></div><h1>Bond.java</h1><pre class="source lang-java linenums">/*
- * (c) Copyright finmath.net, Germany. Contact: info@finmath.net.
- *
- * Created on 01.06.2018
- */
-package net.finmath.marketdata.model.bond;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Bond.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.bond</a> &gt; <span class="el_source">Bond.java</span></div><h1>Bond.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.bond;
+
+import net.finmath.marketdata.internal.ScalarAdapter;
 
 import java.time.LocalDate;
 
@@ -13,363 +10,249 @@ import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.DiscountCurveInterpolation;
 import net.finmath.marketdata.model.curves.ForwardCurve;
 import net.finmath.marketdata.products.AbstractAnalyticProduct;
-import net.finmath.marketdata.products.AnalyticProduct;
-import net.finmath.optimizer.GoldenSectionSearch;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 import net.finmath.time.FloatingpointDate;
 import net.finmath.time.Period;
 import net.finmath.time.Schedule;
-import net.finmath.time.daycount.DayCountConvention;
 
 /**
- * Implements the valuation of a bond (zero-coupon, fixed coupon or floating coupon)
- * with unit notional of 1 using curves:
- * &lt;ul&gt;
- * 	&lt;li&gt;a forward curve, if the bond has floating rate coupons&lt;/li&gt;
- * 	&lt;li&gt;a discount curve as a base curve for discounting&lt;/li&gt;
- * 	&lt;li&gt;a survival probability curve for additional credit risk related discount factor&lt;/li&gt;
- * 	&lt;li&gt;a basis factor curve for additional bond related discount factor&lt;/li&gt;
- * &lt;/ul&gt;
+ * Fixed/floating coupon bond with optional survival, basis and recovery inputs.
+ * Primitive constructor arguments are passive contractual data; RV arguments retain
+ * selected dependencies. Recovery at zero retains its local derivative, rather than
+ * branching on its numerical value. Payments at or before evaluation are excluded.
+ * As in the primitive API, forward values are normalized by the discount curve only.
  *
- * Support for day counting is provided via the class implementing
- * &lt;code&gt;Schedule&lt;/code&gt;.
- *
- * The effective bond curve is a combination of the discount curve (risk free curve), the basis factor curve
- * (which could be considers as an additional industry specific factor) and the issuer specific
- * survival probalbilty. The effective discount factor is the product of the three:
- * discountFactor * survivalProbabilityFactor * basisFactorFactor
- *
- * You may set the arguments for the survival probability curve and the basis factor curve to null.
- *
- * @author Moritz Scherrmann
- * @author Chrisitan Fries
- * @version 1.1
+ * Yield and spread inversions are deterministic explicit implicit-derivative
+ * boundaries: the root is solved without recording iterations, then its first-order
+ * dependence on price, coupons and reference-curve values is attached analytically.
  */
-public class Bond extends AbstractAnalyticProduct implements AnalyticProduct {
-
-	private final Schedule	schedule;
+public class Bond extends AbstractAnalyticProduct {
+	private final Schedule schedule;
 	private final String discountCurveName;
-	private final String forwardCurveName; //Set null if fixed- or zero-coupon bond
+	private final String forwardCurveName;
 	private final String survivalProbabilityCurveName;
 	private final String basisFactorCurveName;
-	private final double fixedCoupon; //Set equal zero if floating rate note
-	private final double floatingSpread;
-	private final double recoveryRate;
+	private final RandomVariable fixedCoupon;
+	private final RandomVariable floatingSpread;
+	private final RandomVariable recoveryRate;
 
-
-	/**
-	 * Creates a bond.
-	 *
-	 * @param schedule ScheduleFromPeriods of the bond.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param forwardCurveName Name of the forward curve, leave empty if this is a fix coupon bond or a zero-coupon bond.
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param basisFactorCurveName Name of the basis factor curve.
-	 * @param fixedCoupon The fixed coupon of the bond expressed as absolute value.
-	 * @param floatingSpread The floating spread of the bond expressed as absolute value.
-	 * @param recoveryRate The recovery rate of the bond.
-	 */
-	public Bond(final Schedule                    schedule,
-			final String             discountCurveName,
-			final String              forwardCurveName,
-			final String  survivalProbabilityCurveName,
-			final String          basisFactorCurveName,
-			final double                   fixedCoupon,
-			final double                floatingSpread,
-			final double                  recoveryRate) {
-<span class="fc" id="L79">		super();</span>
-<span class="fc" id="L80">		this.schedule = schedule;</span>
-<span class="fc" id="L81">		this.discountCurveName = discountCurveName;</span>
-<span class="fc" id="L82">		this.forwardCurveName = forwardCurveName;</span>
-<span class="fc" id="L83">		this.survivalProbabilityCurveName = survivalProbabilityCurveName;</span>
-<span class="fc" id="L84">		this.basisFactorCurveName=basisFactorCurveName;</span>
-<span class="fc" id="L85">		this.fixedCoupon=fixedCoupon;</span>
-<span class="fc" id="L86">		this.floatingSpread=floatingSpread;</span>
-<span class="fc" id="L87">		this.recoveryRate=recoveryRate;</span>
-<span class="fc" id="L88">	}</span>
-
-	/**
-	 * Creates a fixed coupon bond with recovery rate.
-	 *
-	 * @param schedule ScheduleFromPeriods of the bond.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param basisFactorCurveName Name of the basis factor curve.
-	 * @param fixedCoupon The fixed coupon of the bond expressed as absolute value.
-	 * @param recoveryRate The recovery rate of the bond.
-	 */
-	public Bond(final Schedule schedule, final String discountCurveName, final String survivalProbabilityCurveName ,final String basisFactorCurveName, final double fixedCoupon, final double recoveryRate) {
-<span class="nc" id="L101">		this(schedule, discountCurveName, null,survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon,0, recoveryRate);</span>
-<span class="nc" id="L102">	}</span>
-
-	/**
-	 * Creates a fixed or floating bond without recovery rate.
-	 *
-	 * @param schedule ScheduleFromPeriods of the bond.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param forwardCurveName Name of the forward curve, leave empty if this is a fix coupon bond or a zero-coupon bond.
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param basisFactorCurveName Name of the basis factor curve.
-	 * @param fixedCoupon The fixed coupon of the bond expressed as absolute value.
-	 * @param floatingSpread The floating spread of the bond expressed as absolute value.
-	 */
-	public Bond(final Schedule schedule, final String discountCurveName,final String forwardCurveName, final String survivalProbabilityCurveName ,final String basisFactorCurveName, final double fixedCoupon, final double floatingSpread) {
-<span class="nc" id="L116">		this(schedule, discountCurveName, forwardCurveName,survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon,floatingSpread, 0);</span>
-<span class="nc" id="L117">	}</span>
-
-	/**
-	 * Creates a fixed coupon bond without recovery rate.
-	 *
-	 * @param schedule ScheduleFromPeriods of the bond.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param survivalProbabilityCurveName Name of the survival probability curve.
-	 * @param basisFactorCurveName Name of the basis factor curve.
-	 * @param fixedCoupon The fixed coupon of the bond expressed as absolute value.
-	 */
-	public Bond(final Schedule schedule, final String discountCurveName, final String survivalProbabilityCurveName ,final String basisFactorCurveName, final double fixedCoupon) {
-<span class="nc" id="L129">		this(schedule, discountCurveName, null,survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon,0, 0);</span>
-<span class="nc" id="L130">	}</span>
-
-	/**
-	 * Creates a fixed coupon bond using a single discount curve only.
-	 *
-	 * @param schedule ScheduleFromPeriods of the bond.
-	 * @param discountCurveName Name of the discount curve.
-	 * @param fixedCoupon The fixed coupon of the bond expressed as absolute value.
-	 */
+	/** Creates a bond with selected active coupons, floating spread or recovery. */
+	public Bond(final Schedule schedule, final String discountCurveName, final String forwardCurveName, final String survivalProbabilityCurveName,
+<span class="fc" id="L42">			final String basisFactorCurveName, final RandomVariable fixedCoupon, final RandomVariable floatingSpread, final RandomVariable recoveryRate) {</span>
+<span class="pc bpc" id="L43" title="1 of 2 branches missed.">		if(schedule.getNumberOfPeriods() == 0) { throw new IllegalArgumentException(&quot;A bond requires at least one period.&quot;); }</span>
+<span class="fc" id="L44">		this.schedule = schedule;</span>
+<span class="fc" id="L45">		this.discountCurveName = discountCurveName;</span>
+<span class="fc" id="L46">		this.forwardCurveName = forwardCurveName;</span>
+<span class="fc" id="L47">		this.survivalProbabilityCurveName = survivalProbabilityCurveName;</span>
+<span class="fc" id="L48">		this.basisFactorCurveName = basisFactorCurveName;</span>
+<span class="fc" id="L49">		this.fixedCoupon = fixedCoupon;</span>
+<span class="fc" id="L50">		this.floatingSpread = floatingSpread;</span>
+<span class="fc" id="L51">		this.recoveryRate = recoveryRate;</span>
+<span class="fc" id="L52">	}</span>
+	/** Creates a bond with passive contractual amounts. */
+	public Bond(final Schedule schedule, final String discountCurveName, final String forwardCurveName, final String survivalProbabilityCurveName,
+			final String basisFactorCurveName, final double fixedCoupon, final double floatingSpread, final double recoveryRate) {
+<span class="fc" id="L56">		this(schedule, discountCurveName, forwardCurveName, survivalProbabilityCurveName, basisFactorCurveName, new Scalar(fixedCoupon), new Scalar(floatingSpread), new Scalar(recoveryRate));</span>
+<span class="fc" id="L57">	}</span>
+	/** Creates a fixed-coupon bond with recovery. */
+	public Bond(final Schedule schedule, final String discountCurveName, final String survivalProbabilityCurveName, final String basisFactorCurveName, final double fixedCoupon, final double recoveryRate) {
+<span class="fc" id="L60">		this(schedule, discountCurveName, null, survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon, 0.0, recoveryRate);</span>
+<span class="fc" id="L61">	}</span>
+	/** Creates a fixed/floating bond without recovery. */
+	public Bond(final Schedule schedule, final String discountCurveName, final String forwardCurveName, final String survivalProbabilityCurveName, final String basisFactorCurveName, final double fixedCoupon, final double floatingSpread) {
+<span class="nc" id="L64">		this(schedule, discountCurveName, forwardCurveName, survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon, floatingSpread, 0.0);</span>
+<span class="nc" id="L65">	}</span>
+	/** Creates a fixed-coupon bond without recovery. */
+	public Bond(final Schedule schedule, final String discountCurveName, final String survivalProbabilityCurveName, final String basisFactorCurveName, final double fixedCoupon) {
+<span class="nc" id="L68">		this(schedule, discountCurveName, null, survivalProbabilityCurveName, basisFactorCurveName, fixedCoupon, 0.0, 0.0);</span>
+<span class="nc" id="L69">	}</span>
+	/** Creates a bond with one discount curve and a passive fixed coupon. */
 	public Bond(final Schedule schedule, final String discountCurveName, final double fixedCoupon) {
-<span class="fc" id="L140">		this(schedule, discountCurveName, null,null, null, fixedCoupon,0, 0);</span>
-<span class="fc" id="L141">	}</span>
+<span class="fc" id="L72">		this(schedule, discountCurveName, null, null, null, fixedCoupon, 0.0, 0.0);</span>
+<span class="fc" id="L73">	}</span>
+	/** Creates a bond with one discount curve and a possibly active fixed coupon. */
+	public Bond(final Schedule schedule, final String discountCurveName, final RandomVariable fixedCoupon) {
+<span class="fc" id="L76">		this(schedule, discountCurveName, null, null, null, fixedCoupon, new Scalar(0), new Scalar(0));</span>
+<span class="fc" id="L77">	}</span>
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
-
-<span class="pc bpc" id="L146" title="1 of 2 branches missed.">		final boolean positiveRecoveryRate = recoveryRate&gt;0;</span>
-
-<span class="pc bpc" id="L148" title="1 of 2 branches missed.">		if(model==null) {</span>
-<span class="nc" id="L149">			throw new IllegalArgumentException(&quot;model==null&quot;);</span>
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
+<span class="fc" id="L81">		final DiscountCurve discount = model.getDiscountCurve(discountCurveName);</span>
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">		if(discount == null) { throw new IllegalArgumentException(&quot;Missing discount curve &quot; + discountCurveName); }</span>
+<span class="fc" id="L83">		final Curve survival = optionalCurve(model, survivalProbabilityCurveName), basis = optionalCurve(model, basisFactorCurveName);</span>
+<span class="fc" id="L84">		RandomVariable value = new Scalar(0.0);</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">		for(int i=0; i&lt;schedule.getNumberOfPeriods(); i++) {</span>
+<span class="fc" id="L86">			final double payment = schedule.getPayment(i);</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">			if(payment &lt;= evaluationTime) { continue; }</span>
+<span class="fc" id="L88">			final RandomVariable d = discount.getDiscountFactor(model, payment);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">			final RandomVariable s = survival == null ? new Scalar(1) : survival.getValue(model, payment);</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">			final RandomVariable b = basis == null ? new Scalar(1) : basis.getValue(model, payment);</span>
+<span class="fc" id="L91">			value = value.add(getCouponPayment(i, model).mult(d).mult(s).mult(b));</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">			final double previousPayment = i == 0 ? 0.0 : schedule.getPayment(i-1);</span>
+<span class="pc bpc" id="L93" title="1 of 4 branches missed.">			final RandomVariable previousSurvival = survival != null &amp;&amp; previousPayment &gt; evaluationTime ? survival.getValue(model, previousPayment) : new Scalar(1);</span>
+<span class="fc" id="L94">			value = value.add(recoveryRate.mult(d).mult(previousSurvival.sub(s)).mult(b));</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">			if(i == schedule.getNumberOfPeriods()-1) { value = value.add(d.mult(s).mult(b)); }</span>
 		}
+<span class="fc" id="L97">		return value.div(discount.getDiscountFactor(model, evaluationTime));</span>
+	}
 
-<span class="fc" id="L152">		final ForwardCurve forwardCurve = model.getForwardCurve(forwardCurveName);</span>
-<span class="pc bpc" id="L153" title="4 of 6 branches missed.">		if(forwardCurve == null &amp;&amp; forwardCurveName != null &amp;&amp; forwardCurveName.length() &gt; 0) {</span>
-<span class="nc" id="L154">			throw new IllegalArgumentException(&quot;No forward curve with name '&quot; + forwardCurveName + &quot;' was found in the model:\n&quot; + model.toString());</span>
+	/** @return Accrued-period coupon amount, preserving fixed or projected rate dependencies. */
+	public RandomVariable getCouponPayment(final int periodIndex, final AnalyticModel model) {
+<span class="fc" id="L102">		final ForwardCurve forward = model.getForwardCurve(forwardCurveName);</span>
+<span class="pc bpc" id="L103" title="4 of 6 branches missed.">		if(forward == null &amp;&amp; forwardCurveName != null &amp;&amp; !forwardCurveName.isEmpty()) { throw new IllegalArgumentException(&quot;Missing forward curve &quot; + forwardCurveName); }</span>
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">		final RandomVariable rate = forward == null ? fixedCoupon : forward.getForward(model, schedule.getFixing(periodIndex)).add(floatingSpread);</span>
+<span class="fc" id="L105">		return rate.mult(schedule.getPeriodLength(periodIndex));</span>
+	}
+
+	/** Values promised cashflows under a reference curve plus a continuously compounded spread. */
+	public RandomVariable getValueWithGivenSpreadOverCurve(final double evaluationTime, final Curve referenceCurve, final RandomVariable spread, final AnalyticModel model) {
+<span class="nc" id="L110">		RandomVariable value = new Scalar(0);</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">		for(int i=0; i&lt;schedule.getNumberOfPeriods(); i++) {</span>
+<span class="nc" id="L112">			final double payment = schedule.getPayment(i);</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">			if(payment &lt;= evaluationTime) { continue; }</span>
+<span class="nc bnc" id="L114" title="All 2 branches missed.">			final RandomVariable cashflow = i == schedule.getNumberOfPeriods()-1 ? getCouponPayment(i, model).add(1) : getCouponPayment(i, model);</span>
+<span class="nc" id="L115">			value = value.add(cashflow.mult(spread.mult(-payment).exp()).mult(referenceCurve.getValue(model, payment)));</span>
 		}
-
-<span class="fc" id="L157">		final DiscountCurve discountCurve = model.getDiscountCurve(discountCurveName);</span>
-<span class="pc bpc" id="L158" title="1 of 2 branches missed.">		if(discountCurve == null) {</span>
-<span class="nc" id="L159">			throw new IllegalArgumentException(&quot;No discount curve with name '&quot; + discountCurveName + &quot;' was found in the model:\n&quot; + model.toString());</span>
-		}
-
-<span class="fc" id="L162">		final Curve survivalProbabilityCurve = model.getCurve(survivalProbabilityCurveName);</span>
-<span class="fc" id="L163">		final Curve basisFactorCurve = model.getCurve(basisFactorCurveName);</span>
-
-<span class="fc" id="L165">		double value = 0.0;</span>
-<span class="fc bfc" id="L166" title="All 2 branches covered.">		for(int periodIndex=0; periodIndex&lt;schedule.getNumberOfPeriods(); periodIndex++) {</span>
-<span class="fc" id="L167">			final double paymentDate	= schedule.getPayment(periodIndex);</span>
-<span class="fc" id="L168">			final double periodLength	= schedule.getPeriodLength(periodIndex);</span>
-
-<span class="pc bpc" id="L170" title="1 of 2 branches missed.">			final double discountFactor	= paymentDate &gt; evaluationTime ? discountCurve.getDiscountFactor(model, paymentDate) : 0.0;</span>
-
-<span class="pc bpc" id="L172" title="3 of 4 branches missed.">			final double survivalProbabilityFactor	= survivalProbabilityCurve != null ? (paymentDate &gt; evaluationTime ? survivalProbabilityCurve.getValue(model, paymentDate) : 0.0) : 1.0;</span>
-
-<span class="pc bpc" id="L174" title="3 of 4 branches missed.">			final double basisFactorFactor	= basisFactorCurve != null ? (paymentDate &gt; evaluationTime ? basisFactorCurve.getValue(model, paymentDate) : 0.0) : 1.0;</span>
-
-<span class="fc" id="L176">			double couponPayment=fixedCoupon ;</span>
-<span class="pc bpc" id="L177" title="1 of 2 branches missed.">			if(forwardCurve != null ) {</span>
-<span class="nc" id="L178">				couponPayment = floatingSpread+forwardCurve.getForward(model, schedule.getFixing(periodIndex));</span>
-			}
-
-<span class="fc" id="L181">			value += couponPayment * periodLength * discountFactor * survivalProbabilityFactor * basisFactorFactor;</span>
-
-			// Consider notional payments if required
-<span class="pc bpc" id="L184" title="1 of 2 branches missed.">			if(positiveRecoveryRate) {</span>
-<span class="nc" id="L185">				double previousPaymentDate = 0	;</span>
-<span class="nc bnc" id="L186" title="All 2 branches missed.">				if(periodIndex&gt;0) {</span>
-<span class="nc" id="L187">					previousPaymentDate	= schedule.getPayment(periodIndex-1);</span>
-				}
-
-<span class="nc bnc" id="L190" title="All 2 branches missed.">				final double previousSurvivalProbabilityFactor	= previousPaymentDate &gt; evaluationTime ? survivalProbabilityCurve.getValue(model, previousPaymentDate) : 1.0;</span>
-
-<span class="nc" id="L192">				value += recoveryRate * discountFactor * (previousSurvivalProbabilityFactor- survivalProbabilityFactor) *  basisFactorFactor;</span>
-			}
-		}
-
-<span class="fc" id="L196">		final double paymentDate	= schedule.getPayment(schedule.getNumberOfPeriods()-1);</span>
-
-<span class="pc bpc" id="L198" title="1 of 2 branches missed.">		final double discountFactor	= paymentDate &gt; evaluationTime ? discountCurve.getDiscountFactor(model, paymentDate) : 0.0;</span>
-
-<span class="pc bpc" id="L200" title="3 of 4 branches missed.">		final double survivalProbabilityFactor	= survivalProbabilityCurve != null ? (paymentDate &gt; evaluationTime ? survivalProbabilityCurve.getValue(model, paymentDate) : 0.0) : 1.0;</span>
-
-<span class="pc bpc" id="L202" title="3 of 4 branches missed.">		final double basisFactorFactor	= basisFactorCurve != null ? (paymentDate &gt; evaluationTime ? basisFactorCurve.getValue(model, paymentDate) : 0.0) : 1.0;</span>
-
-<span class="fc" id="L204">		value +=  discountFactor * survivalProbabilityFactor * basisFactorFactor;</span>
-
-		// @TODO The forward value should use division of all curves
-<span class="fc" id="L207">		return value / discountCurve.getDiscountFactor(model, evaluationTime);</span>
+<span class="nc" id="L117">		return value;</span>
+	}
+	/** Values promised cashflows with a passive spread. */
+	public RandomVariable getValueWithGivenSpreadOverCurve(final double evaluationTime, final Curve referenceCurve, final double spread, final AnalyticModel model) {
+<span class="nc" id="L121">		return getValueWithGivenSpreadOverCurve(evaluationTime, referenceCurve, new Scalar(spread), model);</span>
+	}
+	/** Values promised cashflows at a continuously compounded yield. */
+	public RandomVariable getValueWithGivenYield(final double evaluationTime, final RandomVariable rate, final AnalyticModel model) {
+<span class="nc" id="L125">		return getValueWithGivenSpreadOverCurve(evaluationTime, unitCurve(), rate, model);</span>
+	}
+	/** Values promised cashflows at a passive yield. */
+	public RandomVariable getValueWithGivenYield(final double evaluationTime, final double rate, final AnalyticModel model) {
+<span class="nc" id="L129">		return getValueWithGivenYield(evaluationTime, new Scalar(rate), model);</span>
 	}
 
 	/**
-	 * Returns the coupon payment of the period with the given index. The analytic model is needed in case of floating bonds.
-	 *
-	 * @param periodIndex The index of the period of interest.
-	 * @param model The model under which the product is valued.
-	 * @return The value of the coupon payment in the given period.
+	 * Returns a deterministic spread with implicit first derivatives. The selected
+	 * root must be bracketed in [-2,2]; missing roots and slopes below 1e-12 in
+	 * price per decimal-rate units fail explicitly. Scenario inversion is unsupported.
 	 */
-	public double getCouponPayment(final int periodIndex, final AnalyticModel model) {
-
-<span class="nc" id="L219">		final ForwardCurve forwardCurve = model.getForwardCurve(forwardCurveName);</span>
-<span class="nc bnc" id="L220" title="All 6 branches missed.">		if(forwardCurve == null &amp;&amp; forwardCurveName != null &amp;&amp; forwardCurveName.length() &gt; 0) {</span>
-<span class="nc" id="L221">			throw new IllegalArgumentException(&quot;No forward curve with name '&quot; + forwardCurveName + &quot;' was found in the model:\n&quot; + model.toString());</span>
+	public RandomVariable getSpread(final RandomVariable bondPrice, final Curve referenceCurve, final AnalyticModel model) {
+<span class="fc" id="L138">		final double target = scalar(bondPrice);</span>
+<span class="fc" id="L139">		final int count = schedule.getNumberOfPeriods();</span>
+<span class="fc" id="L140">		final RandomVariable[] discountedCashflows = new RandomVariable[count];</span>
+<span class="fc" id="L141">		final double[] values = new double[count];</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">		for(int i=0; i&lt;count; i++) {</span>
+<span class="fc" id="L143">			final double payment = schedule.getPayment(i);</span>
+<span class="pc bpc" id="L144" title="1 of 2 branches missed.">			final RandomVariable cashflow = i == count-1 ? getCouponPayment(i, model).add(1) : getCouponPayment(i, model);</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">			discountedCashflows[i] = payment &gt; 0 ? cashflow.mult(referenceCurve.getValue(model, payment)) : new Scalar(0);</span>
+			// Explicit inverse boundary: passive root search, with the input graph retained separately.
+<span class="fc" id="L147">			values[i] = scalar(discountedCashflows[i]);</span>
 		}
-
-<span class="nc" id="L224">		final double periodLength	= schedule.getPeriodLength(periodIndex);</span>
-<span class="nc" id="L225">		double couponPayment=fixedCoupon ;</span>
-<span class="nc bnc" id="L226" title="All 2 branches missed.">		if(forwardCurve != null ) {</span>
-<span class="nc" id="L227">			couponPayment = floatingSpread+forwardCurve.getForward(model, schedule.getFixing(periodIndex));</span>
+<span class="fc" id="L149">		double low = -2.0, high = 2.0;</span>
+<span class="fc" id="L150">		double lowResidual = priceAtSpread(values, low)-target;</span>
+<span class="fc" id="L151">		final double highResidual = priceAtSpread(values, high)-target;</span>
+<span class="pc bpc" id="L152" title="2 of 6 branches missed.">		if(!Double.isFinite(lowResidual) || !Double.isFinite(highResidual) || lowResidual*highResidual &gt; 0.0) {</span>
+<span class="fc" id="L153">			throw new IllegalArgumentException(&quot;Bond spread root is not finitely bracketed in [-2,2].&quot;);</span>
 		}
-<span class="nc" id="L229">		return couponPayment*periodLength;</span>
-	}
-
-	/**
-	 * Returns the value of the sum of discounted cash flows of the bond where
-	 * the discounting is done with the given reference curve and an additional spread.
-	 * This method can be used for optimizer.
-	 *
-	 * @param evaluationTime The evaluation time as double. Cash flows prior and including this time are not considered.
-	 * @param referenceCurve The reference curve used for discounting the coupon payments.
-	 * @param spread The spread which should be added to the discount curve.
-	 * @param model The model under which the product is valued.
-	 * @return The value of the bond for the given curve and spread.
-	 */
-	public double getValueWithGivenSpreadOverCurve(final double evaluationTime,final Curve referenceCurve, final double spread, final AnalyticModel model) {
-<span class="nc" id="L244">		double value=0;</span>
-<span class="nc bnc" id="L245" title="All 2 branches missed.">		for(int periodIndex=0; periodIndex&lt;schedule.getNumberOfPeriods();periodIndex++) {</span>
-<span class="nc" id="L246">			final double paymentDate	= schedule.getPayment(periodIndex);</span>
-<span class="nc bnc" id="L247" title="All 2 branches missed.">			value+= paymentDate&gt;evaluationTime ? getCouponPayment(periodIndex,model)*Math.exp(-spread*paymentDate)*referenceCurve.getValue(paymentDate): 0.0;</span>
+<span class="pc bpc" id="L155" title="1 of 4 branches missed.">		for(int i=0; i&lt;100 &amp;&amp; high-low &gt; 1E-14; i++) {</span>
+<span class="fc" id="L156">			final double mid = 0.5*(low+high);</span>
+<span class="fc" id="L157">			final double residual = priceAtSpread(values, mid)-target;</span>
+<span class="pc bpc" id="L158" title="1 of 6 branches missed.">			if((residual &gt;= 0) == (lowResidual &gt;= 0)) { low = mid; lowResidual = residual; } else { high = mid; }</span>
 		}
-
-<span class="nc" id="L250">		final double paymentDate	= schedule.getPayment(schedule.getNumberOfPeriods()-1);</span>
-<span class="nc bnc" id="L251" title="All 2 branches missed.">		return paymentDate&gt;evaluationTime ? value+Math.exp(-spread*paymentDate)*referenceCurve.getValue(paymentDate):0.0;</span>
+<span class="fc" id="L160">		final double root = 0.5*(low+high);</span>
+<span class="fc" id="L161">		double derivative = 0;</span>
+<span class="fc" id="L162">		RandomVariable price = new Scalar(0);</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">		for(int i=0; i&lt;count; i++) {</span>
+<span class="fc" id="L164">			final double payment = schedule.getPayment(i);</span>
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">			if(payment &lt;= 0) { continue; }</span>
+<span class="fc" id="L166">			final double discountFactor = Math.exp(-root*payment);</span>
+<span class="fc" id="L167">			derivative -= payment*values[i]*discountFactor;</span>
+<span class="fc" id="L168">			price = price.add(discountedCashflows[i].mult(discountFactor));</span>
+		}
+<span class="pc bpc" id="L170" title="1 of 4 branches missed.">		if(!Double.isFinite(derivative) || Math.abs(derivative) &lt; 1E-12) { throw new IllegalArgumentException(&quot;Degenerate bond spread inversion: price derivative &quot; + derivative); }</span>
+<span class="fc" id="L171">		final RandomVariable residual = price.sub(bondPrice);</span>
+<span class="pc bpc" id="L172" title="1 of 2 branches missed.">		if(Math.abs(scalar(residual)) &gt; 1E-11*Math.max(1, Math.abs(target))) { throw new IllegalArgumentException(&quot;Bond spread inversion failed to converge.&quot;); }</span>
+		// Explicit first-order implicit rule ds/dx = -(partial_x PV - partial_x price)/partial_s PV.
+<span class="fc" id="L174">		return residual.div(-derivative).add(root);</span>
 	}
 
-	/**
-	 * Returns the value of the sum of discounted cash flows of the bond where
-	 * the discounting is done with the given yield curve.
-	 * This method can be used for optimizer.
-	 *
-	 * @param evaluationTime The evaluation time as double. Cash flows prior and including this time are not considered.
-	 * @param rate The yield which is used for discounted the coupon payments.
-	 * @param model The model under which the product is valued.
-	 * @return The value of the bond for the given yield.
-	 */
-	public double getValueWithGivenYield(final double evaluationTime, final double rate, final AnalyticModel model) {
-<span class="nc" id="L265">		final DiscountCurve referenceCurve = DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors(&quot;referenceCurve&quot;, new double[] {0.0, 1.0}, new double[]  {1.0, 1.0});</span>
-<span class="nc" id="L266">		return getValueWithGivenSpreadOverCurve(evaluationTime, referenceCurve, rate, model);</span>
+	private double priceAtSpread(final double[] cashflows, final double spread) {
+<span class="fc" id="L178">		double price = 0;</span>
+<span class="fc bfc" id="L179" title="All 2 branches covered.">		for(int i=0; i&lt;cashflows.length; i++) {</span>
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">			if(schedule.getPayment(i) &gt; 0) { price += cashflows[i]*Math.exp(-spread*schedule.getPayment(i)); }</span>
+		}
+<span class="fc" id="L182">		return price;</span>
 	}
 
-	/**
-	 * Returns the spread value such that the sum of cash flows of the bond discounted with a given reference curve
-	 * with the additional spread coincides with a given price.
-	 *
-	 * @param bondPrice The target price as double.
-	 * @param referenceCurve The reference curve used for discounting the coupon payments.
-	 * @param model The model under which the product is valued.
-	 * @return The optimal spread value.
-	 */
-	public double getSpread(final double bondPrice, final Curve referenceCurve, final AnalyticModel model) {
-<span class="nc" id="L279">		final GoldenSectionSearch search = new GoldenSectionSearch(-2.0, 2.0);</span>
-<span class="nc bnc" id="L280" title="All 4 branches missed.">		while(search.getAccuracy() &gt; 1E-11 &amp;&amp; !search.isDone()) {</span>
-<span class="nc" id="L281">			final double x = search.getNextPoint();</span>
-<span class="nc" id="L282">			final double fx=getValueWithGivenSpreadOverCurve(0.0,referenceCurve,x,model);</span>
-<span class="nc" id="L283">			final double y = (bondPrice-fx)*(bondPrice-fx);</span>
-
-<span class="nc" id="L285">			search.setValue(y);</span>
-<span class="nc" id="L286">		}</span>
-<span class="nc" id="L287">		return search.getBestPoint();</span>
+	/** Returns a spread for a passive target price. */
+<span class="nc" id="L186">	public RandomVariable getSpread(final double bondPrice, final Curve referenceCurve, final AnalyticModel model) { return getSpread(new Scalar(bondPrice), referenceCurve, model); }</span>
+	/** Returns a continuously compounded yield with implicit first derivatives. */
+<span class="fc" id="L188">	public RandomVariable getYield(final RandomVariable bondPrice, final AnalyticModel model) { return getSpread(bondPrice, unitCurve(), model); }</span>
+	/** Returns a yield for a passive target price. */
+<span class="fc" id="L190">	public RandomVariable getYield(final double bondPrice, final AnalyticModel model) { return getYield(new Scalar(bondPrice), model); }</span>
+	/** Returns accrued interest under the schedule's day-count convention. */
+	public RandomVariable getAccruedInterest(final LocalDate date, final AnalyticModel model) {
+<span class="nc" id="L193">		final int i = schedule.getPeriodIndex(date);</span>
+<span class="nc" id="L194">		final Period period = schedule.getPeriod(i);</span>
+<span class="nc" id="L195">		return getCouponPayment(i, model).mult(schedule.getDaycountconvention().getDaycountFraction(period.getPeriodStart(), date)/schedule.getPeriodLength(i));</span>
 	}
+	/** Returns accrued interest at a time in the schedule's reference-date coordinates. */
+<span class="nc" id="L198">	public RandomVariable getAccruedInterest(final double time, final AnalyticModel model) { return getAccruedInterest(FloatingpointDate.getDateFromFloatingPointDate(schedule.getReferenceDate(), time), model); }</span>
+<span class="nc" id="L199">	public Schedule getSchedule() { return schedule; }</span>
+<span class="nc" id="L200">	public String getDiscountCurveName() { return discountCurveName; }</span>
+<span class="nc" id="L201">	public String getForwardCurveName() { return forwardCurveName; }</span>
+<span class="nc" id="L202">	public String getSurvivalProbabilityCurveName() { return survivalProbabilityCurveName; }</span>
+<span class="nc" id="L203">	public String getBasisFactorCurveName() { return basisFactorCurveName; }</span>
+<span class="nc" id="L204">	public RandomVariable getFixedCoupon() { return fixedCoupon; }</span>
+<span class="nc" id="L205">	public RandomVariable getFloatingSpread() { return floatingSpread; }</span>
+<span class="nc" id="L206">	public RandomVariable getRecoveryRate() { return recoveryRate; }</span>
 
-	/**
-	 * Returns the yield value such that the sum of cash flows of the bond discounted with the yield curve
-	 * coincides with a given price.
-	 *
-	 * @param bondPrice The target price as double.
-	 * @param model The model under which the product is valued.
-	 * @return The optimal yield value.
-	 */
-	public double getYield(final double bondPrice, final AnalyticModel model) {
-<span class="nc" id="L299">		final GoldenSectionSearch search = new GoldenSectionSearch(-2.0, 2.0);</span>
-<span class="nc bnc" id="L300" title="All 4 branches missed.">		while(search.getAccuracy() &gt; 1E-11 &amp;&amp; !search.isDone()) {</span>
-<span class="nc" id="L301">			final double x = search.getNextPoint();</span>
-<span class="nc" id="L302">			final double fx=getValueWithGivenYield(0.0,x,model);</span>
-<span class="nc" id="L303">			final double y = (bondPrice-fx)*(bondPrice-fx);</span>
-
-<span class="nc" id="L305">			search.setValue(y);</span>
-<span class="nc" id="L306">		}</span>
-<span class="nc" id="L307">		return search.getBestPoint();</span>
+	private static Curve optionalCurve(final AnalyticModel model, final String name) {
+<span class="pc bpc" id="L209" title="1 of 4 branches missed.">		if(name == null || name.isEmpty()) { return null; }</span>
+<span class="fc" id="L210">		final Curve curve = model.getCurve(name);</span>
+<span class="pc bpc" id="L211" title="1 of 2 branches missed.">		if(curve == null) { throw new IllegalArgumentException(&quot;Missing curve &quot; + name); }</span>
+<span class="fc" id="L212">		return curve;</span>
 	}
-
-	/**
-	 * Returns the accrued interest of the bond for a given date.
-	 *
-	 * @param date The date of interest.
-	 * @param model The model under which the product is valued.
-	 * @return The accrued interest.
-	 */
-	public double getAccruedInterest(final LocalDate date, final AnalyticModel model) {
-<span class="nc" id="L318">		final int periodIndex=schedule.getPeriodIndex(date);</span>
-<span class="nc" id="L319">		final Period period=schedule.getPeriod(periodIndex);</span>
-<span class="nc" id="L320">		final DayCountConvention dcc= schedule.getDaycountconvention();</span>
-<span class="nc" id="L321">		final double accruedInterest=getCouponPayment(periodIndex,model)*(dcc.getDaycountFraction(period.getPeriodStart(), date))/schedule.getPeriodLength(periodIndex);</span>
-<span class="nc" id="L322">		return accruedInterest;</span>
+<span class="fc" id="L214">	private static Curve unitCurve() { return DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors(&quot;unit&quot;, new double[] { 0, 1 }, new double[] { 1, 1 }); }</span>
+	private static double scalar(final RandomVariable value) {
+<span class="pc bpc" id="L216" title="1 of 4 branches missed.">		if(!value.isDeterministic() || !Double.isFinite(value.doubleValue())) { throw new IllegalArgumentException(&quot;Bond inverse requires finite deterministic values.&quot;); }</span>
+<span class="fc" id="L217">		return value.doubleValue();</span>
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L220">	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }</span>
 
-	/**
-	 * Returns the accrued interest of the bond for a given time.
-	 *
-	 * @param time The time of interest as double.
-	 * @param model The model under which the product is valued.
-	 * @return The accrued interest.
-	 */
-	public double getAccruedInterest(final double time, final AnalyticModel model) {
-<span class="nc" id="L333">		final LocalDate date= FloatingpointDate.getDateFromFloatingPointDate(schedule.getReferenceDate(), time);</span>
-<span class="nc" id="L334">		return getAccruedInterest(date, model);</span>
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L223">	public double getCouponPaymentAsDouble(final int periodIndex, final AnalyticModel model) { return ScalarAdapter.toDouble(getCouponPayment(periodIndex, model)); }</span>
 
-	public Schedule getSchedule() {
-<span class="nc" id="L338">		return schedule;</span>
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L226">	public double getValueWithGivenSpreadOverCurveAsDouble(final double evaluationTime,final Curve referenceCurve, final double spread, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueWithGivenSpreadOverCurve(evaluationTime, referenceCurve, spread, model)); }</span>
 
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L229">	public double getValueWithGivenYieldAsDouble(final double evaluationTime, final double rate, final AnalyticModel model) { return ScalarAdapter.toDouble(getValueWithGivenYield(evaluationTime, rate, model)); }</span>
 
-	public String getDiscountCurveName() {
-<span class="nc" id="L343">		return discountCurveName;</span>
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L232">	public double getSpreadAsDouble(final double bondPrice, final Curve referenceCurve, final AnalyticModel model) { return ScalarAdapter.toDouble(getSpread(bondPrice, referenceCurve, model)); }</span>
 
-	public String getForwardCurveName() {
-<span class="nc" id="L347">		return forwardCurveName;</span>
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L235">	public double getYieldAsDouble(final double bondPrice, final AnalyticModel model) { return ScalarAdapter.toDouble(getYield(bondPrice, model)); }</span>
 
-	public String getSurvivalProbabilityCurveName() {
-<span class="nc" id="L351">		return survivalProbabilityCurveName;</span>
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L238">	public double getAccruedInterestAsDouble(final LocalDate date, final AnalyticModel model) { return ScalarAdapter.toDouble(getAccruedInterest(date, model)); }</span>
 
-	public String getBasisFactorCurveName() {
-<span class="nc" id="L355">		return basisFactorCurveName;</span>
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L241">	public double getAccruedInterestAsDouble(final double time, final AnalyticModel model) { return ScalarAdapter.toDouble(getAccruedInterest(time, model)); }</span>
 
-	public double getFixedCoupon() {
-<span class="nc" id="L359">		return fixedCoupon;</span>
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L244">	public double getFixedCouponAsDouble() { return ScalarAdapter.toDouble(getFixedCoupon()); }</span>
 
-	public double getFloatingSpread() {
-<span class="nc" id="L363">		return floatingSpread;</span>
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L247">	public double getFloatingSpreadAsDouble() { return ScalarAdapter.toDouble(getFloatingSpread()); }</span>
 
-	public double getRecoveryRate() {
-<span class="nc" id="L367">		return recoveryRate;</span>
-	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L250">	public double getRecoveryRateAsDouble() { return ScalarAdapter.toDouble(getRecoveryRate()); }</span>
+
 
 	@Override
 	public String toString() {
-<span class="nc" id="L372">		return &quot;CouponBond [ScheduleFromPeriods=&quot; + schedule</span>
+<span class="nc" id="L255">		return &quot;CouponBond [ScheduleFromPeriods=&quot; + schedule</span>
 				+ &quot;, discountCurveName=&quot; + discountCurveName
 				+ &quot;, forwardtCurveName=&quot; + forwardCurveName
 				+ &quot;, survivalProbabilityCurveName=&quot; + survivalProbabilityCurveName
@@ -378,7 +261,6 @@ public class Bond extends AbstractAnalyticProduct implements AnalyticProduct {
 				+ &quot;, floatingSpread=&quot; + floatingSpread
 				+ &quot;, recoveryRate=&quot; + recoveryRate + &quot;]&quot;;
 	}
-
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

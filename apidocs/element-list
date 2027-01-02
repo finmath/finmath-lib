@@ -27,8 +27,10 @@ net.finmath.information
 net.finmath.integration
 net.finmath.interpolation
 net.finmath.marketdata.calibration
+net.finmath.marketdata.interpolation
 net.finmath.marketdata.model
 net.finmath.marketdata.model.bond
+net.finmath.marketdata.model.cds
 net.finmath.marketdata.model.curves
 net.finmath.marketdata.model.curves.locallinearregression
 net.finmath.marketdata.model.volatilities
@@ -36,12 +38,7 @@ net.finmath.marketdata.model.volatility.caplet
 net.finmath.marketdata.model.volatility.caplet.smile
 net.finmath.marketdata.model.volatility.caplet.tenorconversion
 net.finmath.marketdata.products
-net.finmath.marketdata2.calibration
-net.finmath.marketdata2.interpolation
-net.finmath.marketdata2.model
-net.finmath.marketdata2.model.curves
-net.finmath.marketdata2.model.volatilities
-net.finmath.marketdata2.products
+net.finmath.marketdata.sensitivity
 net.finmath.modelling
 net.finmath.modelling.descriptor
 net.finmath.modelling.descriptor.xmlparser
@@ -54,7 +51,6 @@ net.finmath.montecarlo.assetderivativevaluation.models
 net.finmath.montecarlo.assetderivativevaluation.products
 net.finmath.montecarlo.automaticdifferentiation
 net.finmath.montecarlo.automaticdifferentiation.backward
-net.finmath.montecarlo.automaticdifferentiation.backward.alternative
 net.finmath.montecarlo.automaticdifferentiation.forward
 net.finmath.montecarlo.automaticdifferentiation.forwardsensitivities
 net.finmath.montecarlo.conditionalexpectation
@@ -78,7 +74,6 @@ net.finmath.montecarlo.templatemethoddesign.assetderivativevaluation
 net.finmath.optimizer
 net.finmath.parser
 net.finmath.randomnumbers
-net.finmath.rootfinder
 net.finmath.singleswaprate
 net.finmath.singleswaprate.annuitymapping
 net.finmath.singleswaprate.calibration

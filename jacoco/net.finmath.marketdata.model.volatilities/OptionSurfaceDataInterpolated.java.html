@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OptionSurfaceDataInterpolated.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatilities</a> &gt; <span class="el_source">OptionSurfaceDataInterpolated.java</span></div><h1>OptionSurfaceDataInterpolated.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -7,8 +12,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
-import net.finmath.functions.AnalyticFormulas;
-import net.finmath.interpolation.RationalFunctionInterpolation;
+
+import net.finmath.marketdata.interpolation.RationalFunctionInterpolation;
 import net.finmath.interpolation.RationalFunctionInterpolation.ExtrapolationMethod;
 import net.finmath.interpolation.RationalFunctionInterpolation.InterpolationMethod;
 import net.finmath.marketdata.model.AnalyticModel;
@@ -38,8 +43,12 @@ import net.finmath.marketdata.model.curves.DiscountCurve;
  *     &lt;li&gt;interpolating the resulting values in maturity at {@code T}.&lt;/li&gt;
  * &lt;/ol&gt;
  * &lt;p&gt;
- * This class is intentionally responsible only for interpolation and
- * quoting-convention conversion.
+ * Selected quote values, deterministic stored-node strikes and query strikes retain
+ * first-order dependencies through interpolation and quote conversion. Numerical
+ * strike keys are used only for sorting, lookup and reporting. Maturities remain
+ * passive. Knot and limiter conventions follow the RV interpolation kernel,
+ * including its corrected natural cubic endpoints. Scenario-valued stored-node
+ * geometry is rejected because this container requires one snapshot key per node.
  * &lt;/p&gt;
  *
  * @author Alessandro Gnoatto
@@ -49,32 +58,32 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	/**
 	 * The default strike interpolation method.
 	 */
-<span class="nc" id="L52">	private static final InterpolationMethod DEFAULT_STRIKE_INTERPOLATION_METHOD = InterpolationMethod.CUBIC_SPLINE;</span>
+<span class="fc" id="L61">	private static final InterpolationMethod DEFAULT_STRIKE_INTERPOLATION_METHOD = InterpolationMethod.CUBIC_SPLINE;</span>
 	/**
 	 * The default strike extrapolation method.
 	 */
-<span class="nc" id="L56">	private static final ExtrapolationMethod DEFAULT_STRIKE_EXTRAPOLATION_METHOD = ExtrapolationMethod.CONSTANT;</span>
+<span class="fc" id="L65">	private static final ExtrapolationMethod DEFAULT_STRIKE_EXTRAPOLATION_METHOD = ExtrapolationMethod.CONSTANT;</span>
 	/**
 	 * The default maturity interpolation method.
 	 */
-<span class="nc" id="L60">	private static final InterpolationMethod DEFAULT_MATURITY_INTERPOLATION_METHOD = InterpolationMethod.LINEAR;</span>
+<span class="fc" id="L69">	private static final InterpolationMethod DEFAULT_MATURITY_INTERPOLATION_METHOD = InterpolationMethod.LINEAR;</span>
 	/**
 	 * The default maturity extrapolation method.
 	 */
-<span class="nc" id="L64">	private static final ExtrapolationMethod DEFAULT_MATURITY_EXTRAPOLATION_METHOD = ExtrapolationMethod.LINEAR;</span>
+<span class="fc" id="L73">	private static final ExtrapolationMethod DEFAULT_MATURITY_EXTRAPOLATION_METHOD = ExtrapolationMethod.LINEAR;</span>
 
 	/**
 	 * The option quote comparator.
 	 */
-<span class="nc" id="L69">	private static final Comparator&lt;OptionData&gt; OPTION_QUOTE_COMPARATOR =</span>
-<span class="nc" id="L70">			Comparator.comparingDouble(OptionData::getMaturity)</span>
-<span class="nc" id="L71">			.thenComparingDouble(OptionData::getStrike);</span>
+<span class="fc" id="L78">	private static final Comparator&lt;OptionData&gt; OPTION_QUOTE_COMPARATOR =</span>
+<span class="fc" id="L79">			Comparator.comparingDouble(OptionData::getMaturity)</span>
+<span class="fc" id="L80">			.thenComparingDouble(OptionData::getStrikeAsDouble);</span>
 
 	/**
 	 * The option smile comparator.
 	 */
-<span class="nc" id="L76">	private static final Comparator&lt;OptionSmileData&gt; OPTION_SMILE_COMPARATOR =</span>
-<span class="nc" id="L77">			Comparator.comparingDouble(OptionSmileData::getMaturity);</span>
+<span class="fc" id="L85">	private static final Comparator&lt;OptionSmileData&gt; OPTION_SMILE_COMPARATOR =</span>
+<span class="fc" id="L86">			Comparator.comparingDouble(OptionSmileData::getMaturity);</span>
 
 	/**
 	 * The smiles.
@@ -91,7 +100,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	/**
 	 * The node values.
 	 */
-	private final double[] nodeValues;
+	private final RandomVariable[] nodeValues;
 	/**
 	 * The unique maturities.
 	 */
@@ -138,8 +147,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final DiscountCurve discountCurve,
 			final DiscountCurve equityForwardCurve) {
 
-<span class="nc" id="L141">		this(</span>
-<span class="nc" id="L142">				prepareFromOptionQuotes(optionQuotes, false),</span>
+<span class="pc" id="L150">		this(</span>
+<span class="nc" id="L151">				prepareFromOptionQuotes(optionQuotes, false),</span>
 				discountCurve,
 				equityForwardCurve,
 				DEFAULT_STRIKE_INTERPOLATION_METHOD,
@@ -147,7 +156,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 				DEFAULT_MATURITY_INTERPOLATION_METHOD,
 				DEFAULT_MATURITY_EXTRAPOLATION_METHOD
 				);
-<span class="nc" id="L150">	}</span>
+<span class="nc" id="L159">	}</span>
 
 	/**
 	 * Creates an interpolated surface from individual option quotes.
@@ -181,8 +190,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final InterpolationMethod maturityInterpolationMethod,
 			final ExtrapolationMethod maturityExtrapolationMethod) {
 
-<span class="nc" id="L184">		this(</span>
-<span class="nc" id="L185">				prepareFromOptionQuotes(optionQuotes, false),</span>
+<span class="nc" id="L193">		this(</span>
+<span class="nc" id="L194">				prepareFromOptionQuotes(optionQuotes, false),</span>
 				discountCurve,
 				equityForwardCurve,
 				strikeInterpolationMethod,
@@ -190,7 +199,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 				maturityInterpolationMethod,
 				maturityExtrapolationMethod
 				);
-<span class="nc" id="L193">	}</span>
+<span class="nc" id="L202">	}</span>
 
 	/**
 	 * Creates an interpolated surface from option smiles.
@@ -212,8 +221,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final DiscountCurve discountCurve,
 			final DiscountCurve equityForwardCurve) {
 
-<span class="nc" id="L215">		this(</span>
-<span class="nc" id="L216">				prepareFromSmiles(smiles, false),</span>
+<span class="fc" id="L224">		this(</span>
+<span class="fc" id="L225">				prepareFromSmiles(smiles, false),</span>
 				discountCurve,
 				equityForwardCurve,
 				DEFAULT_STRIKE_INTERPOLATION_METHOD,
@@ -221,7 +230,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 				DEFAULT_MATURITY_INTERPOLATION_METHOD,
 				DEFAULT_MATURITY_EXTRAPOLATION_METHOD
 				);
-<span class="nc" id="L224">	}</span>
+<span class="fc" id="L233">	}</span>
 
 	/**
 	 * Creates an interpolated surface from option smiles.
@@ -256,8 +265,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final InterpolationMethod maturityInterpolationMethod,
 			final ExtrapolationMethod maturityExtrapolationMethod) {
 
-<span class="nc" id="L259">		this(</span>
-<span class="nc" id="L260">				prepareFromSmiles(smiles, false),</span>
+<span class="fc" id="L268">		this(</span>
+<span class="fc" id="L269">				prepareFromSmiles(smiles, false),</span>
 				discountCurve,
 				equityForwardCurve,
 				strikeInterpolationMethod,
@@ -265,7 +274,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 				maturityInterpolationMethod,
 				maturityExtrapolationMethod
 				);
-<span class="nc" id="L268">	}</span>
+<span class="fc" id="L277">	}</span>
 
 	/**
 	 * Internal constructor from a prepared, sorted surface.
@@ -291,21 +300,21 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final InterpolationMethod maturityInterpolationMethod,
 			final ExtrapolationMethod maturityExtrapolationMethod) {
 
-<span class="nc" id="L294">		super(preparedSurface.smiles, discountCurve, equityForwardCurve);</span>
+<span class="fc" id="L303">		super(preparedSurface.smiles, discountCurve, equityForwardCurve);</span>
 
-<span class="nc" id="L296">		this.smiles = preparedSurface.smiles;</span>
-<span class="nc" id="L297">		this.nodeMaturities = preparedSurface.nodeMaturities;</span>
-<span class="nc" id="L298">		this.nodeStrikes = preparedSurface.nodeStrikes;</span>
-<span class="nc" id="L299">		this.nodeValues = preparedSurface.nodeValues;</span>
-<span class="nc" id="L300">		this.uniqueMaturities = preparedSurface.uniqueMaturities;</span>
+<span class="fc" id="L305">		this.smiles = preparedSurface.smiles;</span>
+<span class="fc" id="L306">		this.nodeMaturities = preparedSurface.nodeMaturities;</span>
+<span class="fc" id="L307">		this.nodeStrikes = preparedSurface.nodeStrikes;</span>
+<span class="fc" id="L308">		this.nodeValues = preparedSurface.nodeValues;</span>
+<span class="fc" id="L309">		this.uniqueMaturities = preparedSurface.uniqueMaturities;</span>
 
-<span class="nc" id="L302">		this.strikeInterpolationMethod = Objects.requireNonNull(strikeInterpolationMethod, &quot;strikeInterpolationMethod&quot;);</span>
-<span class="nc" id="L303">		this.strikeExtrapolationMethod = Objects.requireNonNull(strikeExtrapolationMethod, &quot;strikeExtrapolationMethod&quot;);</span>
-<span class="nc" id="L304">		this.maturityInterpolationMethod = Objects.requireNonNull(maturityInterpolationMethod, &quot;maturityInterpolationMethod&quot;);</span>
-<span class="nc" id="L305">		this.maturityExtrapolationMethod = Objects.requireNonNull(maturityExtrapolationMethod, &quot;maturityExtrapolationMethod&quot;);</span>
+<span class="fc" id="L311">		this.strikeInterpolationMethod = Objects.requireNonNull(strikeInterpolationMethod, &quot;strikeInterpolationMethod&quot;);</span>
+<span class="fc" id="L312">		this.strikeExtrapolationMethod = Objects.requireNonNull(strikeExtrapolationMethod, &quot;strikeExtrapolationMethod&quot;);</span>
+<span class="fc" id="L313">		this.maturityInterpolationMethod = Objects.requireNonNull(maturityInterpolationMethod, &quot;maturityInterpolationMethod&quot;);</span>
+<span class="fc" id="L314">		this.maturityExtrapolationMethod = Objects.requireNonNull(maturityExtrapolationMethod, &quot;maturityExtrapolationMethod&quot;);</span>
 
-<span class="nc" id="L307">		this.smileInterpolators = buildSmileInterpolators(preparedSurface.smiles);</span>
-<span class="nc" id="L308">	}</span>
+<span class="fc" id="L316">		this.smileInterpolators = buildSmileInterpolators(preparedSurface.smiles);</span>
+<span class="fc" id="L317">	}</span>
 
 	/**
 	 * Creates an interpolated surface from sorted individual option quotes.
@@ -321,7 +330,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final DiscountCurve discountCurve,
 			final DiscountCurve equityForwardCurve) {
 
-<span class="nc" id="L324">		return new OptionSurfaceDataInterpolated(optionQuotes, discountCurve, equityForwardCurve);</span>
+<span class="nc" id="L333">		return new OptionSurfaceDataInterpolated(optionQuotes, discountCurve, equityForwardCurve);</span>
 	}
 
 	/**
@@ -350,7 +359,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final InterpolationMethod maturityInterpolationMethod,
 			final ExtrapolationMethod maturityExtrapolationMethod) {
 
-<span class="nc" id="L353">		return new OptionSurfaceDataInterpolated(</span>
+<span class="nc" id="L362">		return new OptionSurfaceDataInterpolated(</span>
 				optionQuotes,
 				discountCurve,
 				equityForwardCurve,
@@ -378,8 +387,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final DiscountCurve discountCurve,
 			final DiscountCurve equityForwardCurve) {
 
-<span class="nc" id="L381">		return new OptionSurfaceDataInterpolated(</span>
-<span class="nc" id="L382">				prepareFromOptionQuotes(optionQuotes, true),</span>
+<span class="fc" id="L390">		return new OptionSurfaceDataInterpolated(</span>
+<span class="fc" id="L391">				prepareFromOptionQuotes(optionQuotes, true),</span>
 				discountCurve,
 				equityForwardCurve,
 				DEFAULT_STRIKE_INTERPOLATION_METHOD,
@@ -418,8 +427,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final InterpolationMethod maturityInterpolationMethod,
 			final ExtrapolationMethod maturityExtrapolationMethod) {
 
-<span class="nc" id="L421">		return new OptionSurfaceDataInterpolated(</span>
-<span class="nc" id="L422">				prepareFromOptionQuotes(optionQuotes, true),</span>
+<span class="fc" id="L430">		return new OptionSurfaceDataInterpolated(</span>
+<span class="fc" id="L431">				prepareFromOptionQuotes(optionQuotes, true),</span>
 				discountCurve,
 				equityForwardCurve,
 				strikeInterpolationMethod,
@@ -443,7 +452,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final DiscountCurve discountCurve,
 			final DiscountCurve equityForwardCurve) {
 
-<span class="nc" id="L446">		return new OptionSurfaceDataInterpolated(smiles, discountCurve, equityForwardCurve);</span>
+<span class="nc" id="L455">		return new OptionSurfaceDataInterpolated(smiles, discountCurve, equityForwardCurve);</span>
 	}
 
 	/**
@@ -472,7 +481,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final InterpolationMethod maturityInterpolationMethod,
 			final ExtrapolationMethod maturityExtrapolationMethod) {
 
-<span class="nc" id="L475">		return new OptionSurfaceDataInterpolated(</span>
+<span class="nc" id="L484">		return new OptionSurfaceDataInterpolated(</span>
 				smiles,
 				discountCurve,
 				equityForwardCurve,
@@ -501,8 +510,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final DiscountCurve discountCurve,
 			final DiscountCurve equityForwardCurve) {
 
-<span class="nc" id="L504">		return new OptionSurfaceDataInterpolated(</span>
-<span class="nc" id="L505">				prepareFromSmiles(smiles, true),</span>
+<span class="nc" id="L513">		return new OptionSurfaceDataInterpolated(</span>
+<span class="nc" id="L514">				prepareFromSmiles(smiles, true),</span>
 				discountCurve,
 				equityForwardCurve,
 				DEFAULT_STRIKE_INTERPOLATION_METHOD,
@@ -542,8 +551,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 			final InterpolationMethod maturityInterpolationMethod,
 			final ExtrapolationMethod maturityExtrapolationMethod) {
 
-<span class="nc" id="L545">		return new OptionSurfaceDataInterpolated(</span>
-<span class="nc" id="L546">				prepareFromSmiles(smiles, true),</span>
+<span class="nc" id="L554">		return new OptionSurfaceDataInterpolated(</span>
+<span class="nc" id="L555">				prepareFromSmiles(smiles, true),</span>
 				discountCurve,
 				equityForwardCurve,
 				strikeInterpolationMethod,
@@ -561,8 +570,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The interpolated value.
 	 */
 	@Override
-	public double getValue(final double maturity, final double strike) {
-<span class="nc" id="L565">		return getValue(maturity, strike, getQuotingConvention());</span>
+	public RandomVariable getValue(final double maturity, final double strike) {
+<span class="fc" id="L574">		return getValue(maturity, strike, getQuotingConvention());</span>
 	}
 
 	/**
@@ -574,20 +583,19 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The interpolated and, if necessary, converted value.
 	 */
 	@Override
-	public double getValue(
+	public RandomVariable getValue(
 			final double maturity,
 			final double strike,
 			final QuotingConvention quotingConvention) {
 
-<span class="nc" id="L582">		return getValue(null, maturity, strike, quotingConvention);</span>
+<span class="fc" id="L591">		return getValue(null, maturity, strike, quotingConvention);</span>
 	}
 
 	/**
 	 * Returns the value in the requested quoting convention.
 	 * &lt;p&gt;
-	 * The model argument is currently not used, since the discount curve and
-	 * the
-	 * equity forward curve are stored in the surface.
+	 * The optional model provides context to the embedded discount and equity
+	 * forward curves during quote conversion.
 	 * &lt;/p&gt;
 	 *
 	 * @param model An analytic model.
@@ -597,19 +605,18 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The interpolated and, if necessary, converted value.
 	 */
 	@Override
-	public double getValue(
+	public RandomVariable getValue(
 			final AnalyticModel model,
 			final double maturity,
 			final double strike,
 			final QuotingConvention quotingConvention) {
 
-<span class="nc" id="L606">		final double valueInSurfaceConvention = getInterpolatedValue(maturity, strike);</span>
+<span class="fc" id="L614">		return getValue(model, maturity, new Scalar(strike), quotingConvention);</span>
+	}
 
-<span class="nc bnc" id="L608" title="All 2 branches missed.">		if (quotingConvention.equals(getQuotingConvention())) {</span>
-<span class="nc" id="L609">			return valueInSurfaceConvention;</span>
-		}
-
-<span class="nc" id="L612">		return convertFromSurfaceConvention(maturity, strike, valueInSurfaceConvention, quotingConvention);</span>
+	@Override
+	public RandomVariable getValue(final AnalyticModel model, final double maturity, final RandomVariable strike, final QuotingConvention quotingConvention) {
+<span class="fc" id="L619">		return convertQuote(model, maturity, strike, getInterpolatedValue(maturity, strike), quotingConvention);</span>
 	}
 
 	/**
@@ -621,27 +628,37 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The interpolated value in the surface's native quoting
 	 *     convention.
 	 */
-	public double getInterpolatedValue(final double maturity, final double strike) {
+	public RandomVariable getInterpolatedValue(final double maturity, final double strike) {
+<span class="fc" id="L632">		return getInterpolatedValue(maturity, new Scalar(strike));</span>
+	}
 
-<span class="nc" id="L626">		final double[] valuesAtStrike = new double[uniqueMaturities.length];</span>
+	/**
+	 * Evaluate the native surface with an active/scenario strike.
+	 * @param maturity Passive expiry.
+	 * @param strike Selected strike input.
+	 * @return Interpolated native quote.
+	 */
+	public RandomVariable getInterpolatedValue(final double maturity, final RandomVariable strike) {
 
-<span class="nc bnc" id="L628" title="All 2 branches missed.">		for (int maturityIndex = 0; maturityIndex &lt; uniqueMaturities.length; maturityIndex++) {</span>
-<span class="nc" id="L629">			valuesAtStrike[maturityIndex] = smileInterpolators[maturityIndex].getValue(strike);</span>
+<span class="fc" id="L643">		final RandomVariable[] valuesAtStrike = new RandomVariable[uniqueMaturities.length];</span>
+
+<span class="fc bfc" id="L645" title="All 2 branches covered.">		for (int maturityIndex = 0; maturityIndex &lt; uniqueMaturities.length; maturityIndex++) {</span>
+<span class="fc" id="L646">			valuesAtStrike[maturityIndex] = smileInterpolators[maturityIndex].getValue(strike);</span>
 		}
 
-<span class="nc bnc" id="L632" title="All 2 branches missed.">		if (uniqueMaturities.length == 1) {</span>
-<span class="nc" id="L633">			return valuesAtStrike[0];</span>
+<span class="fc bfc" id="L649" title="All 2 branches covered.">		if (uniqueMaturities.length == 1) {</span>
+<span class="fc" id="L650">			return valuesAtStrike[0];</span>
 		}
 
-<span class="nc" id="L636">		final RationalFunctionInterpolation maturityInterpolator =</span>
+<span class="fc" id="L653">		final RationalFunctionInterpolation maturityInterpolator =</span>
 				new RationalFunctionInterpolation(
 						uniqueMaturities,
 						valuesAtStrike,
-						maturityInterpolationMethod,
-						maturityExtrapolationMethod
+<span class="fc" id="L657">						RationalFunctionInterpolation.InterpolationMethod.valueOf(maturityInterpolationMethod.name()),</span>
+<span class="fc" id="L658">						RationalFunctionInterpolation.ExtrapolationMethod.valueOf(maturityExtrapolationMethod.name())</span>
 						);
 
-<span class="nc" id="L644">		return maturityInterpolator.getValue(maturity);</span>
+<span class="fc" id="L661">		return maturityInterpolator.getValue(maturity);</span>
 	}
 
 	/**
@@ -657,39 +674,40 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 */
 	public OptionSurfaceDataInterpolated getCloneForQuotingConvention(final QuotingConvention newQuotingConvention) {
 
-<span class="nc" id="L660">		Objects.requireNonNull(newQuotingConvention, &quot;newQuotingConvention&quot;);</span>
+<span class="fc" id="L677">		Objects.requireNonNull(newQuotingConvention, &quot;newQuotingConvention&quot;);</span>
 
-<span class="nc bnc" id="L662" title="All 2 branches missed.">		if (newQuotingConvention.equals(getQuotingConvention())) {</span>
-<span class="nc" id="L663">			return this;</span>
+<span class="pc bpc" id="L679" title="1 of 2 branches missed.">		if (newQuotingConvention.equals(getQuotingConvention())) {</span>
+<span class="nc" id="L680">			return this;</span>
 		}
 
-<span class="nc" id="L666">		final List&lt;OptionSmileData&gt; convertedSmiles = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L683">		final List&lt;OptionSmileData&gt; convertedSmiles = new ArrayList&lt;&gt;();</span>
 
-<span class="nc bnc" id="L668" title="All 2 branches missed.">		for (final OptionSmileData smile : smiles) {</span>
+<span class="fc bfc" id="L685" title="All 2 branches covered.">		for (final OptionSmileData smile : smiles) {</span>
 
-<span class="nc" id="L670">			final double maturity = smile.getMaturity();</span>
-<span class="nc" id="L671">			final double[] strikes = smile.getStrikes().clone();</span>
-<span class="nc" id="L672">			final double[] convertedValues = new double[strikes.length];</span>
+<span class="fc" id="L687">			final double maturity = smile.getMaturity();</span>
+<span class="fc" id="L688">			final double[] strikes = smile.getStrikesAsDouble().clone();</span>
+<span class="fc" id="L689">			final RandomVariable[] strikeInputs = smile.getStrikes();</span>
+<span class="fc" id="L690">			final RandomVariable[] convertedValues = new RandomVariable[strikes.length];</span>
 
-<span class="nc bnc" id="L674" title="All 2 branches missed.">			for (int strikeIndex = 0; strikeIndex &lt; strikes.length; strikeIndex++) {</span>
+<span class="fc bfc" id="L692" title="All 2 branches covered.">			for (int strikeIndex = 0; strikeIndex &lt; strikes.length; strikeIndex++) {</span>
 
-<span class="nc" id="L676">				final double strike = strikes[strikeIndex];</span>
-<span class="nc" id="L677">				final double originalValue = smile.getSmile().get(strike).getValue();</span>
+<span class="fc" id="L694">				final double strike = strikes[strikeIndex];</span>
+<span class="fc" id="L695">				final RandomVariable originalValue = smile.getOption(strike).getValue();</span>
 
-<span class="nc" id="L679">				convertedValues[strikeIndex] =</span>
-<span class="nc" id="L680">						convertFromSurfaceConvention(</span>
+<span class="fc" id="L697">				convertedValues[strikeIndex] =</span>
+<span class="fc" id="L698">						convertFromSurfaceConvention(</span>
 								maturity,
-								strike,
+								strikeInputs[strikeIndex],
 								originalValue,
 								newQuotingConvention
 								);
 			}
 
-<span class="nc" id="L688">			convertedSmiles.add(</span>
+<span class="fc" id="L706">			convertedSmiles.add(</span>
 					new OptionSmileData(
-<span class="nc" id="L690">							smile.getUnderlying(),</span>
-<span class="nc" id="L691">							smile.getReferenceDate(),</span>
-							strikes,
+<span class="fc" id="L708">							smile.getUnderlying(),</span>
+<span class="fc" id="L709">							smile.getReferenceDate(),</span>
+							strikeInputs,
 							maturity,
 							convertedValues,
 							newQuotingConvention
@@ -697,10 +715,10 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 					);
 		}
 
-<span class="nc" id="L700">		return new OptionSurfaceDataInterpolated(</span>
-<span class="nc" id="L701">				convertedSmiles.toArray(new OptionSmileData[0]),</span>
-<span class="nc" id="L702">				getDiscountCurve(),</span>
-<span class="nc" id="L703">				getEquityForwardCurve(),</span>
+<span class="fc" id="L718">		return new OptionSurfaceDataInterpolated(</span>
+<span class="fc" id="L719">				convertedSmiles.toArray(new OptionSmileData[0]),</span>
+<span class="fc" id="L720">				getDiscountCurve(),</span>
+<span class="fc" id="L721">				getEquityForwardCurve(),</span>
 				strikeInterpolationMethod,
 				strikeExtrapolationMethod,
 				maturityInterpolationMethod,
@@ -714,7 +732,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The sorted smiles.
 	 */
 	public OptionSmileData[] getSmiles() {
-<span class="nc" id="L717">		return smiles.clone();</span>
+<span class="nc" id="L735">		return smiles.clone();</span>
 	}
 
 	/**
@@ -723,16 +741,27 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The node maturities.
 	 */
 	public double[] getNodeMaturities() {
-<span class="nc" id="L726">		return nodeMaturities.clone();</span>
+<span class="nc" id="L744">		return nodeMaturities.clone();</span>
 	}
 
 	/**
-	 * Returns the flattened node strikes.
+	 * Returns the flattened passive node-strike snapshot keys. Economic calculations
+	 * must use {@link #getNodeStrikes()} to retain dependencies.
 	 *
 	 * @return The node strikes.
 	 */
-	public double[] getNodeStrikes() {
-<span class="nc" id="L735">		return nodeStrikes.clone();</span>
+	public double[] getNodeStrikesAsDouble() {
+<span class="nc" id="L754">		return nodeStrikes.clone();</span>
+	}
+
+	/** @return Flattened selected node strikes, retaining the identities used by interpolation. */
+	public RandomVariable[] getNodeStrikes() {
+<span class="fc" id="L759">		final RandomVariable[] result = new RandomVariable[nodeStrikes.length];</span>
+<span class="fc" id="L760">		int index = 0;</span>
+<span class="fc bfc" id="L761" title="All 2 branches covered.">		for(final OptionSmileData smile : smiles) {</span>
+<span class="fc bfc" id="L762" title="All 2 branches covered.">			for(final RandomVariable strike : smile.getStrikes()) { result[index++] = strike; }</span>
+		}
+<span class="fc" id="L764">		return result;</span>
 	}
 
 	/**
@@ -740,8 +769,8 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 *
 	 * @return The node values.
 	 */
-	public double[] getNodeValues() {
-<span class="nc" id="L744">		return nodeValues.clone();</span>
+	public RandomVariable[] getNodeValues() {
+<span class="fc" id="L773">		return nodeValues.clone();</span>
 	}
 
 	/**
@@ -751,7 +780,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 */
 	@Override
 	public double[] getMaturities() {
-<span class="nc" id="L754">		return uniqueMaturities.clone();</span>
+<span class="nc" id="L783">		return uniqueMaturities.clone();</span>
 	}
 
 	/**
@@ -760,7 +789,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The strike interpolation method.
 	 */
 	public InterpolationMethod getStrikeInterpolationMethod() {
-<span class="nc" id="L763">		return strikeInterpolationMethod;</span>
+<span class="nc" id="L792">		return strikeInterpolationMethod;</span>
 	}
 
 	/**
@@ -769,7 +798,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The strike extrapolation method.
 	 */
 	public ExtrapolationMethod getStrikeExtrapolationMethod() {
-<span class="nc" id="L772">		return strikeExtrapolationMethod;</span>
+<span class="nc" id="L801">		return strikeExtrapolationMethod;</span>
 	}
 
 	/**
@@ -778,7 +807,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The maturity interpolation method.
 	 */
 	public InterpolationMethod getMaturityInterpolationMethod() {
-<span class="nc" id="L781">		return maturityInterpolationMethod;</span>
+<span class="nc" id="L810">		return maturityInterpolationMethod;</span>
 	}
 
 	/**
@@ -787,304 +816,201 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 	 * @return The maturity extrapolation method.
 	 */
 	public ExtrapolationMethod getMaturityExtrapolationMethod() {
-<span class="nc" id="L790">		return maturityExtrapolationMethod;</span>
+<span class="nc" id="L819">		return maturityExtrapolationMethod;</span>
 	}
 
-	private double convertFromSurfaceConvention(
-			final double maturity,
-			final double strike,
-			final double value,
-			final QuotingConvention targetConvention) {
-
-<span class="nc" id="L799">		final QuotingConvention sourceConvention = getQuotingConvention();</span>
-
-<span class="nc bnc" id="L801" title="All 2 branches missed.">		if (sourceConvention.equals(targetConvention)) {</span>
-<span class="nc" id="L802">			return value;</span>
-		}
-
-<span class="nc" id="L805">		final double forward = getEquityForwardCurve().getValue(maturity);</span>
-<span class="nc" id="L806">		final double discountFactor = getDiscountCurve().getValue(maturity);</span>
-
-<span class="nc bnc" id="L808" title="All 4 branches missed.">		if (sourceConvention == QuotingConvention.VOLATILITYLOGNORMAL</span>
-				&amp;&amp; targetConvention == QuotingConvention.PRICE) {
-
-<span class="nc" id="L811">			return AnalyticFormulas.blackScholesGeneralizedOptionValue(</span>
-					forward,
-					value,
-					maturity,
-					strike,
-					discountFactor
-					);
-		}
-
-<span class="nc bnc" id="L820" title="All 4 branches missed.">		if (sourceConvention == QuotingConvention.PRICE</span>
-				&amp;&amp; targetConvention == QuotingConvention.VOLATILITYLOGNORMAL) {
-
-<span class="nc" id="L823">			return AnalyticFormulas.blackScholesOptionImpliedVolatility(</span>
-					forward,
-					maturity,
-					strike,
-					discountFactor,
-					value
-					);
-		}
-
-<span class="nc bnc" id="L832" title="All 4 branches missed.">		if (sourceConvention == QuotingConvention.VOLATILITYNORMAL</span>
-				&amp;&amp; targetConvention == QuotingConvention.PRICE) {
-
-<span class="nc" id="L835">			return AnalyticFormulas.bachelierOptionValue(</span>
-					forward,
-					value,
-					maturity,
-					strike,
-					discountFactor
-					);
-		}
-
-<span class="nc bnc" id="L844" title="All 4 branches missed.">		if (sourceConvention == QuotingConvention.PRICE</span>
-				&amp;&amp; targetConvention == QuotingConvention.VOLATILITYNORMAL) {
-
-<span class="nc" id="L847">			return AnalyticFormulas.bachelierOptionImpliedVolatility(</span>
-					forward,
-					maturity,
-					strike,
-					discountFactor,
-					value
-					);
-		}
-
-<span class="nc bnc" id="L856" title="All 4 branches missed.">		if (sourceConvention == QuotingConvention.VOLATILITYLOGNORMAL</span>
-				&amp;&amp; targetConvention == QuotingConvention.VOLATILITYNORMAL) {
-
-<span class="nc" id="L859">			final double price = AnalyticFormulas.blackScholesGeneralizedOptionValue(</span>
-					forward,
-					value,
-					maturity,
-					strike,
-					discountFactor
-					);
-
-<span class="nc" id="L867">			return AnalyticFormulas.bachelierOptionImpliedVolatility(</span>
-					forward,
-					maturity,
-					strike,
-					discountFactor,
-					price
-					);
-		}
-
-<span class="nc bnc" id="L876" title="All 4 branches missed.">		if (sourceConvention == QuotingConvention.VOLATILITYNORMAL</span>
-				&amp;&amp; targetConvention == QuotingConvention.VOLATILITYLOGNORMAL) {
-
-<span class="nc" id="L879">			final double price = AnalyticFormulas.bachelierOptionValue(</span>
-					forward,
-					value,
-					maturity,
-					strike,
-					discountFactor
-					);
-
-<span class="nc" id="L887">			return AnalyticFormulas.blackScholesOptionImpliedVolatility(</span>
-					forward,
-					maturity,
-					strike,
-					discountFactor,
-					price
-					);
-		}
-
-<span class="nc" id="L896">		throw new IllegalArgumentException(</span>
-				&quot;Unsupported quoting convention conversion from &quot;
-						+ sourceConvention + &quot; to &quot; + targetConvention
-				);
+	private RandomVariable convertFromSurfaceConvention(final double maturity, final RandomVariable strike, final RandomVariable value, final QuotingConvention targetConvention) {
+<span class="fc" id="L823">		return convertQuote(null, maturity, strike, value, targetConvention);</span>
 	}
 
 	private SmileInterpolator[] buildSmileInterpolators(final OptionSmileData[] smiles) {
 
-<span class="nc" id="L904">		final SmileInterpolator[] interpolators = new SmileInterpolator[smiles.length];</span>
+<span class="fc" id="L828">		final SmileInterpolator[] interpolators = new SmileInterpolator[smiles.length];</span>
 
-<span class="nc bnc" id="L906" title="All 2 branches missed.">		for (int maturityIndex = 0; maturityIndex &lt; smiles.length; maturityIndex++) {</span>
+<span class="fc bfc" id="L830" title="All 2 branches covered.">		for (int maturityIndex = 0; maturityIndex &lt; smiles.length; maturityIndex++) {</span>
 
-<span class="nc" id="L908">			final OptionSmileData smile = smiles[maturityIndex];</span>
-<span class="nc" id="L909">			final double[] strikes = smile.getStrikes().clone();</span>
-<span class="nc" id="L910">			final double[] values = new double[strikes.length];</span>
+<span class="fc" id="L832">			final OptionSmileData smile = smiles[maturityIndex];</span>
+<span class="fc" id="L833">			final double[] strikes = smile.getStrikesAsDouble().clone();</span>
+<span class="fc" id="L834">			final RandomVariable[] values = new RandomVariable[strikes.length];</span>
 
-<span class="nc bnc" id="L912" title="All 2 branches missed.">			for (int strikeIndex = 0; strikeIndex &lt; strikes.length; strikeIndex++) {</span>
-<span class="nc" id="L913">				values[strikeIndex] = smile.getSmile().get(strikes[strikeIndex]).getValue();</span>
+<span class="fc bfc" id="L836" title="All 2 branches covered.">			for (int strikeIndex = 0; strikeIndex &lt; strikes.length; strikeIndex++) {</span>
+<span class="fc" id="L837">				values[strikeIndex] = smile.getOption(strikes[strikeIndex]).getValue();</span>
 			}
 
-<span class="nc" id="L916">			interpolators[maturityIndex] =</span>
+<span class="fc" id="L840">			interpolators[maturityIndex] =</span>
 					new SmileInterpolator(
-							strikes,
+<span class="fc" id="L842">							smile.getStrikes(),</span>
 							values,
 							strikeInterpolationMethod,
 							strikeExtrapolationMethod
 							);
 		}
 
-<span class="nc" id="L925">		return interpolators;</span>
+<span class="fc" id="L849">		return interpolators;</span>
 	}
 
 	private static PreparedSurface prepareFromOptionQuotes(
 			final OptionData[] optionQuotes,
 			final boolean sort) {
 
-<span class="nc" id="L932">		checkOptionQuotes(optionQuotes);</span>
+<span class="fc" id="L856">		checkOptionQuotes(optionQuotes);</span>
 
-<span class="nc" id="L934">		final OptionData[] quotes = optionQuotes.clone();</span>
+<span class="fc" id="L858">		final OptionData[] quotes = optionQuotes.clone();</span>
 
-<span class="nc bnc" id="L936" title="All 2 branches missed.">		if (sort) {</span>
-<span class="nc" id="L937">			Arrays.sort(quotes, OPTION_QUOTE_COMPARATOR);</span>
+<span class="pc bpc" id="L860" title="1 of 2 branches missed.">		if (sort) {</span>
+<span class="fc" id="L861">			Arrays.sort(quotes, OPTION_QUOTE_COMPARATOR);</span>
 		} else {
-<span class="nc" id="L939">			checkOptionQuotesSorted(quotes);</span>
+<span class="nc" id="L863">			checkOptionQuotesSorted(quotes);</span>
 		}
 
-<span class="nc" id="L942">		checkOptionQuotesConsistencyAndDuplicates(quotes);</span>
+<span class="fc" id="L866">		checkOptionQuotesConsistencyAndDuplicates(quotes);</span>
 
-<span class="nc" id="L944">		final List&lt;OptionSmileData&gt; smiles = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L868">		final List&lt;OptionSmileData&gt; smiles = new ArrayList&lt;&gt;();</span>
 
-<span class="nc" id="L946">		int startIndex = 0;</span>
+<span class="fc" id="L870">		int startIndex = 0;</span>
 
-<span class="nc bnc" id="L948" title="All 2 branches missed.">		while (startIndex &lt; quotes.length) {</span>
+<span class="fc bfc" id="L872" title="All 2 branches covered.">		while (startIndex &lt; quotes.length) {</span>
 
-<span class="nc" id="L950">			final double maturity = quotes[startIndex].getMaturity();</span>
-<span class="nc" id="L951">			int endIndex = startIndex + 1;</span>
+<span class="fc" id="L874">			final double maturity = quotes[startIndex].getMaturity();</span>
+<span class="fc" id="L875">			int endIndex = startIndex + 1;</span>
 
-<span class="nc bnc" id="L953" title="All 2 branches missed.">			while (endIndex &lt; quotes.length</span>
-<span class="nc bnc" id="L954" title="All 2 branches missed.">					&amp;&amp; Double.compare(quotes[endIndex].getMaturity(), maturity) == 0) {</span>
-<span class="nc" id="L955">				endIndex++;</span>
+<span class="fc bfc" id="L877" title="All 2 branches covered.">			while (endIndex &lt; quotes.length</span>
+<span class="fc bfc" id="L878" title="All 2 branches covered.">					&amp;&amp; Double.compare(quotes[endIndex].getMaturity(), maturity) == 0) {</span>
+<span class="fc" id="L879">				endIndex++;</span>
 			}
 
-<span class="nc" id="L958">			final int numberOfQuotesInSmile = endIndex - startIndex;</span>
-<span class="nc" id="L959">			final double[] strikes = new double[numberOfQuotesInSmile];</span>
-<span class="nc" id="L960">			final double[] values = new double[numberOfQuotesInSmile];</span>
+<span class="fc" id="L882">			final int numberOfQuotesInSmile = endIndex - startIndex;</span>
+<span class="fc" id="L883">			final RandomVariable[] strikes = new RandomVariable[numberOfQuotesInSmile];</span>
+<span class="fc" id="L884">			final RandomVariable[] values = new RandomVariable[numberOfQuotesInSmile];</span>
 
-<span class="nc bnc" id="L962" title="All 2 branches missed.">			for (int quoteIndex = startIndex; quoteIndex &lt; endIndex; quoteIndex++) {</span>
-<span class="nc" id="L963">				final int smileIndex = quoteIndex - startIndex;</span>
-<span class="nc" id="L964">				strikes[smileIndex] = quotes[quoteIndex].getStrike();</span>
-<span class="nc" id="L965">				values[smileIndex] = quotes[quoteIndex].getValue();</span>
+<span class="fc bfc" id="L886" title="All 2 branches covered.">			for (int quoteIndex = startIndex; quoteIndex &lt; endIndex; quoteIndex++) {</span>
+<span class="fc" id="L887">				final int smileIndex = quoteIndex - startIndex;</span>
+<span class="fc" id="L888">				strikes[smileIndex] = quotes[quoteIndex].getStrike();</span>
+<span class="fc" id="L889">				values[smileIndex] = quotes[quoteIndex].getValue();</span>
 			}
 
-<span class="nc" id="L968">			smiles.add(</span>
+<span class="fc" id="L892">			smiles.add(</span>
 					new OptionSmileData(
-<span class="nc" id="L970">							quotes[startIndex].getUnderlying(),</span>
-<span class="nc" id="L971">							quotes[startIndex].getReferenceDate(),</span>
+<span class="fc" id="L894">							quotes[startIndex].getUnderlying(),</span>
+<span class="fc" id="L895">							quotes[startIndex].getReferenceDate(),</span>
 							strikes,
 							maturity,
 							values,
-<span class="nc" id="L975">							quotes[startIndex].getConvention()</span>
+<span class="fc" id="L899">							quotes[startIndex].getConvention()</span>
 							)
 					);
 
-<span class="nc" id="L979">			startIndex = endIndex;</span>
-<span class="nc" id="L980">		}</span>
+<span class="fc" id="L903">			startIndex = endIndex;</span>
+<span class="fc" id="L904">		}</span>
 
-<span class="nc" id="L982">		return prepareFromSmiles(smiles.toArray(new OptionSmileData[0]), false);</span>
+<span class="fc" id="L906">		return prepareFromSmiles(smiles.toArray(new OptionSmileData[0]), false);</span>
 	}
 
 	private static PreparedSurface prepareFromSmiles(
 			final OptionSmileData[] inputSmiles,
 			final boolean sort) {
 
-<span class="nc" id="L989">		checkSmiles(inputSmiles);</span>
+<span class="fc" id="L913">		checkSmiles(inputSmiles);</span>
 
-<span class="nc" id="L991">		final OptionSmileData[] smiles = inputSmiles.clone();</span>
+<span class="fc" id="L915">		final OptionSmileData[] smiles = inputSmiles.clone();</span>
 
-<span class="nc bnc" id="L993" title="All 2 branches missed.">		if (sort) {</span>
-<span class="nc" id="L994">			Arrays.sort(smiles, OPTION_SMILE_COMPARATOR);</span>
+<span class="pc bpc" id="L917" title="1 of 2 branches missed.">		if (sort) {</span>
+<span class="nc" id="L918">			Arrays.sort(smiles, OPTION_SMILE_COMPARATOR);</span>
 		} else {
-<span class="nc" id="L996">			checkSmilesSorted(smiles);</span>
+<span class="fc" id="L920">			checkSmilesSorted(smiles);</span>
 		}
 
-<span class="nc" id="L999">		checkSmilesConsistencyAndDuplicates(smiles);</span>
+<span class="fc" id="L923">		checkSmilesConsistencyAndDuplicates(smiles);</span>
 
-<span class="nc" id="L1001">		final OptionSmileData[] normalizedSmiles = new OptionSmileData[smiles.length];</span>
+<span class="fc" id="L925">		final OptionSmileData[] normalizedSmiles = new OptionSmileData[smiles.length];</span>
 
-<span class="nc bnc" id="L1003" title="All 2 branches missed.">		for (int maturityIndex = 0; maturityIndex &lt; smiles.length; maturityIndex++) {</span>
-<span class="nc" id="L1004">			normalizedSmiles[maturityIndex] = normalizeSmile(smiles[maturityIndex], sort);</span>
+<span class="fc bfc" id="L927" title="All 2 branches covered.">		for (int maturityIndex = 0; maturityIndex &lt; smiles.length; maturityIndex++) {</span>
+<span class="fc" id="L928">			normalizedSmiles[maturityIndex] = normalizeSmile(smiles[maturityIndex], sort);</span>
 		}
 
-<span class="nc" id="L1007">		checkSmilesConsistencyAndDuplicates(normalizedSmiles);</span>
+<span class="fc" id="L931">		checkSmilesConsistencyAndDuplicates(normalizedSmiles);</span>
 
-<span class="nc" id="L1009">		return flatten(normalizedSmiles);</span>
+<span class="fc" id="L933">		return flatten(normalizedSmiles);</span>
 	}
 
 	private static OptionSmileData normalizeSmile(
 			final OptionSmileData smile,
 			final boolean sort) {
 
-<span class="nc" id="L1016">		final double[] strikes = smile.getStrikes().clone();</span>
+<span class="fc" id="L940">		final double[] strikes = smile.getStrikesAsDouble().clone();</span>
 
-<span class="nc bnc" id="L1018" title="All 2 branches missed.">		if (sort) {</span>
-<span class="nc" id="L1019">			Arrays.sort(strikes);</span>
+<span class="pc bpc" id="L942" title="1 of 2 branches missed.">		if (sort) {</span>
+<span class="nc" id="L943">			Arrays.sort(strikes);</span>
 		} else {
-<span class="nc" id="L1021">			checkStrictlyIncreasing(strikes, &quot;strikes&quot;);</span>
+<span class="fc" id="L945">			checkStrictlyIncreasing(strikes, &quot;strikes&quot;);</span>
 		}
 
-<span class="nc" id="L1024">		checkStrictlyIncreasing(strikes, &quot;strikes&quot;);</span>
+<span class="fc" id="L948">		checkStrictlyIncreasing(strikes, &quot;strikes&quot;);</span>
 
-<span class="nc" id="L1026">		final double[] values = new double[strikes.length];</span>
+<span class="fc" id="L950">		final RandomVariable[] values = new RandomVariable[strikes.length];</span>
+<span class="fc" id="L951">		final RandomVariable[] strikeInputs = new RandomVariable[strikes.length];</span>
 
-<span class="nc bnc" id="L1028" title="All 2 branches missed.">		for (int strikeIndex = 0; strikeIndex &lt; strikes.length; strikeIndex++) {</span>
+<span class="fc bfc" id="L953" title="All 2 branches covered.">		for (int strikeIndex = 0; strikeIndex &lt; strikes.length; strikeIndex++) {</span>
 
-<span class="nc" id="L1030">			final OptionData option = smile.getSmile().get(strikes[strikeIndex]);</span>
+<span class="fc" id="L955">			final OptionData option = smile.getOption(strikes[strikeIndex]);</span>
 
-<span class="nc bnc" id="L1032" title="All 2 branches missed.">			if (option == null) {</span>
-<span class="nc" id="L1033">				throw new IllegalArgumentException(</span>
-<span class="nc" id="L1034">						&quot;Smile for maturity &quot; + smile.getMaturity()</span>
+<span class="pc bpc" id="L957" title="1 of 2 branches missed.">			if (option == null) {</span>
+<span class="nc" id="L958">				throw new IllegalArgumentException(</span>
+<span class="nc" id="L959">						&quot;Smile for maturity &quot; + smile.getMaturity()</span>
 						+ &quot; does not contain a quote for strike &quot; + strikes[strikeIndex]
 						);
 			}
 
-<span class="nc" id="L1039">			values[strikeIndex] = option.getValue();</span>
+<span class="fc" id="L964">			values[strikeIndex] = option.getValue();</span>
+<span class="fc" id="L965">			strikeInputs[strikeIndex] = option.getStrike();</span>
 		}
 
-<span class="nc" id="L1042">		return new OptionSmileData(</span>
-<span class="nc" id="L1043">				smile.getUnderlying(),</span>
-<span class="nc" id="L1044">				smile.getReferenceDate(),</span>
-				strikes,
-<span class="nc" id="L1046">				smile.getMaturity(),</span>
+<span class="fc" id="L968">		return new OptionSmileData(</span>
+<span class="fc" id="L969">				smile.getUnderlying(),</span>
+<span class="fc" id="L970">				smile.getReferenceDate(),</span>
+				strikeInputs,
+<span class="fc" id="L972">				smile.getMaturity(),</span>
 				values,
-<span class="nc" id="L1048">				smile.getSmile().get(strikes[0]).getConvention()</span>
+<span class="fc" id="L974">				smile.getSmile().get(strikes[0]).getConvention()</span>
 				);
 	}
 
 	private static PreparedSurface flatten(final OptionSmileData[] smiles) {
 
-<span class="nc" id="L1054">		int numberOfNodes = 0;</span>
+<span class="fc" id="L980">		int numberOfNodes = 0;</span>
 
-<span class="nc bnc" id="L1056" title="All 2 branches missed.">		for (final OptionSmileData smile : smiles) {</span>
-<span class="nc" id="L1057">			numberOfNodes += smile.getStrikes().length;</span>
+<span class="fc bfc" id="L982" title="All 2 branches covered.">		for (final OptionSmileData smile : smiles) {</span>
+<span class="fc" id="L983">			numberOfNodes += smile.getStrikesAsDouble().length;</span>
 		}
 
-<span class="nc bnc" id="L1060" title="All 2 branches missed.">		if (numberOfNodes &lt; 2) {</span>
-<span class="nc" id="L1061">			throw new IllegalArgumentException(&quot;The surface must contain at least two option quotes.&quot;);</span>
+<span class="pc bpc" id="L986" title="1 of 2 branches missed.">		if (numberOfNodes &lt; 2) {</span>
+<span class="nc" id="L987">			throw new IllegalArgumentException(&quot;The surface must contain at least two option quotes.&quot;);</span>
 		}
 
-<span class="nc" id="L1064">		final double[] nodeMaturities = new double[numberOfNodes];</span>
-<span class="nc" id="L1065">		final double[] nodeStrikes = new double[numberOfNodes];</span>
-<span class="nc" id="L1066">		final double[] nodeValues = new double[numberOfNodes];</span>
-<span class="nc" id="L1067">		final double[] uniqueMaturities = new double[smiles.length];</span>
+<span class="fc" id="L990">		final double[] nodeMaturities = new double[numberOfNodes];</span>
+<span class="fc" id="L991">		final double[] nodeStrikes = new double[numberOfNodes];</span>
+<span class="fc" id="L992">		final RandomVariable[] nodeValues = new RandomVariable[numberOfNodes];</span>
+<span class="fc" id="L993">		final double[] uniqueMaturities = new double[smiles.length];</span>
 
-<span class="nc" id="L1069">		int nodeIndex = 0;</span>
+<span class="fc" id="L995">		int nodeIndex = 0;</span>
 
-<span class="nc bnc" id="L1071" title="All 2 branches missed.">		for (int maturityIndex = 0; maturityIndex &lt; smiles.length; maturityIndex++) {</span>
+<span class="fc bfc" id="L997" title="All 2 branches covered.">		for (int maturityIndex = 0; maturityIndex &lt; smiles.length; maturityIndex++) {</span>
 
-<span class="nc" id="L1073">			final OptionSmileData smile = smiles[maturityIndex];</span>
-<span class="nc" id="L1074">			final double maturity = smile.getMaturity();</span>
-<span class="nc" id="L1075">			final double[] strikes = smile.getStrikes();</span>
+<span class="fc" id="L999">			final OptionSmileData smile = smiles[maturityIndex];</span>
+<span class="fc" id="L1000">			final double maturity = smile.getMaturity();</span>
+<span class="fc" id="L1001">			final double[] strikes = smile.getStrikesAsDouble();</span>
 
-<span class="nc" id="L1077">			uniqueMaturities[maturityIndex] = maturity;</span>
+<span class="fc" id="L1003">			uniqueMaturities[maturityIndex] = maturity;</span>
 
-<span class="nc bnc" id="L1079" title="All 2 branches missed.">			for (final double strike : strikes) {</span>
-<span class="nc" id="L1080">				nodeMaturities[nodeIndex] = maturity;</span>
-<span class="nc" id="L1081">				nodeStrikes[nodeIndex] = strike;</span>
-<span class="nc" id="L1082">				nodeValues[nodeIndex] = smile.getSmile().get(strike).getValue();</span>
-<span class="nc" id="L1083">				nodeIndex++;</span>
+<span class="fc bfc" id="L1005" title="All 2 branches covered.">			for (final double strike : strikes) {</span>
+<span class="fc" id="L1006">				nodeMaturities[nodeIndex] = maturity;</span>
+<span class="fc" id="L1007">				nodeStrikes[nodeIndex] = strike;</span>
+<span class="fc" id="L1008">				nodeValues[nodeIndex] = smile.getOption(strike).getValue();</span>
+<span class="fc" id="L1009">				nodeIndex++;</span>
 			}
 		}
 
-<span class="nc" id="L1087">		return new PreparedSurface(</span>
+<span class="fc" id="L1013">		return new PreparedSurface(</span>
 				smiles,
 				nodeMaturities,
 				nodeStrikes,
@@ -1095,221 +1021,227 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 
 	private static void checkOptionQuotes(final OptionData[] optionQuotes) {
 
-<span class="nc bnc" id="L1098" title="All 4 branches missed.">		if (optionQuotes == null || optionQuotes.length == 0) {</span>
-<span class="nc" id="L1099">			throw new IllegalArgumentException(&quot;The option quote array must not be null or empty.&quot;);</span>
+<span class="pc bpc" id="L1024" title="2 of 4 branches missed.">		if (optionQuotes == null || optionQuotes.length == 0) {</span>
+<span class="nc" id="L1025">			throw new IllegalArgumentException(&quot;The option quote array must not be null or empty.&quot;);</span>
 		}
 
-<span class="nc bnc" id="L1102" title="All 2 branches missed.">		for (int quoteIndex = 0; quoteIndex &lt; optionQuotes.length; quoteIndex++) {</span>
+<span class="fc bfc" id="L1028" title="All 2 branches covered.">		for (int quoteIndex = 0; quoteIndex &lt; optionQuotes.length; quoteIndex++) {</span>
 
-<span class="nc" id="L1104">			final OptionData quote = optionQuotes[quoteIndex];</span>
+<span class="fc" id="L1030">			final OptionData quote = optionQuotes[quoteIndex];</span>
 
-<span class="nc bnc" id="L1106" title="All 2 branches missed.">			if (quote == null) {</span>
-<span class="nc" id="L1107">				throw new IllegalArgumentException(&quot;The option quote at index &quot; + quoteIndex + &quot; is null.&quot;);</span>
+<span class="pc bpc" id="L1032" title="1 of 2 branches missed.">			if (quote == null) {</span>
+<span class="nc" id="L1033">				throw new IllegalArgumentException(&quot;The option quote at index &quot; + quoteIndex + &quot; is null.&quot;);</span>
 			}
 
-<span class="nc" id="L1110">			checkFinite(quote.getMaturity(), &quot;maturity&quot;);</span>
-<span class="nc" id="L1111">			checkFinite(quote.getStrike(), &quot;strike&quot;);</span>
-<span class="nc" id="L1112">			checkFinite(quote.getValue(), &quot;value&quot;);</span>
+<span class="fc" id="L1036">			checkFinite(quote.getMaturity(), &quot;maturity&quot;);</span>
+<span class="fc" id="L1037">			checkFinite(quote.getStrikeAsDouble(), &quot;strike&quot;);</span>
+<span class="fc" id="L1038">			checkFinite(quote.getValue(), &quot;value&quot;);</span>
 
-<span class="nc bnc" id="L1114" title="All 2 branches missed.">			if (quote.getMaturity() &lt; 0.0) {</span>
-<span class="nc" id="L1115">				throw new IllegalArgumentException(&quot;Option maturity must be non-negative.&quot;);</span>
+<span class="pc bpc" id="L1040" title="1 of 2 branches missed.">			if (quote.getMaturity() &lt; 0.0) {</span>
+<span class="nc" id="L1041">				throw new IllegalArgumentException(&quot;Option maturity must be non-negative.&quot;);</span>
 			}
 
-<span class="nc bnc" id="L1118" title="All 2 branches missed.">			if (quote.getStrike() &lt;= 0.0) {</span>
-<span class="nc" id="L1119">				throw new IllegalArgumentException(&quot;Option strike must be positive.&quot;);</span>
+<span class="pc bpc" id="L1044" title="1 of 2 branches missed.">			if (quote.getStrikeAsDouble() &lt;= 0.0) {</span>
+<span class="nc" id="L1045">				throw new IllegalArgumentException(&quot;Option strike must be positive.&quot;);</span>
 			}
 		}
-<span class="nc" id="L1122">	}</span>
+<span class="fc" id="L1048">	}</span>
 
 	private static void checkOptionQuotesSorted(final OptionData[] quotes) {
 
-<span class="nc bnc" id="L1126" title="All 2 branches missed.">		for (int quoteIndex = 1; quoteIndex &lt; quotes.length; quoteIndex++) {</span>
+<span class="pc bpc" id="L1052" title="1 of 2 branches missed.">		for (int quoteIndex = 1; quoteIndex &lt; quotes.length; quoteIndex++) {</span>
 
-<span class="nc bnc" id="L1128" title="All 2 branches missed.">			if (OPTION_QUOTE_COMPARATOR.compare(quotes[quoteIndex - 1], quotes[quoteIndex]) &gt; 0) {</span>
-<span class="nc" id="L1129">				throw new IllegalArgumentException(</span>
+<span class="pc bpc" id="L1054" title="1 of 2 branches missed.">			if (OPTION_QUOTE_COMPARATOR.compare(quotes[quoteIndex - 1], quotes[quoteIndex]) &gt; 0) {</span>
+<span class="fc" id="L1055">				throw new IllegalArgumentException(</span>
 						&quot;Option quotes must be sorted by maturity and strike. &quot;
 								+ &quot;Use ofUnsorted(...) for unsorted input.&quot;
 						);
 			}
 		}
-<span class="nc" id="L1135">	}</span>
+<span class="nc" id="L1061">	}</span>
 
 	private static void checkOptionQuotesConsistencyAndDuplicates(final OptionData[] quotes) {
 
-<span class="nc" id="L1139">		final OptionData firstQuote = quotes[0];</span>
+<span class="fc" id="L1065">		final OptionData firstQuote = quotes[0];</span>
 
-<span class="nc bnc" id="L1141" title="All 2 branches missed.">		for (int quoteIndex = 0; quoteIndex &lt; quotes.length; quoteIndex++) {</span>
+<span class="fc bfc" id="L1067" title="All 2 branches covered.">		for (int quoteIndex = 0; quoteIndex &lt; quotes.length; quoteIndex++) {</span>
 
-<span class="nc" id="L1143">			final OptionData quote = quotes[quoteIndex];</span>
+<span class="fc" id="L1069">			final OptionData quote = quotes[quoteIndex];</span>
 
-<span class="nc bnc" id="L1145" title="All 2 branches missed.">			if (!Objects.equals(quote.getUnderlying(), firstQuote.getUnderlying())) {</span>
-<span class="nc" id="L1146">				throw new IllegalArgumentException(&quot;All option quotes must have the same underlying.&quot;);</span>
+<span class="pc bpc" id="L1071" title="1 of 2 branches missed.">			if (!Objects.equals(quote.getUnderlying(), firstQuote.getUnderlying())) {</span>
+<span class="nc" id="L1072">				throw new IllegalArgumentException(&quot;All option quotes must have the same underlying.&quot;);</span>
 			}
 
-<span class="nc bnc" id="L1149" title="All 2 branches missed.">			if (!Objects.equals(quote.getReferenceDate(), firstQuote.getReferenceDate())) {</span>
-<span class="nc" id="L1150">				throw new IllegalArgumentException(&quot;All option quotes must have the same reference date.&quot;);</span>
+<span class="pc bpc" id="L1075" title="1 of 2 branches missed.">			if (!Objects.equals(quote.getReferenceDate(), firstQuote.getReferenceDate())) {</span>
+<span class="nc" id="L1076">				throw new IllegalArgumentException(&quot;All option quotes must have the same reference date.&quot;);</span>
 			}
 
-<span class="nc bnc" id="L1153" title="All 2 branches missed.">			if (!Objects.equals(quote.getConvention(), firstQuote.getConvention())) {</span>
-<span class="nc" id="L1154">				throw new IllegalArgumentException(&quot;All option quotes must have the same quoting convention.&quot;);</span>
+<span class="pc bpc" id="L1079" title="1 of 2 branches missed.">			if (!Objects.equals(quote.getConvention(), firstQuote.getConvention())) {</span>
+<span class="nc" id="L1080">				throw new IllegalArgumentException(&quot;All option quotes must have the same quoting convention.&quot;);</span>
 			}
 
-<span class="nc bnc" id="L1157" title="All 2 branches missed.">			if (quoteIndex &gt; 0</span>
-<span class="nc bnc" id="L1158" title="All 2 branches missed.">					&amp;&amp; Double.compare(quotes[quoteIndex - 1].getMaturity(), quote.getMaturity()) == 0</span>
-<span class="nc bnc" id="L1159" title="All 2 branches missed.">					&amp;&amp; Double.compare(quotes[quoteIndex - 1].getStrike(), quote.getStrike()) == 0) {</span>
+<span class="fc bfc" id="L1083" title="All 2 branches covered.">			if (quoteIndex &gt; 0</span>
+<span class="fc bfc" id="L1084" title="All 2 branches covered.">					&amp;&amp; Double.compare(quotes[quoteIndex - 1].getMaturity(), quote.getMaturity()) == 0</span>
+<span class="pc bpc" id="L1085" title="1 of 2 branches missed.">					&amp;&amp; Double.compare(quotes[quoteIndex - 1].getStrikeAsDouble(), quote.getStrikeAsDouble()) == 0) {</span>
 
-<span class="nc" id="L1161">				throw new IllegalArgumentException(</span>
+<span class="nc" id="L1087">				throw new IllegalArgumentException(</span>
 						&quot;Duplicate option quote for maturity &quot;
-<span class="nc" id="L1163">								+ quote.getMaturity()</span>
+<span class="nc" id="L1089">								+ quote.getMaturity()</span>
 								+ &quot; and strike &quot;
-<span class="nc" id="L1165">								+ quote.getStrike()</span>
+<span class="nc" id="L1091">								+ quote.getStrikeAsDouble()</span>
 						);
 			}
 		}
-<span class="nc" id="L1169">	}</span>
+<span class="fc" id="L1095">	}</span>
 
 	private static void checkSmiles(final OptionSmileData[] smiles) {
 
-<span class="nc bnc" id="L1173" title="All 4 branches missed.">		if (smiles == null || smiles.length == 0) {</span>
-<span class="nc" id="L1174">			throw new IllegalArgumentException(&quot;The option smile array must not be null or empty.&quot;);</span>
+<span class="pc bpc" id="L1099" title="2 of 4 branches missed.">		if (smiles == null || smiles.length == 0) {</span>
+<span class="nc" id="L1100">			throw new IllegalArgumentException(&quot;The option smile array must not be null or empty.&quot;);</span>
 		}
 
-<span class="nc bnc" id="L1177" title="All 2 branches missed.">		for (int smileIndex = 0; smileIndex &lt; smiles.length; smileIndex++) {</span>
+<span class="fc bfc" id="L1103" title="All 2 branches covered.">		for (int smileIndex = 0; smileIndex &lt; smiles.length; smileIndex++) {</span>
 
-<span class="nc" id="L1179">			final OptionSmileData smile = smiles[smileIndex];</span>
+<span class="fc" id="L1105">			final OptionSmileData smile = smiles[smileIndex];</span>
 
-<span class="nc bnc" id="L1181" title="All 2 branches missed.">			if (smile == null) {</span>
-<span class="nc" id="L1182">				throw new IllegalArgumentException(&quot;The option smile at index &quot; + smileIndex + &quot; is null.&quot;);</span>
+<span class="pc bpc" id="L1107" title="1 of 2 branches missed.">			if (smile == null) {</span>
+<span class="nc" id="L1108">				throw new IllegalArgumentException(&quot;The option smile at index &quot; + smileIndex + &quot; is null.&quot;);</span>
 			}
 
-<span class="nc" id="L1185">			checkFinite(smile.getMaturity(), &quot;maturity&quot;);</span>
+<span class="fc" id="L1111">			checkFinite(smile.getMaturity(), &quot;maturity&quot;);</span>
 
-<span class="nc bnc" id="L1187" title="All 2 branches missed.">			if (smile.getMaturity() &lt; 0.0) {</span>
-<span class="nc" id="L1188">				throw new IllegalArgumentException(&quot;Option maturity must be non-negative.&quot;);</span>
+<span class="pc bpc" id="L1113" title="1 of 2 branches missed.">			if (smile.getMaturity() &lt; 0.0) {</span>
+<span class="nc" id="L1114">				throw new IllegalArgumentException(&quot;Option maturity must be non-negative.&quot;);</span>
 			}
 
-<span class="nc" id="L1191">			final double[] strikes = smile.getStrikes();</span>
+<span class="fc" id="L1117">			final double[] strikes = smile.getStrikesAsDouble();</span>
 
-<span class="nc bnc" id="L1193" title="All 4 branches missed.">			if (strikes == null || strikes.length == 0) {</span>
-<span class="nc" id="L1194">				throw new IllegalArgumentException(&quot;Each smile must contain at least one strike.&quot;);</span>
+<span class="pc bpc" id="L1119" title="2 of 4 branches missed.">			if (strikes == null || strikes.length == 0) {</span>
+<span class="nc" id="L1120">				throw new IllegalArgumentException(&quot;Each smile must contain at least one strike.&quot;);</span>
 			}
 
-<span class="nc bnc" id="L1197" title="All 2 branches missed.">			for (final double strike : strikes) {</span>
-<span class="nc" id="L1198">				checkFinite(strike, &quot;strike&quot;);</span>
+<span class="fc bfc" id="L1123" title="All 2 branches covered.">			for (final double strike : strikes) {</span>
+<span class="fc" id="L1124">				checkFinite(strike, &quot;strike&quot;);</span>
 
-<span class="nc bnc" id="L1200" title="All 2 branches missed.">				if (strike &lt;= 0.0) {</span>
-<span class="nc" id="L1201">					throw new IllegalArgumentException(&quot;Option strike must be positive.&quot;);</span>
+<span class="pc bpc" id="L1126" title="1 of 2 branches missed.">				if (strike &lt;= 0.0) {</span>
+<span class="nc" id="L1127">					throw new IllegalArgumentException(&quot;Option strike must be positive.&quot;);</span>
 				}
 
-<span class="nc" id="L1204">				final OptionData option = smile.getSmile().get(strike);</span>
+<span class="fc" id="L1130">				final OptionData option = smile.getOption(strike);</span>
 
-<span class="nc bnc" id="L1206" title="All 2 branches missed.">				if (option == null) {</span>
-<span class="nc" id="L1207">					throw new IllegalArgumentException(</span>
-<span class="nc" id="L1208">							&quot;Smile for maturity &quot; + smile.getMaturity()</span>
+<span class="pc bpc" id="L1132" title="1 of 2 branches missed.">				if (option == null) {</span>
+<span class="nc" id="L1133">					throw new IllegalArgumentException(</span>
+<span class="nc" id="L1134">							&quot;Smile for maturity &quot; + smile.getMaturity()</span>
 							+ &quot; does not contain a quote for strike &quot; + strike
 							);
 				}
 
-<span class="nc" id="L1213">				checkFinite(option.getValue(), &quot;value&quot;);</span>
+<span class="fc" id="L1139">				checkFinite(option.getValue(), &quot;value&quot;);</span>
 			}
 		}
-<span class="nc" id="L1216">	}</span>
+<span class="fc" id="L1142">	}</span>
 
 	private static void checkSmilesSorted(final OptionSmileData[] smiles) {
 
-<span class="nc bnc" id="L1220" title="All 2 branches missed.">		for (int smileIndex = 1; smileIndex &lt; smiles.length; smileIndex++) {</span>
+<span class="fc bfc" id="L1146" title="All 2 branches covered.">		for (int smileIndex = 1; smileIndex &lt; smiles.length; smileIndex++) {</span>
 
-<span class="nc bnc" id="L1222" title="All 2 branches missed.">			if (smiles[smileIndex].getMaturity() &lt; smiles[smileIndex - 1].getMaturity()) {</span>
-<span class="nc" id="L1223">				throw new IllegalArgumentException(</span>
+<span class="pc bpc" id="L1148" title="1 of 2 branches missed.">			if (smiles[smileIndex].getMaturity() &lt; smiles[smileIndex - 1].getMaturity()) {</span>
+<span class="nc" id="L1149">				throw new IllegalArgumentException(</span>
 						&quot;Option smiles must be sorted by maturity. &quot;
 								+ &quot;Use ofUnsorted(...) for unsorted input.&quot;
 						);
 			}
 		}
 
-<span class="nc bnc" id="L1230" title="All 2 branches missed.">		for (final OptionSmileData smile : smiles) {</span>
-<span class="nc" id="L1231">			checkStrictlyIncreasing(smile.getStrikes(), &quot;strikes&quot;);</span>
+<span class="fc bfc" id="L1156" title="All 2 branches covered.">		for (final OptionSmileData smile : smiles) {</span>
+<span class="fc" id="L1157">			checkStrictlyIncreasing(smile.getStrikesAsDouble(), &quot;strikes&quot;);</span>
 		}
-<span class="nc" id="L1233">	}</span>
+<span class="fc" id="L1159">	}</span>
 
 	private static void checkSmilesConsistencyAndDuplicates(final OptionSmileData[] smiles) {
 
-<span class="nc" id="L1237">		final OptionSmileData firstSmile = smiles[0];</span>
-<span class="nc" id="L1238">		final String underlying = firstSmile.getUnderlying();</span>
-<span class="nc" id="L1239">		final LocalDate referenceDate = firstSmile.getReferenceDate();</span>
-<span class="nc" id="L1240">		final QuotingConvention convention = firstSmile.getSmile().get(firstSmile.getStrikes()[0]).getConvention();</span>
+<span class="fc" id="L1163">		final OptionSmileData firstSmile = smiles[0];</span>
+<span class="fc" id="L1164">		final String underlying = firstSmile.getUnderlying();</span>
+<span class="fc" id="L1165">		final LocalDate referenceDate = firstSmile.getReferenceDate();</span>
+<span class="fc" id="L1166">		final QuotingConvention convention = firstSmile.getSmile().get(firstSmile.getStrikesAsDouble()[0]).getConvention();</span>
 
-<span class="nc bnc" id="L1242" title="All 2 branches missed.">		for (int smileIndex = 0; smileIndex &lt; smiles.length; smileIndex++) {</span>
+<span class="fc bfc" id="L1168" title="All 2 branches covered.">		for (int smileIndex = 0; smileIndex &lt; smiles.length; smileIndex++) {</span>
 
-<span class="nc" id="L1244">			final OptionSmileData smile = smiles[smileIndex];</span>
+<span class="fc" id="L1170">			final OptionSmileData smile = smiles[smileIndex];</span>
 
-<span class="nc bnc" id="L1246" title="All 2 branches missed.">			if (!Objects.equals(smile.getUnderlying(), underlying)) {</span>
-<span class="nc" id="L1247">				throw new IllegalArgumentException(&quot;All smiles must have the same underlying.&quot;);</span>
+<span class="pc bpc" id="L1172" title="1 of 2 branches missed.">			if (!Objects.equals(smile.getUnderlying(), underlying)) {</span>
+<span class="nc" id="L1173">				throw new IllegalArgumentException(&quot;All smiles must have the same underlying.&quot;);</span>
 			}
 
-<span class="nc bnc" id="L1250" title="All 2 branches missed.">			if (!Objects.equals(smile.getReferenceDate(), referenceDate)) {</span>
-<span class="nc" id="L1251">				throw new IllegalArgumentException(&quot;All smiles must have the same reference date.&quot;);</span>
+<span class="pc bpc" id="L1176" title="1 of 2 branches missed.">			if (!Objects.equals(smile.getReferenceDate(), referenceDate)) {</span>
+<span class="nc" id="L1177">				throw new IllegalArgumentException(&quot;All smiles must have the same reference date.&quot;);</span>
 			}
 
-<span class="nc bnc" id="L1254" title="All 2 branches missed.">			if (smileIndex &gt; 0</span>
-<span class="nc bnc" id="L1255" title="All 2 branches missed.">					&amp;&amp; Double.compare(smiles[smileIndex - 1].getMaturity(), smile.getMaturity()) == 0) {</span>
+<span class="fc bfc" id="L1180" title="All 2 branches covered.">			if (smileIndex &gt; 0</span>
+<span class="pc bpc" id="L1181" title="1 of 2 branches missed.">					&amp;&amp; Double.compare(smiles[smileIndex - 1].getMaturity(), smile.getMaturity()) == 0) {</span>
 
-<span class="nc" id="L1257">				throw new IllegalArgumentException(</span>
-<span class="nc" id="L1258">						&quot;Duplicate option smile for maturity &quot; + smile.getMaturity()</span>
+<span class="nc" id="L1183">				throw new IllegalArgumentException(</span>
+<span class="nc" id="L1184">						&quot;Duplicate option smile for maturity &quot; + smile.getMaturity()</span>
 						);
 			}
 
-<span class="nc" id="L1262">			final double[] strikes = smile.getStrikes();</span>
+<span class="fc" id="L1188">			final double[] strikes = smile.getStrikesAsDouble();</span>
 
-<span class="nc" id="L1264">			checkStrictlyIncreasing(strikes, &quot;strikes&quot;);</span>
+<span class="fc" id="L1190">			checkStrictlyIncreasing(strikes, &quot;strikes&quot;);</span>
 
-<span class="nc bnc" id="L1266" title="All 2 branches missed.">			for (final double strike : strikes) {</span>
+<span class="fc bfc" id="L1192" title="All 2 branches covered.">			for (final double strike : strikes) {</span>
 
-<span class="nc" id="L1268">				final OptionData option = smile.getSmile().get(strike);</span>
+<span class="fc" id="L1194">				final OptionData option = smile.getOption(strike);</span>
 
-<span class="nc bnc" id="L1270" title="All 2 branches missed.">				if (!Objects.equals(option.getConvention(), convention)) {</span>
-<span class="nc" id="L1271">					throw new IllegalArgumentException(&quot;All smiles must have the same quoting convention.&quot;);</span>
+<span class="pc bpc" id="L1196" title="1 of 2 branches missed.">				if (!Objects.equals(option.getConvention(), convention)) {</span>
+<span class="nc" id="L1197">					throw new IllegalArgumentException(&quot;All smiles must have the same quoting convention.&quot;);</span>
 				}
 
-<span class="nc bnc" id="L1274" title="All 2 branches missed.">				if (!Objects.equals(option.getUnderlying(), underlying)) {</span>
-<span class="nc" id="L1275">					throw new IllegalArgumentException(&quot;All option quotes inside smiles must have the same underlying.&quot;);</span>
+<span class="pc bpc" id="L1200" title="1 of 2 branches missed.">				if (!Objects.equals(option.getUnderlying(), underlying)) {</span>
+<span class="nc" id="L1201">					throw new IllegalArgumentException(&quot;All option quotes inside smiles must have the same underlying.&quot;);</span>
 				}
 
-<span class="nc bnc" id="L1278" title="All 2 branches missed.">				if (!Objects.equals(option.getReferenceDate(), referenceDate)) {</span>
-<span class="nc" id="L1279">					throw new IllegalArgumentException(&quot;All option quotes inside smiles must have the same reference date.&quot;);</span>
+<span class="pc bpc" id="L1204" title="1 of 2 branches missed.">				if (!Objects.equals(option.getReferenceDate(), referenceDate)) {</span>
+<span class="nc" id="L1205">					throw new IllegalArgumentException(&quot;All option quotes inside smiles must have the same reference date.&quot;);</span>
 				}
 
-<span class="nc bnc" id="L1282" title="All 2 branches missed.">				if (Double.compare(option.getMaturity(), smile.getMaturity()) != 0) {</span>
-<span class="nc" id="L1283">					throw new IllegalArgumentException(</span>
+<span class="pc bpc" id="L1208" title="1 of 2 branches missed.">				if (Double.compare(option.getMaturity(), smile.getMaturity()) != 0) {</span>
+<span class="nc" id="L1209">					throw new IllegalArgumentException(</span>
 							&quot;Option quote maturity does not match smile maturity.&quot;
 							);
 				}
 			}
 		}
-<span class="nc" id="L1289">	}</span>
+<span class="fc" id="L1215">	}</span>
 
 	private static void checkStrictlyIncreasing(final double[] points, final String name) {
 
-<span class="nc bnc" id="L1293" title="All 4 branches missed.">		if (points == null || points.length == 0) {</span>
-<span class="nc" id="L1294">			throw new IllegalArgumentException(name + &quot; must not be null or empty.&quot;);</span>
+<span class="pc bpc" id="L1219" title="2 of 4 branches missed.">		if (points == null || points.length == 0) {</span>
+<span class="nc" id="L1220">			throw new IllegalArgumentException(name + &quot; must not be null or empty.&quot;);</span>
 		}
 
-<span class="nc bnc" id="L1297" title="All 2 branches missed.">		for (int index = 1; index &lt; points.length; index++) {</span>
-<span class="nc bnc" id="L1298" title="All 2 branches missed.">			if (points[index] &lt;= points[index - 1]) {</span>
-<span class="nc" id="L1299">				throw new IllegalArgumentException(</span>
+<span class="fc bfc" id="L1223" title="All 2 branches covered.">		for (int index = 1; index &lt; points.length; index++) {</span>
+<span class="pc bpc" id="L1224" title="1 of 2 branches missed.">			if (points[index] &lt;= points[index - 1]) {</span>
+<span class="nc" id="L1225">				throw new IllegalArgumentException(</span>
 						name + &quot; must be strictly increasing. Received: &quot;
-<span class="nc" id="L1301">								+ Arrays.toString(points)</span>
+<span class="nc" id="L1227">								+ Arrays.toString(points)</span>
 						);
 			}
 		}
-<span class="nc" id="L1305">	}</span>
+<span class="fc" id="L1231">	}</span>
+
+	private static void checkFinite(final RandomVariable value, final String name) {
+<span class="pc bpc" id="L1234" title="1 of 2 branches missed.">		if(value == null) { throw new IllegalArgumentException(name + &quot; must not be null.&quot;); }</span>
+		// Validation boundary only; retain the input node for interpolation.
+<span class="fc bfc" id="L1236" title="All 2 branches covered.">		for(int path=0; path&lt;value.size(); path++) { checkFinite(value.get(path), name); }</span>
+<span class="fc" id="L1237">	}</span>
 
 	private static void checkFinite(final double value, final String name) {
 
-<span class="nc bnc" id="L1309" title="All 4 branches missed.">		if (Double.isNaN(value) || Double.isInfinite(value)) {</span>
-<span class="nc" id="L1310">			throw new IllegalArgumentException(name + &quot; must be finite.&quot;);</span>
+<span class="pc bpc" id="L1241" title="2 of 4 branches missed.">		if (Double.isNaN(value) || Double.isInfinite(value)) {</span>
+<span class="nc" id="L1242">			throw new IllegalArgumentException(name + &quot; must be finite.&quot;);</span>
 		}
-<span class="nc" id="L1312">	}</span>
+<span class="fc" id="L1244">	}</span>
 
 	private static final class PreparedSurface {
 
@@ -1328,7 +1260,7 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 		/**
 		 * The node values.
 		 */
-		private final double[] nodeValues;
+		private final RandomVariable[] nodeValues;
 		/**
 		 * The unique maturities.
 		 */
@@ -1338,15 +1270,15 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 				final OptionSmileData[] smiles,
 				final double[] nodeMaturities,
 				final double[] nodeStrikes,
-				final double[] nodeValues,
-<span class="nc" id="L1342">				final double[] uniqueMaturities) {</span>
+				final RandomVariable[] nodeValues,
+<span class="fc" id="L1274">				final double[] uniqueMaturities) {</span>
 
-<span class="nc" id="L1344">			this.smiles = smiles;</span>
-<span class="nc" id="L1345">			this.nodeMaturities = nodeMaturities;</span>
-<span class="nc" id="L1346">			this.nodeStrikes = nodeStrikes;</span>
-<span class="nc" id="L1347">			this.nodeValues = nodeValues;</span>
-<span class="nc" id="L1348">			this.uniqueMaturities = uniqueMaturities;</span>
-<span class="nc" id="L1349">		}</span>
+<span class="fc" id="L1276">			this.smiles = smiles;</span>
+<span class="fc" id="L1277">			this.nodeMaturities = nodeMaturities;</span>
+<span class="fc" id="L1278">			this.nodeStrikes = nodeStrikes;</span>
+<span class="fc" id="L1279">			this.nodeValues = nodeValues;</span>
+<span class="fc" id="L1280">			this.uniqueMaturities = uniqueMaturities;</span>
+<span class="fc" id="L1281">		}</span>
 	}
 
 	private static final class SmileInterpolator {
@@ -1354,50 +1286,82 @@ public class OptionSurfaceDataInterpolated extends OptionSurfaceData implements 
 		/**
 		 * The strikes.
 		 */
-		private final double[] strikes;
+		private final RandomVariable[] strikes;
 		/**
 		 * The values.
 		 */
-		private final double[] values;
+		private final RandomVariable[] values;
 		/**
 		 * The interpolation.
 		 */
 		private final RationalFunctionInterpolation interpolation;
 
 		private SmileInterpolator(
-				final double[] strikes,
-				final double[] values,
+				final RandomVariable[] strikes,
+				final RandomVariable[] values,
 				final InterpolationMethod interpolationMethod,
-<span class="nc" id="L1371">				final ExtrapolationMethod extrapolationMethod) {</span>
+<span class="fc" id="L1303">				final ExtrapolationMethod extrapolationMethod) {</span>
 
-<span class="nc" id="L1373">			this.strikes = strikes.clone();</span>
-<span class="nc" id="L1374">			this.values = values.clone();</span>
+<span class="fc" id="L1305">			this.strikes = strikes.clone();</span>
+<span class="fc" id="L1306">			this.values = values.clone();</span>
 
-<span class="nc bnc" id="L1376" title="All 2 branches missed.">			if (strikes.length != values.length) {</span>
-<span class="nc" id="L1377">				throw new IllegalArgumentException(&quot;Number of strikes and values must agree.&quot;);</span>
+<span class="pc bpc" id="L1308" title="1 of 2 branches missed.">			if (strikes.length != values.length) {</span>
+<span class="nc" id="L1309">				throw new IllegalArgumentException(&quot;Number of strikes and values must agree.&quot;);</span>
 			}
 
-<span class="nc bnc" id="L1380" title="All 2 branches missed.">			if (strikes.length == 1) {</span>
-<span class="nc" id="L1381">				this.interpolation = null;</span>
+<span class="pc bpc" id="L1312" title="1 of 2 branches missed.">			if (strikes.length == 1) {</span>
+<span class="nc" id="L1313">				this.interpolation = null;</span>
 			} else {
-<span class="nc" id="L1383">				this.interpolation =</span>
+<span class="fc" id="L1315">				this.interpolation =</span>
 						new RationalFunctionInterpolation(
 								this.strikes,
 								this.values,
-								interpolationMethod,
-								extrapolationMethod
+<span class="fc" id="L1319">								RationalFunctionInterpolation.InterpolationMethod.valueOf(interpolationMethod.name()),</span>
+<span class="fc" id="L1320">								RationalFunctionInterpolation.ExtrapolationMethod.valueOf(extrapolationMethod.name())</span>
 								);
 			}
-<span class="nc" id="L1391">		}</span>
+<span class="fc" id="L1323">		}</span>
 
-		private double getValue(final double strike) {
+		private RandomVariable getValue(final RandomVariable strike) {
 
-<span class="nc bnc" id="L1395" title="All 2 branches missed.">			if (values.length == 1) {</span>
-<span class="nc" id="L1396">				return values[0];</span>
+<span class="pc bpc" id="L1327" title="1 of 2 branches missed.">			if (values.length == 1) {</span>
+<span class="nc" id="L1328">				return values[0];</span>
 			}
 
-<span class="nc" id="L1399">			return interpolation.getValue(strike);</span>
+<span class="fc" id="L1331">			return interpolation.getValue(strike);</span>
 		}
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double maturity, final double strike) {
+<span class="nc" id="L1337">		return ScalarAdapter.toDouble(getValue(maturity, strike));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(
+			final double maturity,
+			final double strike,
+			final QuotingConvention quotingConvention) {
+<span class="nc" id="L1345">		return ScalarAdapter.toDouble(getValue(maturity, strike, quotingConvention));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(
+			final AnalyticModel model,
+			final double maturity,
+			final double strike,
+			final QuotingConvention quotingConvention) {
+<span class="nc" id="L1354">		return ScalarAdapter.toDouble(getValue(model, maturity, strike, quotingConvention));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getInterpolatedValueAsDouble(final double maturity, final double strike) {
+<span class="nc" id="L1359">		return ScalarAdapter.toDouble(getInterpolatedValue(maturity, strike));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[] getNodeValuesAsDouble() {
+<span class="nc" id="L1364">		return ScalarAdapter.toDoubleArray(getNodeValues());</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SwapLegDescriptor.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.products</a> &gt; <span class="el_source">SwapLegDescriptor.java</span></div><h1>SwapLegDescriptor.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.products;
+
+import java.time.LocalDateTime;
+
+import net.finmath.modelling.ProductDescriptor;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.time.Schedule;
+
+/**
+ * Dependency-preserving swap-leg description. Unlike the primitive descriptor,
+ * economically variable amounts are RVs. Copies preserve leaf identity, not just
+ * numerical values. This snapshot shares its schedule (which must be immutable)
+ * and RV graph with the product and should be released with that calculation.
+ */
+public final class SwapLegDescriptor implements ProductDescriptor {
+	private final LocalDateTime cashFlowEffectiveDate;
+	private final Schedule schedule;
+	private final String forwardCurveName;
+	private final RandomVariable[] notionals;
+	private final RandomVariable[] spreads;
+	private final String discountCurveName;
+	private final String resetCurveName;
+	private final boolean notionalExchanged;
+
+	SwapLegDescriptor(final LocalDateTime cashFlowEffectiveDate, final Schedule schedule, final String forwardCurveName,
+			final RandomVariable[] notionals, final RandomVariable[] spreads, final String discountCurveName,
+<span class="fc" id="L27">			final String resetCurveName, final boolean notionalExchanged) {</span>
+<span class="fc" id="L28">		this.cashFlowEffectiveDate = cashFlowEffectiveDate;</span>
+<span class="fc" id="L29">		this.schedule = schedule;</span>
+<span class="fc" id="L30">		this.forwardCurveName = forwardCurveName;</span>
+<span class="fc" id="L31">		this.notionals = notionals.clone();</span>
+<span class="fc" id="L32">		this.spreads = spreads.clone();</span>
+<span class="fc" id="L33">		this.discountCurveName = discountCurveName;</span>
+<span class="fc" id="L34">		this.resetCurveName = resetCurveName;</span>
+<span class="fc" id="L35">		this.notionalExchanged = notionalExchanged;</span>
+<span class="fc" id="L36">	}</span>
+
+	@Override
+<span class="nc" id="L39">	public Integer version() { return 1; }</span>
+	@Override
+<span class="nc" id="L41">	public String name() { return &quot;RandomVariable Interest Rate Swap Leg&quot;; }</span>
+<span class="nc" id="L42">	public RandomVariable[] getNotionals() { return notionals.clone(); }</span>
+<span class="fc" id="L43">	public RandomVariable[] getSpreads() { return spreads.clone(); }</span>
+<span class="nc" id="L44">	public Schedule getSchedule() { return schedule; }</span>
+<span class="nc" id="L45">	public String getForwardCurveName() { return forwardCurveName; }</span>
+<span class="nc" id="L46">	public String getDiscountCurveName() { return discountCurveName; }</span>
+<span class="nc" id="L47">	public String getDiscountCurveForNotionalResetName() { return resetCurveName; }</span>
+<span class="nc" id="L48">	public boolean isNotionalExchanged() { return notionalExchanged; }</span>
+<span class="nc" id="L49">	public LocalDateTime getCashFlowEffectiveDate() { return cashFlowEffectiveDate; }</span>
+
+	/** @return A product with the same economic data and active input identities. */
+	public SwapLeg toProduct() {
+<span class="fc" id="L53">		return new SwapLeg(cashFlowEffectiveDate, schedule, forwardCurveName, notionals, spreads, discountCurveName, resetCurveName, notionalExchanged);</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

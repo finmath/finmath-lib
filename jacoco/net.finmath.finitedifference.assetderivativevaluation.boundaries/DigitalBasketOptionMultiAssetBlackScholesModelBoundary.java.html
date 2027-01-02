@@ -533,20 +533,20 @@ public class DigitalBasketOptionMultiAssetBlackScholesModelBoundary implements F
 	private double getRiskFreeRate(final double tau) {
 <span class="nc" id="L534">		final double safeTau = Math.max(tau, TIME_FLOOR);</span>
 <span class="nc" id="L535">		final DiscountCurve curve = model.getRiskFreeCurve();</span>
-<span class="nc" id="L536">		return -Math.log(curve.getDiscountFactor(safeTau)) / safeTau;</span>
+<span class="nc" id="L536">		return -Math.log(curve.getDiscountFactorAsDouble(safeTau)) / safeTau;</span>
 	}
 
 	private double getDividendYieldRate(final int assetIndex, final double tau) {
 <span class="nc" id="L540">		final double safeTau = Math.max(tau, TIME_FLOOR);</span>
 <span class="nc" id="L541">		final DiscountCurve curve = model.getDividendYieldCurves()[assetIndex];</span>
-<span class="nc" id="L542">		return -Math.log(curve.getDiscountFactor(safeTau)) / safeTau;</span>
+<span class="nc" id="L542">		return -Math.log(curve.getDiscountFactorAsDouble(safeTau)) / safeTau;</span>
 	}
 
 	private double getRiskFreeDiscountFactor(final double tau) {
 <span class="nc bnc" id="L546" title="All 2 branches missed.">		if (tau &lt;= 0.0) {</span>
 <span class="nc" id="L547">			return 1.0;</span>
 		}
-<span class="nc" id="L549">		return model.getRiskFreeCurve().getDiscountFactor(tau);</span>
+<span class="nc" id="L549">		return model.getRiskFreeCurve().getDiscountFactorAsDouble(tau);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

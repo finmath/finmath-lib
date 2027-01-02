@@ -208,7 +208,7 @@ public class LIBORMarketModelWithTenorRefinement extends AbstractProcessModel im
 			 */
 <span class="nc bnc" id="L209" title="All 2 branches missed.">			if(discountCurve != null) {</span>
 				// This includes a control for zero bonds
-<span class="nc" id="L211">				final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactor(curveModel, time);</span>
+<span class="nc" id="L211">				final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactorAsDouble(curveModel, time);</span>
 <span class="nc" id="L212">				numeraire = numeraire.mult(deterministicNumeraireAdjustment);</span>
 			}
 
@@ -258,7 +258,7 @@ public class LIBORMarketModelWithTenorRefinement extends AbstractProcessModel im
 		 */
 <span class="pc bpc" id="L259" title="1 of 2 branches missed.">		if(discountCurve != null) {</span>
 			// This includes a control for zero bonds
-<span class="fc" id="L261">			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactor(curveModel, time);</span>
+<span class="fc" id="L261">			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactorAsDouble(curveModel, time);</span>
 <span class="fc" id="L262">			numeraire = numeraire.mult(deterministicNumeraireAdjustment);</span>
 		}
 
@@ -598,7 +598,7 @@ public class LIBORMarketModelWithTenorRefinement extends AbstractProcessModel im
 
 	public RandomVariable getLIBORForStateVariable(final TimeDiscretization liborPeriodDiscretization, final RandomVariable[] stateVariables, final double periodStart, final double periodEnd) {
 <span class="nc" id="L600">		RandomVariable stateVariable = getStateVariableForPeriod(liborPeriodDiscretization, stateVariables, periodStart, periodEnd);</span>
-<span class="nc" id="L601">		stateVariable = stateVariable.mult(periodEnd-periodStart).add(Math.log(1+forwardRateCurve.getForward(null, periodStart)*(periodEnd-periodStart)));</span>
+<span class="nc" id="L601">		stateVariable = stateVariable.mult(periodEnd-periodStart).add(Math.log(1+forwardRateCurve.getForwardAsDouble(null, periodStart)*(periodEnd-periodStart)));</span>
 <span class="nc" id="L602">		final RandomVariable libor = stateVariable.exp().sub(1.0).div(periodEnd-periodStart);</span>
 
 <span class="nc" id="L604">		return libor;</span>
@@ -669,7 +669,7 @@ public class LIBORMarketModelWithTenorRefinement extends AbstractProcessModel im
 	public RandomVariable getLIBOR(final MonteCarloProcess process, final int timeIndex, final double periodStart, final double periodEnd)
 	{
 <span class="fc" id="L671">		RandomVariable stateVariable = getStateVariable(process, timeIndex, periodStart, periodEnd);</span>
-<span class="fc" id="L672">		final double initialValue = Math.log(1+forwardRateCurve.getForward(curveModel, periodStart)*(forwardRateCurve.getPaymentOffset(periodStart))) / forwardRateCurve.getPaymentOffset(periodStart);</span>
+<span class="fc" id="L672">		final double initialValue = Math.log(1+forwardRateCurve.getForwardAsDouble(curveModel, periodStart)*(forwardRateCurve.getPaymentOffset(periodStart))) / forwardRateCurve.getPaymentOffset(periodStart);</span>
 <span class="fc" id="L673">		final double tenorTime = covarianceModel.getScaledTenorTime(periodStart, periodEnd);</span>
 
 <span class="fc" id="L675">		stateVariable = stateVariable.mult(tenorTime).add(initialValue*(periodEnd-periodStart));</span>

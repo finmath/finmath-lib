@@ -115,21 +115,21 @@ public class EuropeanOption implements FiniteDifferenceEquityProduct {
 	 */
 	public EuropeanOption(final double maturity, final double strike, final double callOrPutSign) {
 
-<span class="nc" id="L118">		super();</span>
-<span class="nc" id="L119">		this.maturity = maturity;</span>
-<span class="nc" id="L120">		this.strike = strike;</span>
+<span class="fc" id="L118">		super();</span>
+<span class="fc" id="L119">		this.maturity = maturity;</span>
+<span class="fc" id="L120">		this.strike = strike;</span>
 
-<span class="nc bnc" id="L122" title="All 2 branches missed.">		if (callOrPutSign == 1.0) {</span>
-<span class="nc" id="L123">			this.callOrPutSign = CallOrPut.CALL;</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">		if (callOrPutSign == 1.0) {</span>
+<span class="fc" id="L123">			this.callOrPutSign = CallOrPut.CALL;</span>
 <span class="nc bnc" id="L124" title="All 2 branches missed.">		} else if (callOrPutSign == -1.0) {</span>
 <span class="nc" id="L125">			this.callOrPutSign = CallOrPut.PUT;</span>
 		} else {
 <span class="nc" id="L127">			throw new IllegalArgumentException(&quot;Unknown option type&quot;);</span>
 		}
 
-<span class="nc" id="L130">		this.underlyingName = null;</span>
-<span class="nc" id="L131">		this.exercise = new EuropeanExercise(maturity);</span>
-<span class="nc" id="L132">	}</span>
+<span class="fc" id="L130">		this.underlyingName = null;</span>
+<span class="fc" id="L131">		this.exercise = new EuropeanExercise(maturity);</span>
+<span class="fc" id="L132">	}</span>
 
 	/**
 	 * Creates a European option (single-asset case, unnamed underlying).
@@ -166,8 +166,8 @@ public class EuropeanOption implements FiniteDifferenceEquityProduct {
 	 * @param strike Strike {@code K}.
 	 */
 	public EuropeanOption(final double maturity, final double strike) {
-<span class="nc" id="L169">		this(maturity, strike, 1.0);</span>
-<span class="nc" id="L170">	}</span>
+<span class="fc" id="L169">		this(maturity, strike, 1.0);</span>
+<span class="fc" id="L170">	}</span>
 
 	@Override
 	public double[] getValue(final double evaluationTime, final FiniteDifferenceEquityModel model) {
@@ -233,7 +233,7 @@ public class EuropeanOption implements FiniteDifferenceEquityProduct {
 	 * @return The exercise specification.
 	 */
 	public Exercise getExercise() {
-<span class="nc" id="L236">		return exercise;</span>
+<span class="fc" id="L236">		return exercise;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

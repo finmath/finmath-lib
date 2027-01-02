@@ -6,11 +6,16 @@
 
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 import net.finmath.marketdata.model.curves.CurveInterpolation.ExtrapolationMethod;
 import net.finmath.marketdata.model.curves.CurveInterpolation.InterpolationEntity;
@@ -22,12 +27,16 @@ import net.finmath.time.daycount.DayCountConvention_ACT_365;
 /**
  * A collection of convenient methods constructing some more specialized curves.
  *
+ * &lt;p&gt;Economic fixing, rate and seasonal inputs retain their RV dependencies.
+ * Supplied seasonality adjustments are annualized log rates and are divided
+ * by twelve before exponentiation, matching the documented unit convention.
+ *
  * @author Christian Fries
  * @version 1.0
  */
 public class CurveFactory {
 
-<span class="nc" id="L30">	private static DayCountConvention_ACT_365 modelDcc = new DayCountConvention_ACT_365();</span>
+<span class="fc" id="L39">	private static DayCountConvention_ACT_365 modelDcc = new DayCountConvention_ACT_365();</span>
 
 	private CurveFactory() {
 	}
@@ -47,132 +56,132 @@ public class CurveFactory {
 	 *
 	 * @param name The name of the curve.
 	 * @param referenceDate The reference date of the curve.
-	 * @param indexFixings A Map&amp;lt;LocalDate, Double&amp;gt; of past fixings.
-	 * @param seasonalityAdjustments A Map&amp;lt;String, Double&amp;gt; of seasonality adjustments (annualized continuously compounded rates for the given month, i.e., the seasonality factor is exp(seasonalityAdjustment/12)), where the String keys are &quot;january&quot;, &quot;february&quot;, &quot;march&quot;, &quot;april&quot;, &quot;may&quot;, &quot;june&quot;, &quot;july&quot;, &quot;august&quot;, &quot;september&quot;, &quot;october&quot;, &quot;november&quot;, &quot;december&quot;.
+	 * @param indexFixings A Map&amp;lt;LocalDate, RandomVariable&amp;gt; of past fixings.
+	 * @param seasonalityAdjustments A Map&amp;lt;String, RandomVariable&amp;gt; of seasonality adjustments (annualized continuously compounded rates for the given month, i.e., the seasonality factor is exp(seasonalityAdjustment/12)), where the String keys are &quot;january&quot;, &quot;february&quot;, &quot;march&quot;, &quot;april&quot;, &quot;may&quot;, &quot;june&quot;, &quot;july&quot;, &quot;august&quot;, &quot;september&quot;, &quot;october&quot;, &quot;november&quot;, &quot;december&quot;.
 	 * @param seasonalAveragingNumberOfYears If seasonalityAdjustments is null you may provide an integer representing a number of years to have the seasonality estimated from the past fixings in &lt;code&gt;indexFixings&lt;/code&gt;.
-	 * @param annualizedZeroRates Map&amp;lt;LocalDate, Double&amp;gt; of annualized zero rates for given maturities.
+	 * @param annualizedZeroRates Map&amp;lt;LocalDate, RandomVariable&amp;gt; of annualized zero rates for given maturities.
 	 * @param forwardsFixingLag The fixing lag (e.g. &quot;-3M&quot; for -3 month)
 	 * @param forwardsFixingType The fixing type (e.g. &quot;endOfMonth&quot;)
 	 * @return An index curve.
 	 */
-	public static Curve createIndexCurveWithSeasonality(final String name, final LocalDate referenceDate, final Map&lt;LocalDate, Double&gt; indexFixings, final Map&lt;String, Double&gt; seasonalityAdjustments, final Integer seasonalAveragingNumberOfYears, final Map&lt;LocalDate, Double&gt; annualizedZeroRates, final String forwardsFixingLag, final String forwardsFixingType) {
+	public static Curve createIndexCurveWithSeasonality(final String name, final LocalDate referenceDate, final Map&lt;LocalDate, ?&gt; indexFixings, final Map&lt;String, ?&gt; seasonalityAdjustments, final Integer seasonalAveragingNumberOfYears, final Map&lt;LocalDate, ?&gt; annualizedZeroRates, final String forwardsFixingLag, final String forwardsFixingType) {
 
 		/*
 		 * Create a curve containing past fixings (using picewise constant interpolation)
 		 */
-<span class="nc" id="L63">		final double[] fixingTimes = new double[indexFixings.size()];</span>
-<span class="nc" id="L64">		final double[] fixingValue = new double[indexFixings.size()];</span>
-<span class="nc" id="L65">		int i = 0;</span>
-<span class="nc" id="L66">		final List&lt;LocalDate&gt; fixingDates = new ArrayList&lt;&gt;(indexFixings.keySet());</span>
-<span class="nc" id="L67">		Collections.sort(fixingDates);</span>
-<span class="nc bnc" id="L68" title="All 2 branches missed.">		for(final LocalDate fixingDate : fixingDates) {</span>
-<span class="nc" id="L69">			fixingTimes[i] = modelDcc.getDaycountFraction(referenceDate, fixingDate);</span>
-<span class="nc" id="L70">			fixingValue[i] = indexFixings.get(fixingDate).doubleValue();</span>
-<span class="nc" id="L71">			i++;</span>
-<span class="nc" id="L72">		}</span>
-<span class="nc" id="L73">		final Curve curveOfFixings = new CurveInterpolation(name, referenceDate, InterpolationMethod.PIECEWISE_CONSTANT_RIGHTPOINT, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE, fixingTimes, fixingValue);</span>
+<span class="fc" id="L72">		final double[] fixingTimes = new double[indexFixings.size()];</span>
+<span class="fc" id="L73">		final RandomVariable[] fixingValue = new RandomVariable[indexFixings.size()];</span>
+<span class="fc" id="L74">		int i = 0;</span>
+<span class="fc" id="L75">		final List&lt;LocalDate&gt; fixingDates = new ArrayList&lt;&gt;(indexFixings.keySet());</span>
+<span class="fc" id="L76">		Collections.sort(fixingDates);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">		for(final LocalDate fixingDate : fixingDates) {</span>
+<span class="fc" id="L78">			fixingTimes[i] = modelDcc.getDaycountFraction(referenceDate, fixingDate);</span>
+<span class="fc" id="L79">			fixingValue[i] = ScalarAdapter.toRandomVariable(indexFixings.get(fixingDate));</span>
+<span class="fc" id="L80">			i++;</span>
+<span class="fc" id="L81">		}</span>
+<span class="fc" id="L82">		final Curve curveOfFixings = new CurveInterpolation(name, referenceDate, InterpolationMethod.PIECEWISE_CONSTANT_RIGHTPOINT, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE, fixingTimes, fixingValue);</span>
 
 		/*
 		 * Create a curve modeling the seasonality
 		 */
-<span class="nc" id="L78">		Curve seasonCurve = null;</span>
-<span class="nc bnc" id="L79" title="All 6 branches missed.">		if(seasonalityAdjustments != null &amp;&amp; seasonalityAdjustments.size() &gt; 0 &amp;&amp; seasonalAveragingNumberOfYears == null) {</span>
-<span class="nc" id="L80">			final String[] monthList = { &quot;january&quot;, &quot;february&quot;, &quot;march&quot;, &quot;april&quot;, &quot;may&quot;, &quot;june&quot;, &quot;july&quot;, &quot;august&quot;, &quot;september&quot;, &quot;october&quot;, &quot;november&quot;, &quot;december&quot; };</span>
-<span class="nc" id="L81">			final double[] seasonTimes = new double[12];</span>
-<span class="nc" id="L82">			final double[] seasonValue = new double[12];</span>
-<span class="nc" id="L83">			double seasonValueCummulated = 1.0;</span>
-<span class="nc bnc" id="L84" title="All 2 branches missed.">			for(int j=0; j&lt;12; j++) {</span>
-<span class="nc" id="L85">				seasonValueCummulated *= Math.exp(seasonalityAdjustments.get(monthList[j]));</span>
-<span class="nc" id="L86">				seasonTimes[j] = j/12.0;</span>
-<span class="nc" id="L87">				seasonValue[j] = seasonValueCummulated;</span>
+<span class="fc" id="L87">		Curve seasonCurve = null;</span>
+<span class="pc bpc" id="L88" title="2 of 6 branches missed.">		if(seasonalityAdjustments != null &amp;&amp; seasonalityAdjustments.size() &gt; 0 &amp;&amp; seasonalAveragingNumberOfYears == null) {</span>
+<span class="fc" id="L89">			final String[] monthList = { &quot;january&quot;, &quot;february&quot;, &quot;march&quot;, &quot;april&quot;, &quot;may&quot;, &quot;june&quot;, &quot;july&quot;, &quot;august&quot;, &quot;september&quot;, &quot;october&quot;, &quot;november&quot;, &quot;december&quot; };</span>
+<span class="fc" id="L90">			final double[] seasonTimes = new double[12];</span>
+<span class="fc" id="L91">			final RandomVariable[] seasonValue = new RandomVariable[12];</span>
+<span class="fc" id="L92">			RandomVariable seasonValueCummulated = new Scalar(1.0);</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">			for(int j=0; j&lt;12; j++) {</span>
+<span class="fc" id="L94">				seasonValueCummulated = seasonValueCummulated.mult(ScalarAdapter.toRandomVariable(seasonalityAdjustments.get(monthList[j])).div(12.0).exp());</span>
+<span class="fc" id="L95">				seasonTimes[j] = j/12.0;</span>
+<span class="fc" id="L96">				seasonValue[j] = seasonValueCummulated;</span>
 			}
-<span class="nc" id="L89">			seasonCurve = new SeasonalCurve(name + &quot;-seasonal&quot;, referenceDate,new CurveInterpolation(name + &quot;-seasonal-base&quot;, referenceDate, InterpolationMethod.PIECEWISE_CONSTANT_LEFTPOINT, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE, seasonTimes, seasonValue));</span>
-<span class="nc" id="L90">		}</span>
-<span class="nc bnc" id="L91" title="All 4 branches missed.">		else if(seasonalAveragingNumberOfYears != null &amp;&amp; seasonalityAdjustments == null) {</span>
-<span class="nc" id="L92">			seasonCurve = new SeasonalCurve(name + &quot;-seasonal&quot;, referenceDate, indexFixings, seasonalAveragingNumberOfYears);</span>
+<span class="fc" id="L98">			seasonCurve = new SeasonalCurve(name + &quot;-seasonal&quot;, referenceDate,new CurveInterpolation(name + &quot;-seasonal-base&quot;, referenceDate, InterpolationMethod.PIECEWISE_CONSTANT_LEFTPOINT, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE, seasonTimes, seasonValue));</span>
+<span class="fc" id="L99">		}</span>
+<span class="pc bpc" id="L100" title="3 of 4 branches missed.">		else if(seasonalAveragingNumberOfYears != null &amp;&amp; seasonalityAdjustments == null) {</span>
+<span class="nc" id="L101">			seasonCurve = new SeasonalCurve(name + &quot;-seasonal&quot;, referenceDate, indexFixings, seasonalAveragingNumberOfYears);</span>
 		}
-<span class="nc bnc" id="L94" title="All 4 branches missed.">		else if(seasonalAveragingNumberOfYears != null &amp;&amp; seasonalityAdjustments != null) {</span>
-<span class="nc" id="L95">			throw new IllegalArgumentException(&quot;Specified seasonal factors and seasonal averaging at the same time.&quot;);</span>
+<span class="pc bpc" id="L103" title="3 of 4 branches missed.">		else if(seasonalAveragingNumberOfYears != null &amp;&amp; seasonalityAdjustments != null) {</span>
+<span class="nc" id="L104">			throw new IllegalArgumentException(&quot;Specified seasonal factors and seasonal averaging at the same time.&quot;);</span>
 		}
 
 		/*
 		 * Create the index curve from annualized zero rates.
 		 */
-<span class="nc" id="L101">		final double[] times = new double[annualizedZeroRates.size()];</span>
-<span class="nc" id="L102">		final double[] givenDiscountFactors = new double[annualizedZeroRates.size()];</span>
+<span class="fc" id="L110">		final double[] times = new double[annualizedZeroRates.size()];</span>
+<span class="fc" id="L111">		final RandomVariable[] givenDiscountFactors = new RandomVariable[annualizedZeroRates.size()];</span>
 
 
-<span class="nc" id="L105">		int index = 0;</span>
-<span class="nc" id="L106">		final List&lt;LocalDate&gt; dates = new ArrayList&lt;&gt;(annualizedZeroRates.keySet());</span>
-<span class="nc" id="L107">		Collections.sort(dates);</span>
-<span class="nc bnc" id="L108" title="All 2 branches missed.">		for(final LocalDate forwardDate : dates) {</span>
-<span class="nc" id="L109">			LocalDate cpiDate = forwardDate;</span>
-<span class="nc bnc" id="L110" title="All 4 branches missed.">			if(forwardsFixingType != null &amp;&amp; forwardsFixingLag != null) {</span>
-<span class="nc bnc" id="L111" title="All 2 branches missed.">				if(forwardsFixingType.equals(&quot;endOfMonth&quot;)) {</span>
-<span class="nc" id="L112">					cpiDate = cpiDate.withDayOfMonth(1);</span>
-<span class="nc bnc" id="L113" title="All 2 branches missed.">					if(forwardsFixingLag.equals(&quot;-2M&quot;)) {</span>
-<span class="nc" id="L114">						cpiDate = cpiDate.minusMonths(2);</span>
-<span class="nc bnc" id="L115" title="All 2 branches missed.">					} else if(forwardsFixingLag.equals(&quot;-3M&quot;)) {</span>
-<span class="nc" id="L116">						cpiDate = cpiDate.minusMonths(3);</span>
-<span class="nc bnc" id="L117" title="All 2 branches missed.">					} else if(forwardsFixingLag.equals(&quot;-4M&quot;)) {</span>
-<span class="nc" id="L118">						cpiDate = cpiDate.minusMonths(4);</span>
+<span class="fc" id="L114">		int index = 0;</span>
+<span class="fc" id="L115">		final List&lt;LocalDate&gt; dates = new ArrayList&lt;&gt;(annualizedZeroRates.keySet());</span>
+<span class="fc" id="L116">		Collections.sort(dates);</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">		for(final LocalDate forwardDate : dates) {</span>
+<span class="fc" id="L118">			LocalDate cpiDate = forwardDate;</span>
+<span class="pc bpc" id="L119" title="3 of 4 branches missed.">			if(forwardsFixingType != null &amp;&amp; forwardsFixingLag != null) {</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">				if(forwardsFixingType.equals(&quot;endOfMonth&quot;)) {</span>
+<span class="nc" id="L121">					cpiDate = cpiDate.withDayOfMonth(1);</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">					if(forwardsFixingLag.equals(&quot;-2M&quot;)) {</span>
+<span class="nc" id="L123">						cpiDate = cpiDate.minusMonths(2);</span>
+<span class="nc bnc" id="L124" title="All 2 branches missed.">					} else if(forwardsFixingLag.equals(&quot;-3M&quot;)) {</span>
+<span class="nc" id="L125">						cpiDate = cpiDate.minusMonths(3);</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">					} else if(forwardsFixingLag.equals(&quot;-4M&quot;)) {</span>
+<span class="nc" id="L127">						cpiDate = cpiDate.minusMonths(4);</span>
 					} else {
-<span class="nc" id="L120">						throw new IllegalArgumentException(&quot;Unsupported fixing type for forward in curve &quot; + name);</span>
+<span class="nc" id="L129">						throw new IllegalArgumentException(&quot;Unsupported fixing type for forward in curve &quot; + name);</span>
 					}
-<span class="nc" id="L122">					cpiDate = cpiDate.withDayOfMonth(cpiDate.lengthOfMonth());</span>
+<span class="nc" id="L131">					cpiDate = cpiDate.withDayOfMonth(cpiDate.lengthOfMonth());</span>
 				}
 				else {
-<span class="nc" id="L125">					throw new IllegalArgumentException(&quot;Unsupported fixing type for forward in curve &quot; + name);</span>
+<span class="nc" id="L134">					throw new IllegalArgumentException(&quot;Unsupported fixing type for forward in curve &quot; + name);</span>
 				}
 			}
-<span class="nc" id="L128">			times[index] = modelDcc.getDaycountFraction(referenceDate, cpiDate);</span>
-<span class="nc" id="L129">			final double rate = annualizedZeroRates.get(forwardDate).doubleValue();</span>
-<span class="nc" id="L130">			givenDiscountFactors[index] = 1.0/Math.pow(1 + rate, (new DayCountConvention_30E_360()).getDaycountFraction(referenceDate, forwardDate));</span>
-<span class="nc" id="L131">			index++;</span>
-<span class="nc" id="L132">		}</span>
-<span class="nc" id="L133">		final DiscountCurve discountCurve = DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors(name, referenceDate, times, givenDiscountFactors, null, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.LOG_OF_VALUE);</span>
+<span class="fc" id="L137">			times[index] = modelDcc.getDaycountFraction(referenceDate, cpiDate);</span>
+<span class="fc" id="L138">			final RandomVariable rate = ScalarAdapter.toRandomVariable(annualizedZeroRates.get(forwardDate));</span>
+<span class="fc" id="L139">			givenDiscountFactors[index] = rate.add(1).pow(-(new DayCountConvention_30E_360()).getDaycountFraction(referenceDate, forwardDate));</span>
+<span class="fc" id="L140">			index++;</span>
+<span class="fc" id="L141">		}</span>
+<span class="fc" id="L142">		final DiscountCurve discountCurve = DiscountCurveInterpolation.createDiscountCurveFromDiscountFactors(name, referenceDate, times, givenDiscountFactors, null, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.LOG_OF_VALUE);</span>
 
-<span class="nc" id="L135">		LocalDate baseDate = referenceDate;</span>
-<span class="nc bnc" id="L136" title="All 6 branches missed.">		if(forwardsFixingType != null &amp;&amp; forwardsFixingType.equals(&quot;endOfMonth&quot;) &amp;&amp; forwardsFixingLag != null) {</span>
-<span class="nc" id="L137">			baseDate = baseDate.withDayOfMonth(1);</span>
-<span class="nc bnc" id="L138" title="All 2 branches missed.">			if(forwardsFixingLag.equals(&quot;-2M&quot;)) {</span>
-<span class="nc" id="L139">				baseDate = baseDate.minusMonths(2);</span>
-<span class="nc bnc" id="L140" title="All 2 branches missed.">			} else if(forwardsFixingLag.equals(&quot;-3M&quot;)) {</span>
-<span class="nc" id="L141">				baseDate = baseDate.minusMonths(3);</span>
-<span class="nc bnc" id="L142" title="All 2 branches missed.">			} else if(forwardsFixingLag.equals(&quot;-4M&quot;)) {</span>
-<span class="nc" id="L143">				baseDate = baseDate.minusMonths(4);</span>
+<span class="fc" id="L144">		LocalDate baseDate = referenceDate;</span>
+<span class="pc bpc" id="L145" title="5 of 6 branches missed.">		if(forwardsFixingType != null &amp;&amp; forwardsFixingType.equals(&quot;endOfMonth&quot;) &amp;&amp; forwardsFixingLag != null) {</span>
+<span class="nc" id="L146">			baseDate = baseDate.withDayOfMonth(1);</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">			if(forwardsFixingLag.equals(&quot;-2M&quot;)) {</span>
+<span class="nc" id="L148">				baseDate = baseDate.minusMonths(2);</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">			} else if(forwardsFixingLag.equals(&quot;-3M&quot;)) {</span>
+<span class="nc" id="L150">				baseDate = baseDate.minusMonths(3);</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">			} else if(forwardsFixingLag.equals(&quot;-4M&quot;)) {</span>
+<span class="nc" id="L152">				baseDate = baseDate.minusMonths(4);</span>
 			} else {
-<span class="nc" id="L145">				throw new IllegalArgumentException(&quot;Unsupported fixing type for forward in curve &quot; + name);</span>
+<span class="nc" id="L154">				throw new IllegalArgumentException(&quot;Unsupported fixing type for forward in curve &quot; + name);</span>
 			}
-<span class="nc" id="L147">			baseDate = baseDate.withDayOfMonth(baseDate.lengthOfMonth());</span>
+<span class="nc" id="L156">			baseDate = baseDate.withDayOfMonth(baseDate.lengthOfMonth());</span>
 		}
 
 		/*
 		 * Index base value
 		 */
-<span class="nc" id="L153">		final Double baseValue	= indexFixings.get(baseDate);</span>
-<span class="nc bnc" id="L154" title="All 2 branches missed.">		if(baseValue == null) {</span>
-<span class="nc" id="L155">			throw new IllegalArgumentException(&quot;CurveFromInterpolationPoints &quot; + name + &quot; has missing index value for base date &quot; + baseDate);</span>
+<span class="fc" id="L162">		final RandomVariable baseValue	= ScalarAdapter.toRandomVariable(indexFixings.get(baseDate));</span>
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">		if(baseValue == null) {</span>
+<span class="nc" id="L164">			throw new IllegalArgumentException(&quot;CurveFromInterpolationPoints &quot; + name + &quot; has missing index value for base date &quot; + baseDate);</span>
 		}
-<span class="nc" id="L157">		final double baseTime		= FloatingpointDate.getFloatingPointDateFromDate(referenceDate, baseDate);</span>
+<span class="fc" id="L166">		final double baseTime		= FloatingpointDate.getFloatingPointDateFromDate(referenceDate, baseDate);</span>
 
 		/*
 		 * Combine all three curves.
 		 */
-<span class="nc" id="L162">		double currentProjectedIndexValue = baseValue;</span>
-<span class="nc bnc" id="L163" title="All 2 branches missed.">		if(seasonCurve != null) {</span>
+<span class="fc" id="L171">		RandomVariable currentProjectedIndexValue = baseValue;</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">		if(seasonCurve != null) {</span>
 			// Rescale initial value of with seasonality
-<span class="nc" id="L165">			currentProjectedIndexValue /= seasonCurve.getValue(baseTime);</span>
+<span class="fc" id="L174">			currentProjectedIndexValue = currentProjectedIndexValue.div(seasonCurve.getValue(baseTime));</span>
 
-<span class="nc" id="L167">			final Curve indexCurve = new IndexCurveFromDiscountCurve(name, currentProjectedIndexValue, discountCurve);</span>
-<span class="nc" id="L168">			final Curve indexCurveWithSeason = new CurveFromProductOfCurves(name, referenceDate, indexCurve, seasonCurve);</span>
-<span class="nc" id="L169">			final PiecewiseCurve indexCurveWithFixing = new PiecewiseCurve(indexCurveWithSeason, curveOfFixings, -Double.MAX_VALUE, fixingTimes[fixingTimes.length-1] + 1.0/365.0);</span>
-<span class="nc" id="L170">			return indexCurveWithFixing;</span>
+<span class="fc" id="L176">			final Curve indexCurve = new IndexCurveFromDiscountCurve(name, currentProjectedIndexValue, discountCurve);</span>
+<span class="fc" id="L177">			final Curve indexCurveWithSeason = new CurveFromProductOfCurves(name, referenceDate, indexCurve, seasonCurve);</span>
+<span class="fc" id="L178">			final PiecewiseCurve indexCurveWithFixing = new PiecewiseCurve(indexCurveWithSeason, curveOfFixings, -Double.MAX_VALUE, fixingTimes[fixingTimes.length-1] + 1.0/365.0);</span>
+<span class="fc" id="L179">			return indexCurveWithFixing;</span>
 		}
 		else {
-<span class="nc" id="L173">			final Curve indexCurve = new IndexCurveFromDiscountCurve(name, currentProjectedIndexValue, discountCurve);</span>
-<span class="nc" id="L174">			final PiecewiseCurve indexCurveWithFixing = new PiecewiseCurve(indexCurve, curveOfFixings, -Double.MAX_VALUE, fixingTimes[fixingTimes.length-1]);</span>
-<span class="nc" id="L175">			return indexCurveWithFixing;</span>
+<span class="fc" id="L182">			final Curve indexCurve = new IndexCurveFromDiscountCurve(name, currentProjectedIndexValue, discountCurve);</span>
+<span class="fc" id="L183">			final PiecewiseCurve indexCurveWithFixing = new PiecewiseCurve(indexCurve, curveOfFixings, -Double.MAX_VALUE, fixingTimes[fixingTimes.length-1]);</span>
+<span class="fc" id="L184">			return indexCurveWithFixing;</span>
 		}
 	}
 }

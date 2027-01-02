@@ -65,9 +65,9 @@ import net.finmath.functions.NormalDistribution;
 <span class="pc bpc" id="L65" title="1 of 2 branches missed.">		if(optionMaturity &lt; 0) {</span>
 <span class="nc" id="L66">			valueAnalytic =  0;</span>
 		}
-<span class="pc bpc" id="L68" title="2 of 4 branches missed.">		else if(volatility == 0.0 || optionMaturity == 0.0)</span>
+<span class="fc bfc" id="L68" title="All 4 branches covered.">		else if(volatility == 0.0 || optionMaturity == 0.0)</span>
 		{
-<span class="nc bnc" id="L70" title="All 4 branches missed.">			valueAnalytic = (forward == optionStrike) ? 0.5 : (callFactor * (forward - optionStrike) &gt; 0.0 ? callFactor : 0.0);</span>
+<span class="pc bpc" id="L70" title="3 of 4 branches missed.">			valueAnalytic = (forward == optionStrike) ? 0.5 * callFactor : (callFactor * (forward - optionStrike) &gt; 0.0 ? callFactor : 0.0);</span>
 		}
 <span class="pc bpc" id="L72" title="1 of 2 branches missed.">		else if(volatility == Double.POSITIVE_INFINITY)</span>
 		{
@@ -179,192 +179,197 @@ import net.finmath.functions.NormalDistribution;
 			double undiscountedPrice,
 			boolean isCall)
 	{
+<span class="fc bfc" id="L182" title="All 2 branches covered.">		final double intrinsicValue = Math.max(isCall ? forward - optionStrike : optionStrike - forward, 0.0);</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">		if(undiscountedPrice == intrinsicValue) {</span>
+<span class="fc" id="L184">			return 0.0;</span>
+		}
+
 		final double x, beta, bMax;
-<span class="fc" id="L183">		final double xTemp = Math.log(forward / optionStrike);</span>
-<span class="fc" id="L184">		final double betaTemp = undiscountedPrice / Math.sqrt(forward * optionStrike);</span>
-<span class="fc" id="L185">		final double bMaxTemp = Math.exp(0.5 * xTemp);</span>
+<span class="fc" id="L188">		final double xTemp = Math.log(forward / optionStrike);</span>
+<span class="fc" id="L189">		final double betaTemp = undiscountedPrice / Math.sqrt(forward * optionStrike);</span>
+<span class="fc" id="L190">		final double bMaxTemp = Math.exp(0.5 * xTemp);</span>
 		// Convert to case of OTM Call
-<span class="fc bfc" id="L187" title="All 2 branches covered.">		if (isCall)</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">		if (isCall)</span>
 		{
-<span class="fc bfc" id="L189" title="All 2 branches covered.">			if (xTemp &gt; 0.0)</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">			if (xTemp &gt; 0.0)</span>
 			{
 				// ITM call
-<span class="fc" id="L192">				x = -xTemp;</span>
-<span class="fc" id="L193">				bMax = Math.exp(0.5 * x);</span>
-<span class="fc" id="L194">				beta = betaTemp + 2.0 * Math.sinh(0.5 * x);</span>
+<span class="fc" id="L197">				x = -xTemp;</span>
+<span class="fc" id="L198">				bMax = Math.exp(0.5 * x);</span>
+<span class="fc" id="L199">				beta = betaTemp + 2.0 * Math.sinh(0.5 * x);</span>
 			}
 			else
 			{
-<span class="fc" id="L198">				x = xTemp;</span>
-<span class="fc" id="L199">				beta = betaTemp;</span>
-<span class="fc" id="L200">				bMax = bMaxTemp;</span>
+<span class="fc" id="L203">				x = xTemp;</span>
+<span class="fc" id="L204">				beta = betaTemp;</span>
+<span class="fc" id="L205">				bMax = bMaxTemp;</span>
 			}
 		}
 		else
 		{
-<span class="pc bpc" id="L205" title="1 of 2 branches missed.">			if (xTemp &gt;= 0.0)</span>
+<span class="pc bpc" id="L210" title="1 of 2 branches missed.">			if (xTemp &gt;= 0.0)</span>
 			{
 				// OTM put
-<span class="fc" id="L208">				x = -xTemp;</span>
-<span class="fc" id="L209">				beta = betaTemp;</span>
-<span class="fc" id="L210">				bMax = Math.exp(0.5 * x);</span>
+<span class="fc" id="L213">				x = -xTemp;</span>
+<span class="fc" id="L214">				beta = betaTemp;</span>
+<span class="fc" id="L215">				bMax = Math.exp(0.5 * x);</span>
 			}
 			else
 			{
 				// ITM put
-<span class="nc" id="L215">				x = xTemp;</span>
-<span class="nc" id="L216">				beta = betaTemp + 2.0 * Math.sinh(0.5 * x);</span>
-<span class="nc" id="L217">				bMax = bMaxTemp;</span>
+<span class="nc" id="L220">				x = xTemp;</span>
+<span class="nc" id="L221">				beta = betaTemp + 2.0 * Math.sinh(0.5 * x);</span>
+<span class="nc" id="L222">				bMax = bMaxTemp;</span>
 			}
 		}
-<span class="pc bpc" id="L220" title="2 of 4 branches missed.">		assert beta &gt;= 0.0 &amp;&amp; beta &lt;= bMax : &quot;The price &quot; + undiscountedPrice</span>
+<span class="pc bpc" id="L225" title="2 of 4 branches missed.">		assert beta &gt;= 0.0 &amp;&amp; beta &lt;= bMax : &quot;The price &quot; + undiscountedPrice</span>
 				+ &quot;is not attainable in Black-Scholes given the other parameters provided.&quot;;
-<span class="pc bpc" id="L222" title="1 of 2 branches missed.">		if (x == 0.0) {</span>
-<span class="nc" id="L223">			return 2.0 * NormalDistribution.inverseCumulativeDistribution(0.5 * (beta + 1.0));</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">		if (x == 0.0) {</span>
+<span class="fc" id="L228">			return 2.0 * NormalDistribution.inverseCumulativeDistribution(0.5 * (beta + 1.0)) / Math.sqrt(optionMaturity);</span>
 		}
 		// Initial guess using rational interpolation
-<span class="fc" id="L226">		final double sqrtPi = Math.sqrt(2.0 * Math.PI);</span>
-<span class="fc" id="L227">		final double sigmaCentral = Math.sqrt(-2.0 * x);</span>
-<span class="fc" id="L228">		final double d1Central = x / sigmaCentral;</span>
-<span class="fc" id="L229">		final double d2Central = 0.5 * sigmaCentral;</span>
-<span class="fc" id="L230">		final double bCentral = NormalDistribution.cumulativeDistribution(d1Central + d2Central) * bMax -</span>
-<span class="fc" id="L231">				NormalDistribution.cumulativeDistribution(d1Central - d2Central) / bMax;</span>
-<span class="fc" id="L232">		final double bPrimeCentral = Math.exp(-0.5 * (d1Central * d1Central + d2Central * d2Central)) / sqrtPi;</span>
-<span class="fc" id="L233">		final double sigmaLower = sigmaCentral - bCentral / bPrimeCentral;</span>
-<span class="fc" id="L234">		final double d1Lower = x / sigmaLower;</span>
-<span class="fc" id="L235">		final double d2Lower = 0.5 * sigmaLower;</span>
-<span class="fc" id="L236">		final double bLower = NormalDistribution.cumulativeDistribution(d1Lower + d2Lower) * bMax -</span>
-<span class="fc" id="L237">				NormalDistribution.cumulativeDistribution(d1Lower - d2Lower) / bMax;</span>
-<span class="fc" id="L238">		final double sigmaUpper = sigmaCentral + (bMax - bCentral) / bPrimeCentral;</span>
-<span class="fc" id="L239">		final double d1Upper = x / sigmaUpper;</span>
-<span class="fc" id="L240">		final double d2Upper = 0.5 * sigmaUpper;</span>
-<span class="fc" id="L241">		final double bUpper = NormalDistribution.cumulativeDistribution(d1Upper + d2Upper) * bMax -</span>
-<span class="fc" id="L242">				NormalDistribution.cumulativeDistribution(d1Upper - d2Upper) / bMax;</span>
+<span class="fc" id="L231">		final double sqrtPi = Math.sqrt(2.0 * Math.PI);</span>
+<span class="fc" id="L232">		final double sigmaCentral = Math.sqrt(-2.0 * x);</span>
+<span class="fc" id="L233">		final double d1Central = x / sigmaCentral;</span>
+<span class="fc" id="L234">		final double d2Central = 0.5 * sigmaCentral;</span>
+<span class="fc" id="L235">		final double bCentral = NormalDistribution.cumulativeDistribution(d1Central + d2Central) * bMax -</span>
+<span class="fc" id="L236">				NormalDistribution.cumulativeDistribution(d1Central - d2Central) / bMax;</span>
+<span class="fc" id="L237">		final double bPrimeCentral = Math.exp(-0.5 * (d1Central * d1Central + d2Central * d2Central)) / sqrtPi;</span>
+<span class="fc" id="L238">		final double sigmaLower = sigmaCentral - bCentral / bPrimeCentral;</span>
+<span class="fc" id="L239">		final double d1Lower = x / sigmaLower;</span>
+<span class="fc" id="L240">		final double d2Lower = 0.5 * sigmaLower;</span>
+<span class="fc" id="L241">		final double bLower = NormalDistribution.cumulativeDistribution(d1Lower + d2Lower) * bMax -</span>
+<span class="fc" id="L242">				NormalDistribution.cumulativeDistribution(d1Lower - d2Lower) / bMax;</span>
+<span class="fc" id="L243">		final double sigmaUpper = sigmaCentral + (bMax - bCentral) / bPrimeCentral;</span>
+<span class="fc" id="L244">		final double d1Upper = x / sigmaUpper;</span>
+<span class="fc" id="L245">		final double d2Upper = 0.5 * sigmaUpper;</span>
+<span class="fc" id="L246">		final double bUpper = NormalDistribution.cumulativeDistribution(d1Upper + d2Upper) * bMax -</span>
+<span class="fc" id="L247">				NormalDistribution.cumulativeDistribution(d1Upper - d2Upper) / bMax;</span>
 
 		double impliedSdev;
-<span class="fc bfc" id="L245" title="All 2 branches covered.">		if (beta &lt; bLower)</span>
+<span class="fc bfc" id="L250" title="All 2 branches covered.">		if (beta &lt; bLower)</span>
 		{
-<span class="fc" id="L247">			final double sqrtThree = Math.sqrt(3.0);</span>
-<span class="fc" id="L248">			final double twoPi = 2.0 * Math.PI;</span>
-<span class="fc" id="L249">			final double z = x / sigmaLower / sqrtThree;</span>
-<span class="fc" id="L250">			final double normDistOfZ = NormalDistribution.cumulativeDistribution(z);</span>
-<span class="fc" id="L251">			final double fOfZ = -twoPi * x * normDistOfZ * normDistOfZ * normDistOfZ / 3.0 / sqrtThree;</span>
-<span class="fc" id="L252">			final double sigmaLowerSquare = sigmaLower * sigmaLower;</span>
-<span class="fc" id="L253">			final double zSquare = z * z;</span>
-<span class="fc" id="L254">			final double fPrime = twoPi * zSquare * normDistOfZ * normDistOfZ * Math.exp(zSquare + sigmaLowerSquare / 8.0);</span>
-<span class="fc" id="L255">			final double fPrime2 = Math.PI * zSquare * normDistOfZ * Math.exp(2.0 * zSquare + sigmaLowerSquare / 4.0)</span>
+<span class="fc" id="L252">			final double sqrtThree = Math.sqrt(3.0);</span>
+<span class="fc" id="L253">			final double twoPi = 2.0 * Math.PI;</span>
+<span class="fc" id="L254">			final double z = x / sigmaLower / sqrtThree;</span>
+<span class="fc" id="L255">			final double normDistOfZ = NormalDistribution.cumulativeDistribution(z);</span>
+<span class="fc" id="L256">			final double fOfZ = -twoPi * x * normDistOfZ * normDistOfZ * normDistOfZ / 3.0 / sqrtThree;</span>
+<span class="fc" id="L257">			final double sigmaLowerSquare = sigmaLower * sigmaLower;</span>
+<span class="fc" id="L258">			final double zSquare = z * z;</span>
+<span class="fc" id="L259">			final double fPrime = twoPi * zSquare * normDistOfZ * normDistOfZ * Math.exp(zSquare + sigmaLowerSquare / 8.0);</span>
+<span class="fc" id="L260">			final double fPrime2 = Math.PI * zSquare * normDistOfZ * Math.exp(2.0 * zSquare + sigmaLowerSquare / 4.0)</span>
 					/ 6.0 / sigmaLowerSquare / sigmaLower
 					* (-8 * sqrtThree * sigmaLower * x
-<span class="fc" id="L258">							+ (3.0 * sigmaLowerSquare * (sigmaLowerSquare - 8.0) - 8.0 * x * x) * normDistOfZ / NormalDistribution.density(z));</span>
-<span class="fc" id="L259">			final double r = (0.5 * fPrime2 * bLower + fPrime - 1.0) / (fPrime - fOfZ / bLower);</span>
-<span class="fc" id="L260">			final double fRationalCubic = rationalCubicInterpol(beta, 0.0, bLower, 0.0, fOfZ, 1.0, fPrime, r);</span>
-<span class="fc" id="L261">			impliedSdev = NormalDistribution.inverseCumulativeDistribution(sqrtThree * Math.pow(Math.abs(fRationalCubic / twoPi / x), 1.0 / 3.0));</span>
-<span class="fc" id="L262">			impliedSdev = Math.abs(x / sqrtThree / impliedSdev);</span>
-<span class="fc" id="L263">		}</span>
-<span class="fc bfc" id="L264" title="All 2 branches covered.">		else if (beta &lt;= bCentral)</span>
+<span class="fc" id="L263">							+ (3.0 * sigmaLowerSquare * (sigmaLowerSquare - 8.0) - 8.0 * x * x) * normDistOfZ / NormalDistribution.density(z));</span>
+<span class="fc" id="L264">			final double r = (0.5 * fPrime2 * bLower + fPrime - 1.0) / (fPrime - fOfZ / bLower);</span>
+<span class="fc" id="L265">			final double fRationalCubic = rationalCubicInterpol(beta, 0.0, bLower, 0.0, fOfZ, 1.0, fPrime, r);</span>
+<span class="fc" id="L266">			impliedSdev = NormalDistribution.inverseCumulativeDistribution(sqrtThree * Math.pow(Math.abs(fRationalCubic / twoPi / x), 1.0 / 3.0));</span>
+<span class="fc" id="L267">			impliedSdev = Math.abs(x / sqrtThree / impliedSdev);</span>
+<span class="fc" id="L268">		}</span>
+<span class="fc bfc" id="L269" title="All 2 branches covered.">		else if (beta &lt;= bCentral)</span>
 		{
-<span class="fc" id="L266">			final double bPrimeLower1 = Math.exp(0.5 * (d1Lower * d1Lower + d2Lower * d2Lower)) * sqrtPi;</span>
-<span class="fc" id="L267">			final double bPrimeCentral1 = 1.0 / bPrimeCentral;</span>
-<span class="fc" id="L268">			final double r = (bPrimeCentral1 - bPrimeLower1) / (bPrimeCentral1 - (sigmaCentral - sigmaLower) / (bCentral - bLower) );</span>
-<span class="fc" id="L269">			impliedSdev = rationalCubicInterpol(beta, bLower, bCentral, sigmaLower, sigmaCentral, bPrimeLower1, bPrimeCentral1, r);</span>
-<span class="fc" id="L270">		}</span>
-<span class="fc bfc" id="L271" title="All 2 branches covered.">		else if (beta &lt;= bUpper)</span>
+<span class="fc" id="L271">			final double bPrimeLower1 = Math.exp(0.5 * (d1Lower * d1Lower + d2Lower * d2Lower)) * sqrtPi;</span>
+<span class="fc" id="L272">			final double bPrimeCentral1 = 1.0 / bPrimeCentral;</span>
+<span class="fc" id="L273">			final double r = (bPrimeCentral1 - bPrimeLower1) / (bPrimeCentral1 - (sigmaCentral - sigmaLower) / (bCentral - bLower) );</span>
+<span class="fc" id="L274">			impliedSdev = rationalCubicInterpol(beta, bLower, bCentral, sigmaLower, sigmaCentral, bPrimeLower1, bPrimeCentral1, r);</span>
+<span class="fc" id="L275">		}</span>
+<span class="fc bfc" id="L276" title="All 2 branches covered.">		else if (beta &lt;= bUpper)</span>
 		{
-<span class="fc" id="L273">			final double bPrimeUpper1 = Math.exp(0.5 * (d1Upper * d1Upper + d2Upper * d2Upper)) * sqrtPi;</span>
-<span class="fc" id="L274">			final double bPrimeCentral1 = 1.0 / bPrimeCentral;</span>
-<span class="fc" id="L275">			final double r = (bPrimeUpper1 - bPrimeCentral1) / ((sigmaUpper - sigmaCentral) / (bUpper - bCentral) - bPrimeCentral1);</span>
-<span class="fc" id="L276">			impliedSdev = rationalCubicInterpol(beta, bCentral, bUpper, sigmaCentral, sigmaUpper, bPrimeCentral1, bPrimeUpper1, r);</span>
-<span class="fc" id="L277">		}</span>
+<span class="fc" id="L278">			final double bPrimeUpper1 = Math.exp(0.5 * (d1Upper * d1Upper + d2Upper * d2Upper)) * sqrtPi;</span>
+<span class="fc" id="L279">			final double bPrimeCentral1 = 1.0 / bPrimeCentral;</span>
+<span class="fc" id="L280">			final double r = (bPrimeUpper1 - bPrimeCentral1) / ((sigmaUpper - sigmaCentral) / (bUpper - bCentral) - bPrimeCentral1);</span>
+<span class="fc" id="L281">			impliedSdev = rationalCubicInterpol(beta, bCentral, bUpper, sigmaCentral, sigmaUpper, bPrimeCentral1, bPrimeUpper1, r);</span>
+<span class="fc" id="L282">		}</span>
 		else
 		{
-<span class="fc" id="L280">			final double f = NormalDistribution.cumulativeDistribution(-0.5 * sigmaUpper);</span>
-<span class="fc" id="L281">			final double sigmaUpper2 = sigmaUpper * sigmaUpper;</span>
-<span class="fc" id="L282">			final double xSigma = x * x / sigmaUpper2;</span>
-<span class="fc" id="L283">			final double fPrime = -0.5 * Math.exp(0.5 * xSigma);</span>
-<span class="fc" id="L284">			final double fPrime2 = Math.sqrt(0.5 * Math.PI) * xSigma / sigmaUpper * Math.exp(xSigma + sigmaUpper2 / 8);</span>
-<span class="fc" id="L285">			final double h = bMax - bUpper;</span>
-<span class="fc" id="L286">			final double r = (0.5 * fPrime2 * h - 0.5 - fPrime) / (-f / h - fPrime);</span>
-<span class="fc" id="L287">			final double fRC = rationalCubicInterpol(beta, bUpper, bMax, f, 0.0, fPrime, -0.5, r);</span>
-<span class="fc" id="L288">			impliedSdev = -2.0 * NormalDistribution.inverseCumulativeDistribution(fRC);</span>
+<span class="fc" id="L285">			final double f = NormalDistribution.cumulativeDistribution(-0.5 * sigmaUpper);</span>
+<span class="fc" id="L286">			final double sigmaUpper2 = sigmaUpper * sigmaUpper;</span>
+<span class="fc" id="L287">			final double xSigma = x * x / sigmaUpper2;</span>
+<span class="fc" id="L288">			final double fPrime = -0.5 * Math.exp(0.5 * xSigma);</span>
+<span class="fc" id="L289">			final double fPrime2 = Math.sqrt(0.5 * Math.PI) * xSigma / sigmaUpper * Math.exp(xSigma + sigmaUpper2 / 8);</span>
+<span class="fc" id="L290">			final double h = bMax - bUpper;</span>
+<span class="fc" id="L291">			final double r = (0.5 * fPrime2 * h - 0.5 - fPrime) / (-f / h - fPrime);</span>
+<span class="fc" id="L292">			final double fRC = rationalCubicInterpol(beta, bUpper, bMax, f, 0.0, fPrime, -0.5, r);</span>
+<span class="fc" id="L293">			impliedSdev = -2.0 * NormalDistribution.inverseCumulativeDistribution(fRC);</span>
 		}
 
 		// Third-order Householder steps using three branch rational objective function
-<span class="fc" id="L292">		final double bMaxHalf = 0.5 * bMax;</span>
-<span class="pc bpc" id="L293" title="1 of 2 branches missed.">		final double bTildeUpper = (bUpper &gt;= bMaxHalf) ? bUpper : bMaxHalf;</span>
+<span class="fc" id="L297">		final double bMaxHalf = 0.5 * bMax;</span>
+<span class="pc bpc" id="L298" title="1 of 2 branches missed.">		final double bTildeUpper = (bUpper &gt;= bMaxHalf) ? bUpper : bMaxHalf;</span>
 
 		// Efficient implementation of Black derivatives
 		// We have b(x) = b0, db(x)/dx = b1, d^2b(x)/dx^2 = b2 * b1, d^3b(x)/dx^3 = b3 * b1
-<span class="fc" id="L297">		final Function&lt;Double, Double[]&gt; BlackFunctionDerivatives = sigma -&gt; {</span>
-<span class="fc" id="L298">			final double d1 = x / sigma;</span>
-<span class="fc" id="L299">			final double d2 = 0.5 * sigma;</span>
-<span class="fc" id="L300">			final double d1Square = d1 * d1;</span>
-<span class="fc" id="L301">			final double d2Square = d2 * d2;</span>
-<span class="fc" id="L302">			final double b0 = NormalDistribution.cumulativeDistribution(d1 + d2) * bMax - NormalDistribution.cumulativeDistribution(d1 - d2) / bMax;</span>
-<span class="fc" id="L303">			final double b1 = Math.exp(-0.5 * (d1Square + d2Square)) / sqrtPi;</span>
-<span class="fc" id="L304">			final double b2 = d1Square / sigma - 0.25 * sigma;</span>
-<span class="fc" id="L305">			final double b3 = b2 * b2 - 0.75 * d1Square / d2Square - 0.25;</span>
-<span class="fc" id="L306">			return new Double[] {b0, b1, b2, b3};</span>
+<span class="fc" id="L302">		final Function&lt;Double, Double[]&gt; BlackFunctionDerivatives = sigma -&gt; {</span>
+<span class="fc" id="L303">			final double d1 = x / sigma;</span>
+<span class="fc" id="L304">			final double d2 = 0.5 * sigma;</span>
+<span class="fc" id="L305">			final double d1Square = d1 * d1;</span>
+<span class="fc" id="L306">			final double d2Square = d2 * d2;</span>
+<span class="fc" id="L307">			final double b0 = NormalDistribution.cumulativeDistribution(d1 + d2) * bMax - NormalDistribution.cumulativeDistribution(d1 - d2) / bMax;</span>
+<span class="fc" id="L308">			final double b1 = Math.exp(-0.5 * (d1Square + d2Square)) / sqrtPi;</span>
+<span class="fc" id="L309">			final double b2 = d1Square / sigma - 0.25 * sigma;</span>
+<span class="fc" id="L310">			final double b3 = b2 * b2 - 0.75 * d1Square / d2Square - 0.25;</span>
+<span class="fc" id="L311">			return new Double[] {b0, b1, b2, b3};</span>
 		};
 
-<span class="fc bfc" id="L309" title="All 2 branches covered.">		if (beta &lt;= bLower)</span>
+<span class="fc bfc" id="L314" title="All 2 branches covered.">		if (beta &lt;= bLower)</span>
 		{
-<span class="fc" id="L311">			final Function&lt;Double, Double&gt; HouseholderStep = sigma -&gt;</span>
+<span class="fc" id="L316">			final Function&lt;Double, Double&gt; HouseholderStep = sigma -&gt;</span>
 			{
-<span class="fc" id="L313">				final Double[] derivatives = BlackFunctionDerivatives.apply(sigma);</span>
-<span class="fc" id="L314">				final double b0 = derivatives[0];</span>
-<span class="fc" id="L315">				final double b1 = derivatives[1];</span>
-<span class="fc" id="L316">				final double b2 = derivatives[2];</span>
-<span class="fc" id="L317">				final double b3 = derivatives[3];</span>
-<span class="fc" id="L318">				final double lnOfB = Math.log(b0);</span>
-<span class="fc" id="L319">				final double bLnOfB = b0 * lnOfB;</span>
-<span class="fc" id="L320">				final double bLnOfBSquare = bLnOfB * bLnOfB;</span>
-<span class="fc" id="L321">				final double nu = bLnOfB * (1.0 - lnOfB / Math.log(beta)) / b1;</span>
-<span class="fc" id="L322">				final double gamma = (b0 * b2 * lnOfB - b1 * (lnOfB + 2.0)) / bLnOfB;</span>
-<span class="fc" id="L323">				final double delta = (bLnOfBSquare * b3 + 2.0 * b1 * b1 * (lnOfB * lnOfB + 3.0 * lnOfB + 3.0)</span>
+<span class="fc" id="L318">				final Double[] derivatives = BlackFunctionDerivatives.apply(sigma);</span>
+<span class="fc" id="L319">				final double b0 = derivatives[0];</span>
+<span class="fc" id="L320">				final double b1 = derivatives[1];</span>
+<span class="fc" id="L321">				final double b2 = derivatives[2];</span>
+<span class="fc" id="L322">				final double b3 = derivatives[3];</span>
+<span class="fc" id="L323">				final double lnOfB = Math.log(b0);</span>
+<span class="fc" id="L324">				final double bLnOfB = b0 * lnOfB;</span>
+<span class="fc" id="L325">				final double bLnOfBSquare = bLnOfB * bLnOfB;</span>
+<span class="fc" id="L326">				final double nu = bLnOfB * (1.0 - lnOfB / Math.log(beta)) / b1;</span>
+<span class="fc" id="L327">				final double gamma = (b0 * b2 * lnOfB - b1 * (lnOfB + 2.0)) / bLnOfB;</span>
+<span class="fc" id="L328">				final double delta = (bLnOfBSquare * b3 + 2.0 * b1 * b1 * (lnOfB * lnOfB + 3.0 * lnOfB + 3.0)</span>
 						- 3.0 * bLnOfB * b1 * b2 * (lnOfB + 2.0)) / bLnOfBSquare;
-<span class="fc" id="L325">				return sigma + nu * (1.0 + 0.5 * nu * gamma) / (1.0 + nu * (gamma + delta * nu / 6.0));</span>
+<span class="fc" id="L330">				return sigma + nu * (1.0 + 0.5 * nu * gamma) / (1.0 + nu * (gamma + delta * nu / 6.0));</span>
 			};
-<span class="fc" id="L327">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
-<span class="fc" id="L328">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
-<span class="fc" id="L329">		}</span>
-<span class="fc bfc" id="L330" title="All 2 branches covered.">		else if (beta &lt;= bTildeUpper)</span>
+<span class="fc" id="L332">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
+<span class="fc" id="L333">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
+<span class="fc" id="L334">		}</span>
+<span class="fc bfc" id="L335" title="All 2 branches covered.">		else if (beta &lt;= bTildeUpper)</span>
 		{
-<span class="fc" id="L332">			final Function&lt;Double, Double&gt; HouseholderStep = sigma -&gt;</span>
+<span class="fc" id="L337">			final Function&lt;Double, Double&gt; HouseholderStep = sigma -&gt;</span>
 			{
-<span class="fc" id="L334">				final Double[] deriv = BlackFunctionDerivatives.apply(sigma);</span>
-<span class="fc" id="L335">				final double b0 = deriv[0] - beta;</span>
-<span class="fc" id="L336">				final double b1 = deriv[1];</span>
-<span class="fc" id="L337">				final double b2 = deriv[2];</span>
-<span class="fc" id="L338">				final double b3 = deriv[3];</span>
-<span class="fc" id="L339">				final double nu = -b0 / b1;</span>
-<span class="fc" id="L340">				final double gamma = b2;</span>
-<span class="fc" id="L341">				final double delta = b3;</span>
-<span class="fc" id="L342">				return sigma + nu * (1.0 + 0.5 * nu * gamma) / (1.0 + nu * (gamma + delta * nu / 6.0));</span>
+<span class="fc" id="L339">				final Double[] deriv = BlackFunctionDerivatives.apply(sigma);</span>
+<span class="fc" id="L340">				final double b0 = deriv[0] - beta;</span>
+<span class="fc" id="L341">				final double b1 = deriv[1];</span>
+<span class="fc" id="L342">				final double b2 = deriv[2];</span>
+<span class="fc" id="L343">				final double b3 = deriv[3];</span>
+<span class="fc" id="L344">				final double nu = -b0 / b1;</span>
+<span class="fc" id="L345">				final double gamma = b2;</span>
+<span class="fc" id="L346">				final double delta = b3;</span>
+<span class="fc" id="L347">				return sigma + nu * (1.0 + 0.5 * nu * gamma) / (1.0 + nu * (gamma + delta * nu / 6.0));</span>
 			};
-<span class="fc" id="L344">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
-<span class="fc" id="L345">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
-<span class="fc" id="L346">		}</span>
+<span class="fc" id="L349">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
+<span class="fc" id="L350">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
+<span class="fc" id="L351">		}</span>
 		else
 		{
-<span class="fc" id="L349">			final Function&lt;Double, Double&gt; HouseholderStep = sigma -&gt;</span>
+<span class="fc" id="L354">			final Function&lt;Double, Double&gt; HouseholderStep = sigma -&gt;</span>
 			{
-<span class="fc" id="L351">				final Double[] deriv = BlackFunctionDerivatives.apply(sigma);</span>
-<span class="fc" id="L352">				final double b0 = deriv[0];</span>
-<span class="fc" id="L353">				final double b1 = deriv[1];</span>
-<span class="fc" id="L354">				final double b2 = deriv[2];</span>
-<span class="fc" id="L355">				final double b3 = deriv[3];</span>
-<span class="fc" id="L356">				final double bmaxb0 = bMax - b0;</span>
-<span class="fc" id="L357">				final double nu = bmaxb0 * Math.log(bmaxb0 / (bMax - beta)) / b1;</span>
-<span class="fc" id="L358">				final double gamma = b2 + b1 / bmaxb0;</span>
-<span class="fc" id="L359">				final double delta = b3 + 3.0 * b1 * b2 / bmaxb0 + 2.0 * b1 * b1 / bmaxb0 / bmaxb0;</span>
-<span class="fc" id="L360">				return sigma + nu * (1.0 + 0.5 * nu * gamma) / (1.0 + nu * (gamma + delta * nu / 6.0));</span>
+<span class="fc" id="L356">				final Double[] deriv = BlackFunctionDerivatives.apply(sigma);</span>
+<span class="fc" id="L357">				final double b0 = deriv[0];</span>
+<span class="fc" id="L358">				final double b1 = deriv[1];</span>
+<span class="fc" id="L359">				final double b2 = deriv[2];</span>
+<span class="fc" id="L360">				final double b3 = deriv[3];</span>
+<span class="fc" id="L361">				final double bmaxb0 = bMax - b0;</span>
+<span class="fc" id="L362">				final double nu = bmaxb0 * Math.log(bmaxb0 / (bMax - beta)) / b1;</span>
+<span class="fc" id="L363">				final double gamma = b2 + b1 / bmaxb0;</span>
+<span class="fc" id="L364">				final double delta = b3 + 3.0 * b1 * b2 / bmaxb0 + 2.0 * b1 * b1 / bmaxb0 / bmaxb0;</span>
+<span class="fc" id="L365">				return sigma + nu * (1.0 + 0.5 * nu * gamma) / (1.0 + nu * (gamma + delta * nu / 6.0));</span>
 			};
-<span class="fc" id="L362">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
-<span class="fc" id="L363">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
+<span class="fc" id="L367">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
+<span class="fc" id="L368">			impliedSdev = HouseholderStep.apply(impliedSdev);</span>
 		}
 
 		// Return implied volatility
-<span class="fc" id="L367">		return impliedSdev / Math.sqrt(optionMaturity);</span>
+<span class="fc" id="L372">		return impliedSdev / Math.sqrt(optionMaturity);</span>
 	}
 
 	/**
@@ -372,10 +377,10 @@ import net.finmath.functions.NormalDistribution;
 	 */
 	private static double rationalCubicInterpol(double xValue, double xLeft, double xRight, double fLeft, double fRight, double fPrimeLeft, double fPrimeRight, double blend)
 	{
-<span class="fc" id="L375">		final double h = xRight - xLeft;</span>
-<span class="fc" id="L376">		final double s = (xValue - xLeft) / h;</span>
-<span class="fc" id="L377">		final double sMinusOne = 1.0 - s;</span>
-<span class="fc" id="L378">		return (fRight * s * s * s + (blend * fRight - h * fPrimeRight) * s * s * sMinusOne</span>
+<span class="fc" id="L380">		final double h = xRight - xLeft;</span>
+<span class="fc" id="L381">		final double s = (xValue - xLeft) / h;</span>
+<span class="fc" id="L382">		final double sMinusOne = 1.0 - s;</span>
+<span class="fc" id="L383">		return (fRight * s * s * s + (blend * fRight - h * fPrimeRight) * s * s * sMinusOne</span>
 				+ (blend * fLeft + h * fPrimeLeft) * s * sMinusOne * sMinusOne + fLeft * sMinusOne * sMinusOne * sMinusOne)
 				/ (1 + (blend - 3) * s * sMinusOne);
 	}

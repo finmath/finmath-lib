@@ -56,7 +56,7 @@ public class AnalyticModelForwardCurveIndex extends AbstractIndex {
 <span class="nc" id="L56">			throw new IllegalArgumentException(&quot;Associated analytic model does not carry a curve of the name &quot; +  curveName + &quot;.&quot;);</span>
 		}
 
-<span class="nc" id="L59">		final double index = curve.getForward(analyticModel, evaluationTime + fixingOffet, paymentOffset);</span>
+<span class="nc" id="L59">		final double index = curve.getForwardAsDouble(analyticModel, evaluationTime + fixingOffet, paymentOffset);</span>
 
 <span class="nc" id="L61">		return model.getRandomVariableForConstant(index);</span>
 	}

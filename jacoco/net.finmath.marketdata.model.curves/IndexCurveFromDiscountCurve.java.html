@@ -6,7 +6,10 @@
 
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * An index curve there the value at time t is given by indexValue / discountCurve.getValue(t).
@@ -17,40 +20,80 @@ import net.finmath.marketdata.model.AnalyticModel;
 public class IndexCurveFromDiscountCurve extends AbstractCurve implements Curve {
 
 	private static final long serialVersionUID = -3760460344256117452L;
+<span class="fc" id="L23">	private static final java.io.ObjectStreamField[] serialPersistentFields = {</span>
+			new java.io.ObjectStreamField(&quot;indexValue&quot;,double.class),
+			new java.io.ObjectStreamField(&quot;discountCurve&quot;,DiscountCurve.class),
+			new java.io.ObjectStreamField(&quot;randomVariableIndexValue&quot;,RandomVariable.class)
+	};
 
-	private final double indexValue;
-	private final DiscountCurve discountCurve;
+	private RandomVariable indexValue;
+	private DiscountCurve discountCurve;
 
 	/**
 	 * @param name The name of this curve.
 	 * @param indexValue The index value at the discount curve's t=0, i.e., the reference date of the discount curve.
 	 * @param discountCurve The discont curve.
 	 */
-	public IndexCurveFromDiscountCurve(final String name, final double indexValue, final DiscountCurve discountCurve) {
-<span class="nc" id="L30">		super(name, discountCurve.getReferenceDate());</span>
+	public IndexCurveFromDiscountCurve(final String name, final RandomVariable indexValue, final DiscountCurve discountCurve) {
+<span class="fc" id="L38">		super(name, discountCurve.getReferenceDate());</span>
 
-<span class="nc" id="L32">		this.indexValue = indexValue;</span>
-<span class="nc" id="L33">		this.discountCurve = discountCurve;</span>
-<span class="nc" id="L34">	}</span>
+<span class="fc" id="L40">		this.indexValue = indexValue;</span>
+<span class="fc" id="L41">		this.discountCurve = discountCurve;</span>
+<span class="fc" id="L42">	}</span>
 
 	@Override
-	public double[] getParameter() {
-<span class="nc" id="L38">		return discountCurve.getParameter();</span>
+	public RandomVariable[] getParameter() {
+<span class="nc" id="L46">		return discountCurve.getParameter();</span>
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
-<span class="nc" id="L43">		discountCurve.setParameter(parameter);</span>
-<span class="nc" id="L44">	}</span>
+	public void setParameter(final RandomVariable[] parameter) {
+<span class="nc" id="L51">		discountCurve.setParameter(parameter);</span>
+<span class="nc" id="L52">	}</span>
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
-<span class="nc" id="L48">		return indexValue / discountCurve.getDiscountFactor(model, time);</span>
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+<span class="fc" id="L56">		return indexValue.div(discountCurve.getDiscountFactor(model, time));</span>
+	}
+
+	@Override
+	public Curve getCloneForParameter(final RandomVariable[] parameter) throws CloneNotSupportedException {
+<span class="fc" id="L61">		return new IndexCurveFromDiscountCurve(getName(), indexValue, (DiscountCurve)discountCurve.getCloneForParameter(parameter));</span>
 	}
 
 	@Override
 	public CurveBuilder getCloneBuilder() throws CloneNotSupportedException {
-<span class="nc" id="L53">		throw new CloneNotSupportedException();</span>
+<span class="nc" id="L66">		throw new CloneNotSupportedException();</span>
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L70">	public IndexCurveFromDiscountCurve(final String name, final double indexValue, final DiscountCurve discountCurve) { this(name, ScalarAdapter.toRandomVariable(indexValue), discountCurve); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L73">	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L76">	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L79">	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L82">	public Curve getCloneForParameter(final double[] parameter) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(parameter)); }</span>
+
+	private void writeObject(final java.io.ObjectOutputStream output) throws java.io.IOException {
+<span class="fc" id="L85">		final java.io.ObjectOutputStream.PutField fields = output.putFields();</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">		fields.put(&quot;indexValue&quot;,indexValue.isDeterministic() ? indexValue.doubleValue() : Double.NaN);</span>
+<span class="fc" id="L87">		fields.put(&quot;discountCurve&quot;,discountCurve);</span>
+<span class="fc" id="L88">		fields.put(&quot;randomVariableIndexValue&quot;,indexValue);</span>
+<span class="fc" id="L89">		output.writeFields();</span>
+<span class="fc" id="L90">	}</span>
+	private void readObject(final java.io.ObjectInputStream input) throws java.io.IOException, ClassNotFoundException {
+<span class="fc" id="L92">		final java.io.ObjectInputStream.GetField fields = input.readFields();</span>
+<span class="fc" id="L93">		discountCurve = (DiscountCurve)fields.get(&quot;discountCurve&quot;,null);</span>
+<span class="fc" id="L94">		indexValue = (RandomVariable)fields.get(&quot;randomVariableIndexValue&quot;,null);</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">		if(indexValue == null) { indexValue = ScalarAdapter.toRandomVariable(fields.get(&quot;indexValue&quot;,0.0)); }</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">		if(discountCurve == null) { throw new java.io.InvalidObjectException(&quot;Index curve requires its discount curve.&quot;); }</span>
+<span class="fc" id="L97">	}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

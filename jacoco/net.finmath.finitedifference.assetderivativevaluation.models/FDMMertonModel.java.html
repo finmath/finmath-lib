@@ -374,10 +374,10 @@ public class FDMMertonModel implements FiniteDifferenceEquityModel {
 
 <span class="nc" id="L375">		final double[] result = new double[1];</span>
 
-<span class="nc" id="L377">		final double rF = getRiskFreeCurve().getDiscountFactor(effectiveTime);</span>
+<span class="nc" id="L377">		final double rF = getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime);</span>
 <span class="nc" id="L378">		final double riskFreeRate = -Math.log(rF) / effectiveTime;</span>
 
-<span class="nc" id="L380">		final double dY = getDividendYieldCurve().getDiscountFactor(effectiveTime);</span>
+<span class="nc" id="L380">		final double dY = getDividendYieldCurve().getDiscountFactorAsDouble(effectiveTime);</span>
 <span class="nc" id="L381">		final double dividendYieldRate = -Math.log(dY) / effectiveTime;</span>
 
 <span class="nc" id="L383">		result[0] = (riskFreeRate - dividendYieldRate) * stateVariables[0];</span>

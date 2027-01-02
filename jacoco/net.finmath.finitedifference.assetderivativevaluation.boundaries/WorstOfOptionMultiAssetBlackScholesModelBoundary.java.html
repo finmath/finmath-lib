@@ -366,7 +366,7 @@ public class WorstOfOptionMultiAssetBlackScholesModelBoundary implements FiniteD
 	private double getRiskFreeRate(final double tau) {
 <span class="nc" id="L367">		final double safeTau = Math.max(tau, TIME_FLOOR);</span>
 <span class="nc" id="L368">		final DiscountCurve curve = model.getRiskFreeCurve();</span>
-<span class="nc" id="L369">		return -Math.log(curve.getDiscountFactor(safeTau)) / safeTau;</span>
+<span class="nc" id="L369">		return -Math.log(curve.getDiscountFactorAsDouble(safeTau)) / safeTau;</span>
 	}
 
 	/**
@@ -379,7 +379,7 @@ public class WorstOfOptionMultiAssetBlackScholesModelBoundary implements FiniteD
 	private double getDividendYieldRate(final int assetIndex, final double tau) {
 <span class="nc" id="L380">		final double safeTau = Math.max(tau, TIME_FLOOR);</span>
 <span class="nc" id="L381">		final DiscountCurve curve = model.getDividendYieldCurves()[assetIndex];</span>
-<span class="nc" id="L382">		return -Math.log(curve.getDiscountFactor(safeTau)) / safeTau;</span>
+<span class="nc" id="L382">		return -Math.log(curve.getDiscountFactorAsDouble(safeTau)) / safeTau;</span>
 	}
 
 	/**
@@ -392,7 +392,7 @@ public class WorstOfOptionMultiAssetBlackScholesModelBoundary implements FiniteD
 <span class="nc bnc" id="L392" title="All 2 branches missed.">		if (tau &lt;= 0.0) {</span>
 <span class="nc" id="L393">			return 1.0;</span>
 		}
-<span class="nc" id="L395">		return model.getRiskFreeCurve().getDiscountFactor(tau);</span>
+<span class="nc" id="L395">		return model.getRiskFreeCurve().getDiscountFactorAsDouble(tau);</span>
 	}
 
 	/**
@@ -406,7 +406,7 @@ public class WorstOfOptionMultiAssetBlackScholesModelBoundary implements FiniteD
 <span class="nc bnc" id="L406" title="All 2 branches missed.">		if (tau &lt;= 0.0) {</span>
 <span class="nc" id="L407">			return 1.0;</span>
 		}
-<span class="nc" id="L409">		return model.getDividendYieldCurves()[assetIndex].getDiscountFactor(tau);</span>
+<span class="nc" id="L409">		return model.getDividendYieldCurves()[assetIndex].getDiscountFactorAsDouble(tau);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

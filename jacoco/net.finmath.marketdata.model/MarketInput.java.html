@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MarketInput.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model</a> &gt; <span class="el_source">MarketInput.java</span></div><h1>MarketInput.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model;
+
+import java.io.Serializable;
+
+/**
+ * A graph-free economic input identifier and its declared numerical unit.
+ * Identity includes both fields: the same label expressed in bp and decimal-rate
+ * units denotes two distinct coordinates, not an implicit unit conversion.
+ * Use an explicit random-variable multiplication to convert a coordinate
+ * while preserving its sensitivity unit. Display coordinates escape
+ * percent and slash so distinct pairs cannot have identical display labels.
+ */
+public final class MarketInput implements Serializable {
+	private static final long serialVersionUID = 1L;
+	private final String identifier;
+	private final String unit;
+
+	/**
+	 * @param identifier Stable economic identifier, independent of any AAD node.
+	 * @param unit Numerical input unit, for example decimal-rate or discount-factor.
+	 */
+<span class="fc" id="L22">	public MarketInput(final String identifier, final String unit) {</span>
+<span class="pc bpc" id="L23" title="4 of 8 branches missed.">		if(identifier == null || identifier.trim().isEmpty() || unit == null || unit.trim().isEmpty()) {</span>
+<span class="nc" id="L24">			throw new IllegalArgumentException(&quot;An economic input requires an identifier and unit.&quot;);</span>
+		}
+<span class="fc" id="L26">		this.identifier = identifier;</span>
+<span class="fc" id="L27">		this.unit = unit;</span>
+<span class="fc" id="L28">	}</span>
+	/** @return Stable economic identifier. */
+<span class="fc" id="L30">	public String getIdentifier() { return identifier; }</span>
+	/** @return Declared numerical unit. */
+<span class="fc" id="L32">	public String getUnit() { return unit; }</span>
+	/** @return A display coordinate including its unit. */
+<span class="fc" id="L34">	public String getCoordinate() { return escape(identifier) + &quot;/&quot; + escape(unit); }</span>
+<span class="fc" id="L35">	private static String escape(final String text) { return text.replace(&quot;%&quot;,&quot;%25&quot;).replace(&quot;/&quot;,&quot;%2F&quot;); }</span>
+	@Override
+	public boolean equals(final Object other) {
+<span class="nc bnc" id="L38" title="All 2 branches missed.">		if(this == other) { return true; }</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">		if(!(other instanceof MarketInput)) { return false; }</span>
+<span class="nc" id="L40">		final MarketInput input = (MarketInput)other;</span>
+<span class="nc bnc" id="L41" title="All 4 branches missed.">		return identifier.equals(input.identifier) &amp;&amp; unit.equals(input.unit);</span>
+	}
+	@Override
+<span class="nc" id="L44">	public int hashCode() { return 31*(31+identifier.hashCode())+unit.hashCode(); }</span>
+	@Override
+<span class="nc" id="L46">	public String toString() { return getCoordinate(); }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

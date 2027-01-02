@@ -100,7 +100,7 @@ public class CalibratedModel {
 
 <span class="fc bfc" id="L101" title="All 2 branches covered.">				for(int t = 0; t&lt;numberOfMaturities; t++) {</span>
 
-<span class="fc" id="L103">					final double[] currentStrikes = surface.getSmile(mats[t]).getStrikes();</span>
+<span class="fc" id="L103">					final double[] currentStrikes = surface.getSmile(mats[t]).getStrikesAsDouble();</span>
 
 <span class="fc" id="L105">					final EuropeanOptionSmile newPricer = pricer.getCloneWithModifiedParameters(mats[t],currentStrikes);</span>
 
@@ -111,20 +111,20 @@ public class CalibratedModel {
 
 <span class="pc bpc" id="L112" title="1 of 2 branches missed.">							if(targetConvention.equals(QuotingConvention.VOLATILITYLOGNORMAL)) {</span>
 								//we convert prices into lognormal volatilities
-<span class="fc" id="L114">								final double forward = surface.getEquityForwardCurve().getDiscountFactor(mats[t]);</span>
+<span class="fc" id="L114">								final double forward = surface.getEquityForwardCurve().getDiscountFactorAsDouble(mats[t]);</span>
 <span class="fc" id="L115">								final double optionMaturity =mats[t];</span>
 <span class="fc" id="L116">								final double optionStrike = currentStrikes[i];</span>
-<span class="fc" id="L117">								final double payoffUnit = surface.getDiscountCurve().getDiscountFactor(mats[t]);</span>
+<span class="fc" id="L117">								final double payoffUnit = surface.getDiscountCurve().getDiscountFactorAsDouble(mats[t]);</span>
 <span class="fc" id="L118">								final double optionValue = currentModelPrices.get(&quot;valuePerStrike&quot;).apply(optionStrike);</span>
 <span class="fc" id="L119">								vals.add(net.finmath.functions.AnalyticFormulas.blackScholesOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue));</span>
 
 
 <span class="pc bnc" id="L122" title="All 2 branches missed.">							}else if(targetConvention.equals(QuotingConvention.VOLATILITYNORMAL)) {</span>
 								//we convert prices into normal volatilities
-<span class="nc" id="L124">								final double forward = surface.getEquityForwardCurve().getDiscountFactor(mats[t]);</span>
+<span class="nc" id="L124">								final double forward = surface.getEquityForwardCurve().getDiscountFactorAsDouble(mats[t]);</span>
 <span class="nc" id="L125">								final double optionMaturity =mats[t];</span>
 <span class="nc" id="L126">								final double optionStrike = currentStrikes[i];</span>
-<span class="nc" id="L127">								final double payoffUnit = surface.getDiscountCurve().getDiscountFactor(mats[t]);</span>
+<span class="nc" id="L127">								final double payoffUnit = surface.getDiscountCurve().getDiscountFactorAsDouble(mats[t]);</span>
 <span class="nc" id="L128">								final double optionValue = currentModelPrices.get(&quot;valuePerStrike&quot;).apply(optionStrike);</span>
 <span class="nc" id="L129">								vals.add(net.finmath.functions.AnalyticFormulas.bachelierOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue));</span>
 <span class="nc" id="L130">							}else {</span>
@@ -173,12 +173,12 @@ public class CalibratedModel {
 
 <span class="fc bfc" id="L174" title="All 2 branches covered.">		for(int t = 0; t&lt;numberOfMaturities; t++) {</span>
 <span class="fc" id="L175">			final double mat = mats[t];</span>
-<span class="fc" id="L176">			final double[] myStrikes = surface.getSurface().get(mat).getStrikes();</span>
+<span class="fc" id="L176">			final double[] myStrikes = surface.getSurface().get(mat).getStrikesAsDouble();</span>
 
 <span class="fc" id="L178">			final OptionSmileData smileOfInterest = surface.getSurface().get(mat);</span>
 
 <span class="fc bfc" id="L180" title="All 2 branches covered.">			for(int k = 0; k &lt; myStrikes.length; k++) {</span>
-<span class="fc" id="L181">				vals.add(smileOfInterest.getSmile().get(myStrikes[k]).getValue());</span>
+<span class="fc" id="L181">				vals.add(smileOfInterest.getSmile().get(myStrikes[k]).getValueAsDouble());</span>
 			}
 
 		}
@@ -214,7 +214,7 @@ public class CalibratedModel {
 <span class="fc bfc" id="L214" title="All 2 branches covered.">		for(int t = 0; t&lt;numberOfMaturities; t++) {</span>
 <span class="fc" id="L215">			T = mats[t];</span>
 <span class="fc" id="L216">			final OptionSmileData currentSmile = surface.getSmile(mats[t]);</span>
-<span class="fc" id="L217">			final double[] currentStrikes = currentSmile.getStrikes();</span>
+<span class="fc" id="L217">			final double[] currentStrikes = currentSmile.getStrikesAsDouble();</span>
 
 <span class="fc" id="L219">			final EuropeanOptionSmile newPricer = pricer.getCloneWithModifiedParameters(mats[t],currentStrikes);</span>
 
@@ -223,24 +223,24 @@ public class CalibratedModel {
 
 <span class="fc bfc" id="L224" title="All 2 branches covered.">				for(int i = 0; i&lt;currentStrikes.length;i++) {</span>
 <span class="fc" id="L225">					K = currentStrikes[i];</span>
-<span class="fc" id="L226">					targetValue = currentSmile.getOption(currentStrikes[i]).getValue();</span>
+<span class="fc" id="L226">					targetValue = currentSmile.getOption(currentStrikes[i]).getValueAsDouble();</span>
 
 <span class="pc bpc" id="L228" title="1 of 2 branches missed.">					if(targetConvention.equals(QuotingConvention.VOLATILITYLOGNORMAL)) {</span>
 						//we convert prices into lognormal volatilities
-<span class="fc" id="L230">						final double forward = surface.getEquityForwardCurve().getDiscountFactor(mats[t]);</span>
+<span class="fc" id="L230">						final double forward = surface.getEquityForwardCurve().getDiscountFactorAsDouble(mats[t]);</span>
 <span class="fc" id="L231">						final double optionMaturity =mats[t];</span>
 <span class="fc" id="L232">						final double optionStrike = currentStrikes[i];</span>
-<span class="fc" id="L233">						final double payoffUnit = surface.getDiscountCurve().getDiscountFactor(mats[t]);</span>
+<span class="fc" id="L233">						final double payoffUnit = surface.getDiscountCurve().getDiscountFactorAsDouble(mats[t]);</span>
 <span class="fc" id="L234">						final double optionValue = currentModelPrices.get(&quot;valuePerStrike&quot;).apply(optionStrike);//currentModelPrices.get(currentStrikes[i]);</span>
 <span class="fc" id="L235">						value = net.finmath.functions.AnalyticFormulas.blackScholesOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue);</span>
 
 
 <span class="pc bnc" id="L238" title="All 2 branches missed.">					}else if(targetConvention.equals(QuotingConvention.VOLATILITYNORMAL)) {</span>
 						//we convert prices into normal volatilities
-<span class="nc" id="L240">						final double forward = surface.getEquityForwardCurve().getDiscountFactor(mats[t]);</span>
+<span class="nc" id="L240">						final double forward = surface.getEquityForwardCurve().getDiscountFactorAsDouble(mats[t]);</span>
 <span class="nc" id="L241">						final double optionMaturity =mats[t];</span>
 <span class="nc" id="L242">						final double optionStrike = currentStrikes[i];</span>
-<span class="nc" id="L243">						final double payoffUnit = surface.getDiscountCurve().getDiscountFactor(mats[t]);</span>
+<span class="nc" id="L243">						final double payoffUnit = surface.getDiscountCurve().getDiscountFactorAsDouble(mats[t]);</span>
 <span class="nc" id="L244">						final double optionValue = currentModelPrices.get(&quot;valuePerStrike&quot;).apply(optionStrike);//currentModelPrices.get(currentStrikes[i]);</span>
 <span class="nc" id="L245">						value = net.finmath.functions.AnalyticFormulas.bachelierOptionImpliedVolatility(forward, optionMaturity, optionStrike, payoffUnit, optionValue);</span>
 <span class="nc" id="L246">					}else {</span>

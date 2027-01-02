@@ -620,7 +620,7 @@ public class AsianOption implements FiniteDifferenceEquityProduct {
 <span class="nc" id="L620">			final CallOrPut callOrPut = option.getCallOrPut();</span>
 <span class="nc" id="L621">			final AsianStrike asianStrike = option.getAsianStrike();</span>
 
-<span class="nc" id="L623">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L623">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
 <span class="nc" id="L624">			final double delta = maturity - effectiveTime;</span>
 <span class="nc" id="L625">			final double discount = Math.exp(-r * delta);</span>
 
@@ -667,8 +667,8 @@ public class AsianOption implements FiniteDifferenceEquityProduct {
 <span class="nc" id="L667">			final CallOrPut callOrPut = option.getCallOrPut();</span>
 <span class="nc" id="L668">			final AsianStrike asianStrike = option.getAsianStrike();</span>
 
-<span class="nc" id="L670">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
-<span class="nc" id="L671">			final double q = -Math.log(getDividendYieldCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L670">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L671">			final double q = -Math.log(getDividendYieldCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
 <span class="nc" id="L672">			final double delta = maturity - effectiveTime;</span>
 <span class="nc" id="L673">			final double discount = Math.exp(-r * delta);</span>
 
@@ -804,7 +804,7 @@ public class AsianOption implements FiniteDifferenceEquityProduct {
 <span class="nc" id="L804">			final CallOrPut callOrPut = option.getCallOrPut();</span>
 <span class="nc" id="L805">			final AsianStrike asianStrike = option.getAsianStrike();</span>
 
-<span class="nc" id="L807">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L807">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
 <span class="nc" id="L808">			final double delta = maturity - effectiveTime;</span>
 <span class="nc" id="L809">			final double discount = Math.exp(-r * delta);</span>
 
@@ -851,8 +851,8 @@ public class AsianOption implements FiniteDifferenceEquityProduct {
 <span class="nc" id="L851">			final CallOrPut callOrPut = option.getCallOrPut();</span>
 <span class="nc" id="L852">			final AsianStrike asianStrike = option.getAsianStrike();</span>
 
-<span class="nc" id="L854">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
-<span class="nc" id="L855">			final double q = -Math.log(getDividendYieldCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L854">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L855">			final double q = -Math.log(getDividendYieldCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
 <span class="nc" id="L856">			final double delta = maturity - effectiveTime;</span>
 <span class="nc" id="L857">			final double discount = Math.exp(-r * delta);</span>
 
@@ -991,7 +991,7 @@ public class AsianOption implements FiniteDifferenceEquityProduct {
 <span class="nc" id="L991">			final CallOrPut callOrPut = option.getCallOrPut();</span>
 <span class="nc" id="L992">			final AsianStrike asianStrike = option.getAsianStrike();</span>
 
-<span class="nc" id="L994">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L994">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
 <span class="nc" id="L995">			final double delta = maturity - effectiveTime;</span>
 <span class="nc" id="L996">			final double discount = Math.exp(-r * delta);</span>
 
@@ -1038,8 +1038,8 @@ public class AsianOption implements FiniteDifferenceEquityProduct {
 <span class="nc" id="L1038">			final CallOrPut callOrPut = option.getCallOrPut();</span>
 <span class="nc" id="L1039">			final AsianStrike asianStrike = option.getAsianStrike();</span>
 
-<span class="nc" id="L1041">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
-<span class="nc" id="L1042">			final double q = -Math.log(getDividendYieldCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L1041">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L1042">			final double q = -Math.log(getDividendYieldCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
 <span class="nc" id="L1043">			final double delta = maturity - effectiveTime;</span>
 <span class="nc" id="L1044">			final double discount = Math.exp(-r * delta);</span>
 
@@ -1188,7 +1188,7 @@ public class AsianOption implements FiniteDifferenceEquityProduct {
 <span class="nc" id="L1188">			final CallOrPut callOrPut = option.getCallOrPut();</span>
 <span class="nc" id="L1189">			final AsianStrike asianStrike = option.getAsianStrike();</span>
 
-<span class="nc" id="L1191">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L1191">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
 <span class="nc" id="L1192">			final double delta = maturity - effectiveTime;</span>
 <span class="nc" id="L1193">			final double discount = Math.exp(-r * delta);</span>
 
@@ -1238,8 +1238,8 @@ public class AsianOption implements FiniteDifferenceEquityProduct {
 <span class="nc" id="L1238">			final CallOrPut callOrPut = option.getCallOrPut();</span>
 <span class="nc" id="L1239">			final AsianStrike asianStrike = option.getAsianStrike();</span>
 
-<span class="nc" id="L1241">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactor(time)) / time;</span>
-<span class="nc" id="L1242">			final double q = -Math.log(getDividendYieldCurve().getDiscountFactor(time)) / time;</span>
+<span class="nc" id="L1241">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactorAsDouble(time)) / time;</span>
+<span class="nc" id="L1242">			final double q = -Math.log(getDividendYieldCurve().getDiscountFactorAsDouble(time)) / time;</span>
 <span class="nc" id="L1243">			final double delta = maturity - time;</span>
 <span class="nc" id="L1244">			final double discount = Math.exp(-r * delta);</span>
 
@@ -1403,7 +1403,7 @@ public class AsianOption implements FiniteDifferenceEquityProduct {
 <span class="nc" id="L1403">			final CallOrPut callOrPut = option.getCallOrPut();</span>
 <span class="nc" id="L1404">			final AsianStrike asianStrike = option.getAsianStrike();</span>
 
-<span class="nc" id="L1406">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L1406">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
 <span class="nc" id="L1407">			final double delta = maturity - effectiveTime;</span>
 <span class="nc" id="L1408">			final double discount = Math.exp(-r * delta);</span>
 
@@ -1466,8 +1466,8 @@ public class AsianOption implements FiniteDifferenceEquityProduct {
 <span class="nc" id="L1466">			final CallOrPut callOrPut = option.getCallOrPut();</span>
 <span class="nc" id="L1467">			final AsianStrike asianStrike = option.getAsianStrike();</span>
 
-<span class="nc" id="L1469">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
-<span class="nc" id="L1470">			final double q = -Math.log(getDividendYieldCurve().getDiscountFactor(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L1469">			final double r = -Math.log(getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
+<span class="nc" id="L1470">			final double q = -Math.log(getDividendYieldCurve().getDiscountFactorAsDouble(effectiveTime)) / effectiveTime;</span>
 <span class="nc" id="L1471">			final double delta = maturity - effectiveTime;</span>
 <span class="nc" id="L1472">			final double discount = Math.exp(-r * delta);</span>
 

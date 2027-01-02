@@ -65,7 +65,7 @@ implements FiniteDifferenceBoundary {
 <span class="nc" id="L65">			time = Math.max(time, EPSILON);</span>
 
 <span class="nc" id="L67">			final double discountFactorRiskFree =</span>
-<span class="nc" id="L68">					model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L68">					model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L69">			final double riskFreeRate =</span>
 <span class="nc" id="L70">					-Math.log(discountFactorRiskFree) / time;</span>
 
@@ -101,12 +101,12 @@ implements FiniteDifferenceBoundary {
 <span class="nc" id="L101">			time = Math.max(time, EPSILON);</span>
 
 <span class="nc" id="L103">			final double discountFactorRiskFree =</span>
-<span class="nc" id="L104">					model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L104">					model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L105">			final double riskFreeRate =</span>
 <span class="nc" id="L106">					-Math.log(discountFactorRiskFree) / time;</span>
 
 <span class="nc" id="L108">			final double discountFactorDividend =</span>
-<span class="nc" id="L109">					model.getDividendYieldCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L109">					model.getDividendYieldCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L110">			final double dividendYieldRate =</span>
 <span class="nc" id="L111">					-Math.log(discountFactorDividend) / time;</span>
 

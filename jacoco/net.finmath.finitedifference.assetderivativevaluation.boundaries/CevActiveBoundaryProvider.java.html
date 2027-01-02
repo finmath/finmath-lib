@@ -78,7 +78,7 @@ public class CevActiveBoundaryProvider implements TwoStateActiveBoundaryProvider
 	@Override
 	public double getLowerBoundaryValue(final double time, final double stateVariable) {
 <span class="nc" id="L80">		final double t = Math.max(time, EPSILON);</span>
-<span class="nc" id="L81">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(t);</span>
+<span class="nc" id="L81">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(t);</span>
 <span class="nc" id="L82">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / t;</span>
 
 <span class="nc bnc" id="L84" title="All 2 branches missed.">		if (callOrPut == CallOrPut.CALL) {</span>
@@ -91,7 +91,7 @@ public class CevActiveBoundaryProvider implements TwoStateActiveBoundaryProvider
 	@Override
 	public double getUpperBoundaryValue(final double time, final double stateVariable) {
 <span class="nc" id="L93">		final double t = Math.max(time, EPSILON);</span>
-<span class="nc" id="L94">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(t);</span>
+<span class="nc" id="L94">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(t);</span>
 <span class="nc" id="L95">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / t;</span>
 
 <span class="nc bnc" id="L97" title="All 2 branches missed.">		if (callOrPut == CallOrPut.CALL) {</span>

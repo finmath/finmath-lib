@@ -148,8 +148,8 @@ public class BarrierOptionSabrModelBoundary implements FiniteDifferenceBoundary 
 <span class="nc" id="L148">		final double maturity = option.getMaturity();</span>
 <span class="nc" id="L149">		final double tau = Math.max(maturity - evaluationTime, 0.0);</span>
 
-<span class="nc" id="L151">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(tau);</span>
-<span class="nc" id="L152">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactor(tau);</span>
+<span class="nc" id="L151">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(tau);</span>
+<span class="nc" id="L152">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactorAsDouble(tau);</span>
 
 <span class="nc" id="L154">		final double discountedForwardLikeSpot = stock * discountFactorDividend;</span>
 <span class="nc" id="L155">		final double discountedStrike = option.getStrike() * discountFactorRiskFree;</span>

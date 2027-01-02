@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CDSScheduleGenerator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.cds</a> &gt; <span class="el_source">CDSScheduleGenerator.java</span></div><h1>CDSScheduleGenerator.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.cds;
+
+import java.time.LocalDate;
+import java.time.Month;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.regex.Pattern;
+
+import net.finmath.time.Period;
+import net.finmath.time.ScheduleFromPeriods;
+import net.finmath.time.businessdaycalendar.BusinessdayCalendar;
+import net.finmath.time.businessdaycalendar.BusinessdayCalendar.DateRollConvention;
+import net.finmath.time.businessdaycalendar.BusinessdayCalendarAny;
+import net.finmath.time.daycount.DayCountConvention_ACT_360;
+
+/**
+ * Generates quarterly ACT/360 premium schedules for standard single-name {@link CDS} contracts.
+ * The &lt;a href=&quot;https://www.isda.org/a/vGiDE/amend-single-name-on-the-run-frequency-faq-revised-as-of-12-10.pdf&quot;&gt;2015 ISDA roll convention&lt;/a&gt;
+ * applies to all supplied trade dates. The maturity calculation follows Alessandro Gnoatto's
+ * &lt;a href=&quot;https://github.com/finmath/finmath-lib/issues/72&quot;&gt;example in issue 72&lt;/a&gt;.
+ *
+ * @author Christian Fries
+ */
+public final class CDSScheduleGenerator {
+
+	// Require explicit units. The general calendar parser also accepts ACT/365 year fractions.
+<span class="fc" id="L28">	private static final Pattern TENOR = Pattern.compile(&quot;(?i)(\\d+(DAYS|WEEKS|MONTHS|YEARS|[DWMY])(\\s+|$))+&quot;);</span>
+
+	private CDSScheduleGenerator() { }
+
+	/**
+	 * @param tradeDate The trade date.
+	 * @return The most recent March 20 or September 20 on or before the trade date.
+	 */
+	public static LocalDate getPreviousRollDate(final LocalDate tradeDate) {
+<span class="fc" id="L37">		final LocalDate march = LocalDate.of(tradeDate.getYear(), Month.MARCH, 20);</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">		if(tradeDate.isBefore(march)) {</span>
+<span class="fc" id="L39">			return march.minusMonths(6);</span>
+		}
+<span class="fc" id="L41">		final LocalDate september = march.plusMonths(6);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">		return tradeDate.isBefore(september) ? march : september;</span>
+	}
+
+	/**
+	 * @param tradeDate The trade date.
+	 * @return The unadjusted June 20 or December 20 from which the tenor is measured.
+	 */
+	public static LocalDate getFirstImmDateAfterRoll(final LocalDate tradeDate) {
+<span class="fc" id="L50">		return getPreviousRollDate(tradeDate).plusMonths(3);</span>
+	}
+
+	/**
+	 * @param tradeDate The trade date.
+	 * @param tenor A date offset to a quarterly CDS date, e.g. &quot;3M&quot;, &quot;5Y&quot; or &quot;1Y 3M&quot;.
+	 *              The &quot;0M&quot; contract is available only until its maturity.
+	 * @return The unadjusted maturity date.
+	 * @throws IllegalArgumentException If the maturity is not a quarterly CDS date after the trade date.
+	 */
+	public static LocalDate getMaturityDate(final LocalDate tradeDate, final String tenor) {
+<span class="pc bpc" id="L61" title="1 of 4 branches missed.">		if(tenor == null || !TENOR.matcher(tenor.trim()).matches()) {</span>
+<span class="fc" id="L62">			throw new IllegalArgumentException(&quot;Invalid CDS tenor &quot; + tenor);</span>
+		}
+<span class="fc" id="L64">		final LocalDate anchor = getFirstImmDateAfterRoll(tradeDate);</span>
+<span class="fc" id="L65">		final LocalDate maturity = new BusinessdayCalendarAny().getDateFromDateAndOffsetCode(anchor, tenor);</span>
+<span class="pc bpc" id="L66" title="1 of 4 branches missed.">		if(maturity.getDayOfMonth() != 20 || maturity.getMonthValue() % 3 != 0) {</span>
+<span class="fc" id="L67">			throw new IllegalArgumentException(&quot;Expected a quarterly CDS maturity for tenor &quot; + tenor);</span>
+		}
+<span class="fc bfc" id="L69" title="All 2 branches covered.">		if(!maturity.isAfter(tradeDate)) {</span>
+<span class="fc" id="L70">			throw new IllegalArgumentException(&quot;CDS has already matured on &quot; + maturity);</span>
+		}
+<span class="fc" id="L72">		return maturity;</span>
+	}
+
+	/**
+	 * Creates a premium schedule with the trade date as reference date.
+	 *
+	 * @param tradeDate The trade date.
+	 * @param tenor The CDS tenor, e.g. &quot;5Y&quot;.
+	 * @param calendar The business day calendar for coupon payments.
+	 * @return The schedule for use with {@link CDS}.
+	 */
+	public static ScheduleFromPeriods createSchedule(final LocalDate tradeDate, final String tenor, final BusinessdayCalendar calendar) {
+<span class="fc" id="L84">		return createSchedule(tradeDate, tradeDate, tenor, calendar);</span>
+	}
+
+	/**
+	 * Creates a &lt;a href=&quot;https://www.cdsmodel.com/assets/cds-model/docs/Standard%20CDS%20Contract%20Specification.pdf&quot;&gt;standard CDS premium schedule&lt;/a&gt;.
+	 * Accrual starts on the last adjusted coupon date on or before trade plus one calendar day.
+	 * Payments and intermediate accrual boundaries move to the next business day if necessary.
+	 * The final period ends on the unadjusted maturity. {@link CDS} includes that day
+	 * when valuing the final premium.
+	 *
+	 * @param referenceDate The date corresponding to time zero.
+	 * @param tradeDate The trade date used to select the contract and first coupon.
+	 * @param tenor The CDS tenor, e.g. &quot;5Y&quot;.
+	 * @param calendar The business day calendar for coupon payments.
+	 * @return The schedule for use with {@link CDS}.
+	 */
+	public static ScheduleFromPeriods createSchedule(final LocalDate referenceDate, final LocalDate tradeDate, final String tenor, final BusinessdayCalendar calendar) {
+<span class="fc" id="L101">		final LocalDate stepInDate = tradeDate.plusDays(1);</span>
+<span class="fc" id="L102">		final List&lt;Period&gt; periods = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L103">		LocalDate couponDate = getMaturityDate(tradeDate, tenor);</span>
+<span class="fc" id="L104">		LocalDate periodEnd = couponDate;</span>
+<span class="fc" id="L105">		LocalDate payment = calendar.getAdjustedDate(couponDate, DateRollConvention.FOLLOWING);</span>
+		do {
+<span class="fc" id="L107">			couponDate = couponDate.minusMonths(3);</span>
+<span class="fc" id="L108">			final LocalDate periodStart = calendar.getAdjustedDate(couponDate, DateRollConvention.FOLLOWING);</span>
+<span class="fc" id="L109">			periods.add(new Period(periodStart, payment, periodStart, periodEnd));</span>
+<span class="fc" id="L110">			periodEnd = periodStart;</span>
+<span class="fc" id="L111">			payment = periodStart;</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">		} while(periodEnd.isAfter(stepInDate));</span>
+
+<span class="fc" id="L114">		Collections.reverse(periods);</span>
+<span class="fc" id="L115">		return new ScheduleFromPeriods(referenceDate, periods, new DayCountConvention_ACT_360());</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

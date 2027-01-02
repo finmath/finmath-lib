@@ -64,7 +64,7 @@ public class EuropeanOptionVarianceGammaModelBoundary implements FiniteDifferenc
 
 <span class="fc" id="L65">		time = Math.max(time, EPSILON);</span>
 
-<span class="fc" id="L67">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="fc" id="L67">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="fc" id="L68">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;</span>
 
 <span class="fc" id="L70">		final double strike = option.getStrike();</span>
@@ -94,10 +94,10 @@ public class EuropeanOptionVarianceGammaModelBoundary implements FiniteDifferenc
 
 <span class="fc" id="L95">		time = Math.max(time, EPSILON);</span>
 
-<span class="fc" id="L97">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="fc" id="L97">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="fc" id="L98">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;</span>
 
-<span class="fc" id="L100">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactor(time);</span>
+<span class="fc" id="L100">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactorAsDouble(time);</span>
 <span class="fc" id="L101">		final double dividendYieldRate = -Math.log(discountFactorDividend) / time;</span>
 
 <span class="fc" id="L103">		final double strike = option.getStrike();</span>

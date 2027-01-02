@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OptionQuoteConversion.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatilities</a> &gt; <span class="el_source">OptionQuoteConversion.java</span></div><h1>OptionQuoteConversion.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatilities;
+
+import net.finmath.functions.AnalyticFormulas;
+import net.finmath.functions.NormalDistribution;
+import net.finmath.montecarlo.RandomVariableFromDoubleArray;
+import net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiable;
+import net.finmath.stochastic.RandomVariable;
+
+/**
+ * Black/Bachelier call prices and implied volatilities with explicit first-order rules.
+ * Primitive kernels are evaluated independently on each path. Their analytic partials
+ * are attached by a local linearization, preserving active forward, volatility/price,
+ * strike and payoff-unit dependencies. This is a first-order boundary, not a
+ * higher-order AD implementation. Maturity is passive.
+ *
+ * &lt;p&gt;Zero maturity/volatility prices use intrinsic value, with half delta at the
+ * money and the right volatility derivative at zero volatility. Implied volatility
+ * requires positive maturity, positive payoff unit and, for selected inputs, a price strictly above intrinsic,
+ * and vega greater than 1E-14 in price units. Passive intrinsic prices return the
+ * conventional minimum implied volatility zero; this is a value-only reporting
+ * convention, not a valid derivative at an unidentifiable inversion. Invalid or degenerate inversions throw
+ * rather than returning an unqualified gradient. Black inversion additionally
+ * requires positive forward/strike and price below the forward payoff.&lt;/p&gt;
+ */
+public final class OptionQuoteConversion {
+	private OptionQuoteConversion() { }
+
+	/**
+	 * Price a call using Black or Bachelier.
+	 * @param forward Forward observation.
+	 * @param volatility Volatility in decimal lognormal or absolute normal units.
+	 * @param maturity Passive option maturity.
+	 * @param strike Strike (may be active for calibration).
+	 * @param payoffUnit Discount factor times accrual/notional.
+	 * @param lognormal True for Black, false for Bachelier.
+	 * @return Price with connected first-order partials.
+	 */
+	public static RandomVariable price(final RandomVariable forward, final RandomVariable volatility, final double maturity,
+			final RandomVariable strike, final RandomVariable payoffUnit, final boolean lognormal) {
+<span class="fc" id="L40">		return evaluate(forward, volatility, maturity, strike, payoffUnit, lognormal, false);</span>
+	}
+
+	/**
+	 * Invert a call price using implicit differentiation of the pricing equation.
+	 * @param forward Forward observation.
+	 * @param price Option price.
+	 * @param maturity Passive positive maturity.
+	 * @param strike Strike.
+	 * @param payoffUnit Discount factor times accrual/notional.
+	 * @param lognormal True for Black, false for Bachelier.
+	 * @return Implied volatility with dSigma=(dPrice-dV/dF dF-dV/dK dK-dV/dU dU)/vega.
+	 */
+	public static RandomVariable impliedVolatility(final RandomVariable forward, final RandomVariable price, final double maturity,
+			final RandomVariable strike, final RandomVariable payoffUnit, final boolean lognormal) {
+<span class="fc" id="L55">		return evaluate(forward, price, maturity, strike, payoffUnit, lognormal, true);</span>
+	}
+
+	private static RandomVariable evaluate(final RandomVariable forward, final RandomVariable value, final double maturity,
+			final RandomVariable strike, final RandomVariable payoffUnit, final boolean lognormal, final boolean inverse) {
+<span class="pc bpc" id="L60" title="3 of 8 branches missed.">		if(!Double.isFinite(maturity) || maturity &lt; 0 || (inverse &amp;&amp; maturity == 0)) {</span>
+<span class="nc" id="L61">			throw new IllegalArgumentException(&quot;Invalid option maturity.&quot;);</span>
+		}
+<span class="fc" id="L63">		final RandomVariable[] inputs = {forward, value, strike, payoffUnit};</span>
+<span class="fc" id="L64">		int paths = 1;</span>
+<span class="fc" id="L65">		double time = Double.NEGATIVE_INFINITY;</span>
+<span class="fc" id="L66">		boolean deterministic = true;</span>
+<span class="fc" id="L67">		boolean active = false;</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">		for(final RandomVariable input : inputs) {</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">			if(input == null) { throw new IllegalArgumentException(&quot;Null option input.&quot;); }</span>
+<span class="fc" id="L70">			active |= input instanceof RandomVariableDifferentiable;</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">			if(!input.isDeterministic()) {</span>
+<span class="pc bpc" id="L72" title="1 of 4 branches missed.">				if(!deterministic &amp;&amp; paths != input.size()) { throw new IllegalArgumentException(&quot;Inconsistent scenario dimensions.&quot;); }</span>
+<span class="fc" id="L73">				deterministic = false;</span>
+<span class="fc" id="L74">				paths = input.size();</span>
+			}
+<span class="fc" id="L76">			time = Math.max(time, input.getFiltrationTime());</span>
+		}
+<span class="fc" id="L78">		final double[] values = new double[paths];</span>
+<span class="fc" id="L79">		final double[][] partials = new double[4][paths];</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">		for(int path=0; path&lt;paths; path++) {</span>
+<span class="fc" id="L81">			final double f=forward.get(path), x=value.get(path), k=strike.get(path), unit=payoffUnit.get(path);</span>
+<span class="pc bpc" id="L82" title="6 of 14 branches missed.">			if(!Double.isFinite(f) || !Double.isFinite(x) || !Double.isFinite(k) || !Double.isFinite(unit) || unit &lt;= 0 || (lognormal &amp;&amp; f &lt;= 0)) {</span>
+<span class="nc" id="L83">				throw new IllegalArgumentException(&quot;Invalid option input on path &quot; + path);</span>
+			}
+<span class="fc" id="L85">			double sigma = x;</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">			if(inverse) {</span>
+<span class="fc" id="L87">				final double intrinsic = unit*Math.max(f-k,0);</span>
+<span class="pc bpc" id="L88" title="1 of 8 branches missed.">				if(!active &amp;&amp; x == intrinsic &amp;&amp; (!lognormal || k &gt; 0)) {</span>
+					// Passive reporting convention: zero is the smallest volatility consistent
+					// with a rounded intrinsic price. Its derivative is not identified.
+<span class="fc" id="L91">					values[path] = 0;</span>
+<span class="fc" id="L92">					continue;</span>
+				}
+<span class="pc bpc" id="L94" title="1 of 12 branches missed.">				if(x &lt; intrinsic || (active &amp;&amp; x == intrinsic) || (lognormal &amp;&amp; (k&lt;=0 || x&gt;=unit*f))) {</span>
+<span class="fc" id="L95">					throw new IllegalArgumentException(&quot;Price outside strictly invertible option range on path &quot; + path);</span>
+				}
+<span class="fc bfc" id="L97" title="All 2 branches covered.">				sigma = lognormal ? AnalyticFormulas.blackScholesOptionImpliedVolatility(f,maturity,k,unit,x)</span>
+<span class="fc" id="L98">						: AnalyticFormulas.bachelierOptionImpliedVolatility(f,maturity,k,unit,x);</span>
+			}
+<span class="pc bpc" id="L100" title="2 of 4 branches missed.">			if(!Double.isFinite(sigma) || sigma &lt; 0) { throw new IllegalArgumentException(&quot;Invalid volatility on path &quot; + path); }</span>
+<span class="fc" id="L101">			final double[] kernel = kernel(f,sigma,maturity,k,unit,lognormal);</span>
+<span class="fc bfc" id="L102" title="All 4 branches covered.">			for(final double entry : kernel) { if(!Double.isFinite(entry)) { throw new IllegalArgumentException(&quot;Nonfinite option kernel; rescale inputs on path &quot; + path); } }</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">			if(inverse) {</span>
+<span class="pc bpc" id="L104" title="2 of 6 branches missed.">				if((active &amp;&amp; kernel[2] &lt;= 1E-14) || Math.abs(kernel[0]-x)&gt;1E-10*Math.max(1,Math.abs(x))) {</span>
+<span class="nc" id="L105">					throw new IllegalArgumentException(&quot;Ill-conditioned or unconverged volatility inversion on path &quot; + path);</span>
+				}
+<span class="fc" id="L107">				values[path] = sigma;</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">				if(!active) { continue; }</span>
+<span class="fc" id="L109">				partials[0][path] = -kernel[1]/kernel[2];</span>
+<span class="fc" id="L110">				partials[1][path] = 1/kernel[2];</span>
+<span class="fc" id="L111">				partials[2][path] = -kernel[3]/kernel[2];</span>
+<span class="fc" id="L112">				partials[3][path] = -kernel[4]/kernel[2];</span>
+			} else {
+<span class="fc" id="L114">				values[path] = kernel[0];</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">				for(int i=0; i&lt;4; i++) { partials[i][path] = kernel[i+1]; }</span>
+			}
+		}
+		// Passive scalar observations must not override a selected array backend.
+		// For genuinely mixed backends follow their declared RV dispatch priority,
+		// retaining input order at equal priority.
+<span class="fc" id="L121">		RandomVariable backend=forward.getValues();</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">		for(final RandomVariable input:inputs) {</span>
+<span class="fc" id="L123">			final RandomVariable candidate=input.getValues();</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">			if(candidate instanceof RandomVariableDifferentiable) { throw new IllegalArgumentException(&quot;Differentiable backend must expose passive getValues() at the option-kernel boundary.&quot;); }</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">			if(candidate.getTypePriority()&gt;backend.getTypePriority()) { backend=candidate; }</span>
+		}
+<span class="fc" id="L127">		RandomVariable result = backend.mult(0).add(variable(time,values,deterministic));</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">		for(int i=0; i&lt;inputs.length; i++) {</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">			if(inputs[i] instanceof RandomVariableDifferentiable) {</span>
+				// Explicit first-order primitive-kernel boundary. Never use determinism to remove activity.
+<span class="fc" id="L131">				final RandomVariable underlying = ((RandomVariableDifferentiable)inputs[i]).getValues();</span>
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">				if(underlying instanceof RandomVariableDifferentiable) { throw new IllegalArgumentException(&quot;Differentiable backend must expose passive getValues() at the option-kernel boundary.&quot;); }</span>
+<span class="fc" id="L133">				result = inputs[i].sub(underlying).mult(variable(time,partials[i],deterministic)).add(result);</span>
+			}
+		}
+<span class="fc" id="L136">		return result;</span>
+	}
+
+	private static RandomVariable variable(final double time, final double[] values, final boolean deterministic) {
+<span class="fc bfc" id="L140" title="All 2 branches covered.">		return deterministic ? new RandomVariableFromDoubleArray(time,values[0]) : new RandomVariableFromDoubleArray(time,values);</span>
+	}
+
+	private static double[] kernel(final double f, final double sigma, final double maturity, final double k, final double unit, final boolean black) {
+<span class="fc" id="L144">		final double rootTime=Math.sqrt(maturity), standardDeviation=sigma*rootTime;</span>
+<span class="pc bpc" id="L145" title="1 of 6 branches missed.">		if(standardDeviation == 0 || (black &amp;&amp; k &lt;= 0)) {</span>
+<span class="fc bfc" id="L146" title="All 4 branches covered.">			final double delta = f&gt;k ? 1 : f&lt;k ? 0 : 0.5;</span>
+<span class="pc bpc" id="L147" title="1 of 4 branches missed.">			final double vega = f==k ? unit*rootTime*(black ? f : 1)/Math.sqrt(2*Math.PI) : 0;</span>
+<span class="fc" id="L148">			return new double[] {unit*Math.max(f-k,0),unit*delta,vega,-unit*delta,Math.max(f-k,0)};</span>
+		}
+<span class="fc bfc" id="L150" title="All 2 branches covered.">		final double d1=black ? (Math.log(f)-Math.log(k))/standardDeviation+standardDeviation/2 : (f-k)/standardDeviation;</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">		final double d2=black ? d1-standardDeviation : d1;</span>
+<span class="fc" id="L152">		final double n1=NormalDistribution.cumulativeDistribution(d1), n2=NormalDistribution.cumulativeDistribution(d2);</span>
+<span class="fc" id="L153">		final double density=Math.exp(-d1*d1/2)/Math.sqrt(2*Math.PI);</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">		final double undiscounted=black ? f*n1-k*n2 : (f-k)*n1+standardDeviation*density;</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">		return new double[] {unit*undiscounted,unit*n1,unit*rootTime*density*(black ? f : 1),-unit*n2,undiscounted};</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

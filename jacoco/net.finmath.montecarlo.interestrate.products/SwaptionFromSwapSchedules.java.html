@@ -115,7 +115,7 @@ public class SwaptionFromSwapSchedules extends AbstractTermStructureMonteCarloPr
 		 */
 
 		// Use analytic formula to calculate the options black/bachelier implied vol using the MC price from above:
-<span class="nc" id="L118">		final double atmSwaprate 	= net.finmath.marketdata.products.Swap.getForwardSwapRate(scheduleFixedLeg, scheduleFloatLeg, model.getModel().getForwardRateCurve(), model.getModel().getAnalyticModel());</span>
+<span class="nc" id="L118">		final double atmSwaprate 	= net.finmath.marketdata.products.Swap.getForwardSwapRateAsDouble(scheduleFixedLeg, scheduleFloatLeg, model.getModel().getForwardRateCurve(), model.getModel().getAnalyticModel());</span>
 <span class="nc" id="L119">		final double forward = atmSwaprate;</span>
 <span class="nc" id="L120">		final double optionStrike = swaprate;</span>
 <span class="nc" id="L121">		final double optionMaturity = FloatingpointDate.getFloatingPointDateFromDate(modelReferenceDate, exerciseDate);</span>
@@ -126,7 +126,7 @@ public class SwaptionFromSwapSchedules extends AbstractTermStructureMonteCarloPr
 		}
 <span class="nc" id="L127">		swapTenor[scheduleFixedLeg.getNumberOfPeriods()] = scheduleFixedLeg.getPayment(scheduleFixedLeg.getNumberOfPeriods() - 1);</span>
 
-<span class="nc" id="L129">		final double swapAnnuity      = SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor), model.getModel().getDiscountCurve());</span>
+<span class="nc" id="L129">		final double swapAnnuity      = SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor), model.getModel().getDiscountCurve());</span>
 
 <span class="nc bnc" id="L131" title="All 5 branches missed.">		switch(valueUnit) {</span>
 		case VALUE:

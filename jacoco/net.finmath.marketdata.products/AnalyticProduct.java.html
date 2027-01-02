@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AnalyticProduct.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.products</a> &gt; <span class="el_source">AnalyticProduct.java</span></div><h1>AnalyticProduct.java</h1><pre class="source lang-java linenums">/*
+ * (c) Copyright Christian P. Fries, Germany. Contact: email@christian-fries.de.
+ *
+ * Created on 26.11.2012
+ */
+package net.finmath.marketdata.products;
+
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.modelling.Model;
+import net.finmath.modelling.Product;
+import net.finmath.stochastic.RandomVariable;
+
+/**
+ * A product valued against an {@link AnalyticModel}. Implement the random-variable
+ * valuation to support both scalar callers and callers requesting sensitivities.
+ *
+ * @author Christian Fries
+ * @version 1.0
+ */
+@FunctionalInterface
+public interface AnalyticProduct extends Product {
+
+	/**
+	 * Return the product value, retaining selected input dependencies and scenarios.
+	 *
+	 * @param evaluationTime The evaluation time as double. Cash flows prior and including this time are not considered.
+	 * @param model The model under which the product is valued.
+	 * @return The value of the product using the given model.
+	 */
+	RandomVariable getValue(double evaluationTime, AnalyticModel model);
+
+	/**
+	 * Returns the passive deterministic product value.
+	 * @param evaluationTime The evaluation time.
+	 * @param model The analytic model.
+	 * @return The value as a double.
+	 * @throws IllegalArgumentException If the value has AAD dependencies or scenarios.
+	 */
+	default double getValueAsDouble(double evaluationTime, AnalyticModel model) {
+<span class="fc" id="L41">		return ScalarAdapter.toDouble(getValue(evaluationTime, model));</span>
+	}
+
+	/** Evaluate this product through the common modelling interface. */
+	@Override
+	default RandomVariable getValue(final double evaluationTime, final Model model) {
+<span class="fc bfc" id="L47" title="All 2 branches covered.">		if(!(model instanceof AnalyticModel)) {</span>
+<span class="fc" id="L48">			throw new IllegalArgumentException(&quot;An analytic product requires an AnalyticModel.&quot;);</span>
+		}
+<span class="fc" id="L50">		return getValue(evaluationTime, (AnalyticModel)model);</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

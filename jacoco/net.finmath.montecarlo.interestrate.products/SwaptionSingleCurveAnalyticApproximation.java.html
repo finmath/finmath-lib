@@ -173,14 +173,14 @@ public class SwaptionSingleCurveAnalyticApproximation extends AbstractTermStruct
 		// Calculate discount factor at swap start
 <span class="fc" id="L174">		discountFactors[0] = 1.0;</span>
 <span class="fc bfc" id="L175" title="All 2 branches covered.">		for(int liborPeriodIndex = 0; liborPeriodIndex &lt; swapStartIndex; liborPeriodIndex++) {</span>
-<span class="fc" id="L176">			final double libor = forwardCurve.getForward(null, liborPeriodDiscretization.getTime(liborPeriodIndex));</span>
+<span class="fc" id="L176">			final double libor = forwardCurve.getForwardAsDouble(null, liborPeriodDiscretization.getTime(liborPeriodIndex));</span>
 <span class="fc" id="L177">			final double liborPeriodLength = liborPeriodDiscretization.getTimeStep(liborPeriodIndex);</span>
 <span class="fc" id="L178">			discountFactors[0] /= 1 + libor * liborPeriodLength;</span>
 		}
 
 		// Calculate discount factors for swap period ends (used for swap annuity)
 <span class="fc bfc" id="L182" title="All 2 branches covered.">		for(int liborPeriodIndex = swapStartIndex; liborPeriodIndex &lt; swapEndIndex; liborPeriodIndex++) {</span>
-<span class="fc" id="L183">			final double libor = forwardCurve.getForward(null, liborPeriodDiscretization.getTime(liborPeriodIndex));</span>
+<span class="fc" id="L183">			final double libor = forwardCurve.getForwardAsDouble(null, liborPeriodDiscretization.getTime(liborPeriodIndex));</span>
 <span class="fc" id="L184">			final double liborPeriodLength = liborPeriodDiscretization.getTimeStep(liborPeriodIndex);</span>
 
 <span class="fc" id="L186">			forwardRates[liborPeriodIndex-swapStartIndex]       = libor;</span>

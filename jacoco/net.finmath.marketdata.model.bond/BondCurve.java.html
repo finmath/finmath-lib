@@ -1,165 +1,107 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BondCurve.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.bond</a> &gt; <span class="el_source">BondCurve.java</span></div><h1>BondCurve.java</h1><pre class="source lang-java linenums">/*
- * (c) Copyright finmath.net, Germany. Contact: info@finmath.net.
- *
- * Created on 01.06.2018
- */
-package net.finmath.marketdata.model.bond;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BondCurve.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.bond</a> &gt; <span class="el_source">BondCurve.java</span></div><h1>BondCurve.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.bond;
+
+import net.finmath.marketdata.internal.ScalarAdapter;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.AbstractCurve;
 import net.finmath.marketdata.model.curves.Curve;
 import net.finmath.marketdata.model.curves.CurveBuilder;
+import net.finmath.marketdata.model.curves.DiscountCurve;
+import net.finmath.stochastic.RandomVariable;
 
 /**
- * Implements the bond curve as a curve object, see {@link net.finmath.marketdata.model.curves.Curve}.
- *
- * The bond curve is built as a product of a given reference discount curve and spread curve.
- * Since it is not clear in general if the reference curve or the spread curve are given in terms of
- * discount factors or zero rates, this class distinguishes between all possible cases of types.
- *
- * For the curve types provided see {@link net.finmath.marketdata.model.bond.BondCurve.Type}.
- *
- * @author Moritz Scherrmann
- * @version 1.0
+ * Product of reference and spread curves, each represented by discount factors or
+ * zero rates. Embedded curve parameters are ordered reference first, spread second.
+ * All transformations preserve dependencies and pass the model to both children.
+ * Unlike the primitive baseline, name and reference date use the initialized base
+ * fields instead of uninitialized shadow fields.
  */
-public class BondCurve extends AbstractCurve  {
-
+public class BondCurve extends AbstractCurve implements DiscountCurve {
 	private static final long serialVersionUID = -7832169179168188306L;
-
-	/**
-	 * Possible curve types, where the first term stands for the reference discount curve and the
-	 * second term stands for the spread curve.
-	 *
-	 * Example:
-	 * &quot;DISCOUNTFACTOR_ZERORATE&quot; means that the &quot;getValue&quot; method of the reference discount curve returns a value expressed as
-	 * discount factor and the &quot;getValue&quot; method of the spread curve returns a value expressed as
-	 * zero rate.
-	 *
-	 * @author Moritz Scherrmann
-	 */
-<span class="nc" id="L42">	public enum Type {</span>
-<span class="nc" id="L43">		DISCOUNTFACTOR_DISCOUNTFACTOR,</span>
-<span class="nc" id="L44">		ZERORATE_DISCOUNTFACTOR,</span>
-<span class="nc" id="L45">		DISCOUNTFACTOR_ZERORATE,</span>
-<span class="nc" id="L46">		ZERORATE_ZERORATE,</span>
+	/** Representation of reference and spread curves, respectively. */
+<span class="fc" id="L25">	public enum Type {</span>
+<span class="fc" id="L26">		DISCOUNTFACTOR_DISCOUNTFACTOR, ZERORATE_DISCOUNTFACTOR,</span>
+<span class="fc" id="L27">		DISCOUNTFACTOR_ZERORATE, ZERORATE_ZERORATE</span>
 	}
-
-	private String name;
-	private LocalDate referenceDate;
 	private final Curve referenceCurve;
 	private final Curve spreadCurve;
 	private final Type type;
 
-	/**
-	 * Creates a bond curve.
-	 *
-	 * @param name Name of the curve.
-	 * @param referenceDate The reference date for this curve, i.e., the date which defined t=0.
-	 * @param referenceCurve The reference discount curve.
-	 * @param spreadCurve The given spread curve.
-	 * @param type The types of the given curves &quot;referenceCurve&quot; and &quot;spreadCurve&quot; (discount factor or zero rate)
-	 */
-	public BondCurve(
-			final String name,
-			final LocalDate referenceDate,
-			final Curve referenceCurve,
-			final Curve spreadCurve,
-			final Type type
-			) {
-<span class="nc" id="L71">		super(name,referenceDate);</span>
-<span class="nc" id="L72">		this.referenceCurve=referenceCurve;</span>
-<span class="nc" id="L73">		this.spreadCurve=spreadCurve;</span>
-<span class="nc" id="L74">		this.type=type;</span>
-<span class="nc" id="L75">	}</span>
+	/** Creates a bond curve with dependency-preserving embedded component curves. */
+	public BondCurve(final String name, final LocalDate referenceDate, final Curve referenceCurve, final Curve spreadCurve, final Type type) {
+<span class="fc" id="L35">		super(name, referenceDate);</span>
+<span class="fc" id="L36">		this.referenceCurve = referenceCurve;</span>
+<span class="fc" id="L37">		this.spreadCurve = spreadCurve;</span>
+<span class="fc" id="L38">		this.type = type;</span>
+<span class="fc" id="L39">	}</span>
 
 	@Override
-	public double getValue(final double time) {
-<span class="nc" id="L79">		return getValue(null,time);</span>
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+<span class="fc" id="L43">		RandomVariable reference = referenceCurve.getValue(model, time);</span>
+<span class="fc" id="L44">		RandomVariable spread = spreadCurve.getValue(model, time);</span>
+<span class="fc bfc" id="L45" title="All 4 branches covered.">		if(type == Type.ZERORATE_DISCOUNTFACTOR || type == Type.ZERORATE_ZERORATE) { reference = reference.mult(-time).exp(); }</span>
+<span class="fc bfc" id="L46" title="All 4 branches covered.">		if(type == Type.DISCOUNTFACTOR_ZERORATE || type == Type.ZERORATE_ZERORATE) { spread = spread.mult(-time).exp(); }</span>
+<span class="fc" id="L47">		return reference.mult(spread);</span>
 	}
+	@Override
+<span class="nc" id="L50">	public RandomVariable getDiscountFactor(final double time) { return getValue(time); }</span>
+	@Override
+<span class="nc" id="L52">	public RandomVariable getDiscountFactor(final AnalyticModel model, final double time) { return getValue(model, time); }</span>
+	public RandomVariable getZeroRate(final double maturity) {
+<span class="nc bnc" id="L54" title="All 2 branches missed.">		return maturity == 0.0 ? getZeroRate(1E-14) : getValue(maturity).log().div(-maturity);</span>
+	}
+<span class="nc" id="L56">	public Curve getReferenceCurve() { return referenceCurve; }</span>
+<span class="nc" id="L57">	public Curve getSpreadCurve() { return spreadCurve; }</span>
+<span class="nc" id="L58">	public String getType() { return type.toString(); }</span>
+	@Override
+	public RandomVariable[] getParameter() {
+<span class="nc" id="L61">		final RandomVariable[] reference = parameters(referenceCurve), spread = parameters(spreadCurve);</span>
+<span class="nc" id="L62">		final RandomVariable[] result = Arrays.copyOf(reference, reference.length+spread.length);</span>
+<span class="nc" id="L63">		System.arraycopy(spread, 0, result, reference.length, spread.length);</span>
+<span class="nc" id="L64">		return result;</span>
+	}
+	@Override
+	public BondCurve getCloneForParameter(final RandomVariable[] parameter) throws CloneNotSupportedException {
+<span class="fc" id="L68">		final int referenceLength = parameters(referenceCurve).length, spreadLength = parameters(spreadCurve).length;</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">		if(parameter.length != referenceLength+spreadLength) { throw new IllegalArgumentException(&quot;Wrong bond-curve parameter dimension.&quot;); }</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">		return new BondCurve(getName(), getReferenceDate(), referenceLength == 0 ? referenceCurve : referenceCurve.getCloneForParameter(Arrays.copyOfRange(parameter, 0, referenceLength)),</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">				spreadLength == 0 ? spreadCurve : spreadCurve.getCloneForParameter(Arrays.copyOfRange(parameter, referenceLength, parameter.length)), type);</span>
+	}
+	@Override
+<span class="nc" id="L74">	public void setParameter(final RandomVariable[] parameter) { throw new UnsupportedOperationException(&quot;Use getCloneForParameter on immutable bond curves.&quot;); }</span>
+	@Override
+<span class="nc" id="L76">	public CurveBuilder getCloneBuilder() { throw new UnsupportedOperationException(&quot;A derived bond curve has no interpolation-point builder; clone its component parameters.&quot;); }</span>
+	private static RandomVariable[] parameters(final Curve curve) {
+<span class="fc" id="L78">		final RandomVariable[] parameters = curve.getParameter();</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">		return parameters == null ? new RandomVariable[0] : parameters;</span>
+	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L82">	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L85">	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L88">	public double getDiscountFactorAsDouble(final double time) { return ScalarAdapter.toDouble(getDiscountFactor(time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L91">	public double getDiscountFactorAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getDiscountFactor(model, time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L94">	public double getZeroRateAsDouble(final double maturity) { return ScalarAdapter.toDouble(getZeroRate(maturity)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L97">	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }</span>
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
-<span class="nc bnc" id="L84" title="All 4 branches missed.">		switch(type) {</span>
-		case DISCOUNTFACTOR_DISCOUNTFACTOR:
-<span class="nc" id="L86">			return referenceCurve.getValue(model, time)*spreadCurve.getValue(model, time);</span>
-		case ZERORATE_DISCOUNTFACTOR:
-<span class="nc" id="L88">			return Math.exp(-time*referenceCurve.getValue(time))*spreadCurve.getValue(model, time);</span>
-		case DISCOUNTFACTOR_ZERORATE:
-<span class="nc" id="L90">			return referenceCurve.getValue(model, time)*Math.exp(-time*spreadCurve.getValue(time));</span>
-		case ZERORATE_ZERORATE:
-		default:
-<span class="nc" id="L93">			return Math.exp(-time*referenceCurve.getValue(time))*Math.exp(-time*spreadCurve.getValue(time));</span>
-		}
+	public BondCurve getCloneForParameter(final double[] parameter) throws CloneNotSupportedException {
+<span class="nc" id="L101">		return getCloneForParameter(ScalarAdapter.toRandomVariableArray(parameter));</span>
 	}
-
-	public double getDiscountFactor(final double time) {
-<span class="nc" id="L98">		return getValue(time);</span>
-	}
-
-	public double getDiscountFactor(final AnalyticModel model, final double time) {
-<span class="nc" id="L102">		return getValue(model, time);</span>
-	}
-
-	/**
-	 * Returns the zero rate for a given maturity, i.e., -ln(df(T)) / T where T is the given maturity and df(T) is
-	 * the discount factor at time $T$.
-	 *
-	 * @param maturity The given maturity.
-	 * @return The zero rate.
-	 */
-	public double getZeroRate(final double maturity)
-	{
-<span class="nc bnc" id="L114" title="All 2 branches missed.">		if(maturity == 0) {</span>
-<span class="nc" id="L115">			return this.getZeroRate(1.0E-14);</span>
-		}
-
-<span class="nc" id="L118">		return -Math.log(getDiscountFactor(null, maturity))/maturity;</span>
-	}
-
 	@Override
-	public CurveBuilder getCloneBuilder() throws CloneNotSupportedException {
-		// TODO Auto-generated method stub
-<span class="nc" id="L124">		return null;</span>
-	}
-
-	@Override
-	public String getName() {
-<span class="nc" id="L129">		return name;</span>
-	}
-
-	@Override
-	public LocalDate getReferenceDate() {
-<span class="nc" id="L134">		return referenceDate;</span>
-	}
-
-	public Curve getReferenceCurve() {
-<span class="nc" id="L138">		return referenceCurve;</span>
-	}
-
-	public Curve getSpreadCurve() {
-<span class="nc" id="L142">		return spreadCurve;</span>
-	}
-
-	public String getType() {
-<span class="nc" id="L146">		return type.toString();</span>
-	}
-
-	@Override
-	public double[] getParameter() {
-		// TODO Auto-generated method stub
-<span class="nc" id="L152">		return null;</span>
-	}
-
-	@Override
-	public void setParameter(final double[] parameter) {
-		// TODO Auto-generated method stub
-
-<span class="nc" id="L159">	}</span>
-
-
-
+<span class="nc" id="L104">	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }</span>
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

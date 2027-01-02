@@ -6,9 +6,12 @@
 
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * A piecewise curve. The curve consists of a base curve and a second curve.
@@ -38,7 +41,7 @@ public class PiecewiseCurve extends AbstractCurve implements Curve {
 	 */
 	public static class Builder extends CurveInterpolation.Builder implements CurveBuilder {
 
-<span class="nc" id="L41">		private PiecewiseCurve			curve = null;</span>
+<span class="nc" id="L44">		private PiecewiseCurve			curve = null;</span>
 
 		/**
 		 * Create a CurveBuilder from a given piecewiseCurve
@@ -47,117 +50,137 @@ public class PiecewiseCurve extends AbstractCurve implements Curve {
 		 * @throws CloneNotSupportedException Thrown, when the base curve could not be cloned.
 		 */
 		public Builder(final PiecewiseCurve piecewiseCurve) throws CloneNotSupportedException {
-<span class="nc" id="L50">			super((CurveInterpolation)(piecewiseCurve.baseCurve));</span>
-<span class="nc" id="L51">			curve = piecewiseCurve;</span>
-<span class="nc" id="L52">		}</span>
+<span class="nc" id="L53">			super((CurveInterpolation)(piecewiseCurve.baseCurve));</span>
+<span class="nc" id="L54">			curve = piecewiseCurve;</span>
+<span class="nc" id="L55">		}</span>
 
 		@Override
 		public Curve build() throws CloneNotSupportedException {
-<span class="nc" id="L56">			final PiecewiseCurve buildCurve = curve.clone();</span>
-<span class="nc" id="L57">			buildCurve.baseCurve = super.build();</span>
-<span class="nc" id="L58">			curve = null;</span>
-<span class="nc" id="L59">			return buildCurve;</span>
+			final PiecewiseCurve buildCurve;
+			try {
+<span class="nc" id="L61">				buildCurve = curve.clone();</span>
+<span class="nc" id="L62">			} catch(final CloneNotSupportedException exception) {</span>
+<span class="nc" id="L63">				throw new IllegalStateException(&quot;Base curve cannot be cloned.&quot;, exception);</span>
+<span class="nc" id="L64">			}</span>
+<span class="nc" id="L65">			buildCurve.baseCurve = super.build();</span>
+<span class="nc" id="L66">			curve = null;</span>
+<span class="nc" id="L67">			return buildCurve;</span>
 		}
 	}
 
 	public PiecewiseCurve(final Curve curve,
 			final Curve fixedPartCurve, final double fixedPartStartTime,
 			final double fixedPartEndTime) {
-<span class="nc" id="L66">		super(curve.getName(), curve.getReferenceDate());</span>
-<span class="nc" id="L67">		baseCurve = curve;</span>
-<span class="nc" id="L68">		this.fixedPartCurve = fixedPartCurve;</span>
-<span class="nc" id="L69">		this.fixedPartStartTime = fixedPartStartTime;</span>
-<span class="nc" id="L70">		this.fixedPartEndTime = fixedPartEndTime;</span>
-<span class="nc" id="L71">	}</span>
+<span class="fc" id="L74">		super(curve.getName(), curve.getReferenceDate());</span>
+<span class="fc" id="L75">		baseCurve = curve;</span>
+<span class="fc" id="L76">		this.fixedPartCurve = fixedPartCurve;</span>
+<span class="fc" id="L77">		this.fixedPartStartTime = fixedPartStartTime;</span>
+<span class="fc" id="L78">		this.fixedPartEndTime = fixedPartEndTime;</span>
+<span class="fc" id="L79">	}</span>
 
 	@Override
-	public double[] getParameter() {
-<span class="nc" id="L75">		return baseCurve.getParameter();</span>
+	public RandomVariable[] getParameter() {
+<span class="nc" id="L83">		return baseCurve.getParameter();</span>
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
-<span class="nc" id="L80">		baseCurve.setParameter(parameter);</span>
-<span class="nc" id="L81">	}</span>
+	public void setParameter(final RandomVariable[] parameter) {
+<span class="nc" id="L88">		baseCurve.setParameter(parameter);</span>
+<span class="nc" id="L89">	}</span>
 
 	@Override
 	public String getName() {
-<span class="nc" id="L85">		return baseCurve.getName();</span>
+<span class="nc" id="L93">		return baseCurve.getName();</span>
 	}
 
 	@Override
 	public LocalDate getReferenceDate() {
-<span class="nc" id="L90">		return baseCurve.getReferenceDate();</span>
+<span class="nc" id="L98">		return baseCurve.getReferenceDate();</span>
 	}
 
 	/**
 	 * @return the baseCurve
 	 */
 	public Curve getBaseCurve() {
-<span class="nc" id="L97">		return baseCurve;</span>
+<span class="fc" id="L105">		return baseCurve;</span>
 	}
 
 	/**
 	 * @return the fixedPartCurve
 	 */
 	public Curve getFixedPartCurve() {
-<span class="nc" id="L104">		return fixedPartCurve;</span>
+<span class="fc" id="L112">		return fixedPartCurve;</span>
 	}
 
 	/**
 	 * @return the fixedPartStartTime
 	 */
 	public double getFixedPartStartTime() {
-<span class="nc" id="L111">		return fixedPartStartTime;</span>
+<span class="fc" id="L119">		return fixedPartStartTime;</span>
 	}
 
 	/**
 	 * @return the fixedPartEndTime
 	 */
 	public double getFixedPartEndTime() {
-<span class="nc" id="L118">		return fixedPartEndTime;</span>
+<span class="fc" id="L126">		return fixedPartEndTime;</span>
 	}
 
 	@Override
-	public double getValue(final double time) {
-<span class="nc" id="L123">		return getValue(null, time);</span>
+	public RandomVariable getValue(final double time) {
+<span class="fc" id="L131">		return getValue(null, time);</span>
 	}
 
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
-<span class="nc bnc" id="L128" title="All 4 branches missed.">		if(time &gt;fixedPartStartTime &amp;&amp; time &lt; fixedPartEndTime) {</span>
-<span class="nc" id="L129">			return fixedPartCurve.getValue(model, time);</span>
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+<span class="pc bpc" id="L136" title="1 of 4 branches missed.">		if(time &gt;fixedPartStartTime &amp;&amp; time &lt; fixedPartEndTime) {</span>
+<span class="fc" id="L137">			return fixedPartCurve.getValue(model, time);</span>
 		}
 		else {
-<span class="nc" id="L132">			return baseCurve.getValue(model, time);</span>
+<span class="fc" id="L140">			return baseCurve.getValue(model, time);</span>
 		}
 	}
 
 	@Override
-	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException {
-<span class="nc" id="L138">		final PiecewiseCurve newCurve = clone();</span>
-<span class="nc" id="L139">		newCurve.baseCurve = baseCurve.getCloneForParameter(value);</span>
+	public Curve getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException {
+<span class="nc" id="L146">		final PiecewiseCurve newCurve = clone();</span>
+<span class="nc" id="L147">		newCurve.baseCurve = baseCurve.getCloneForParameter(value);</span>
 
-<span class="nc" id="L141">		return newCurve;</span>
+<span class="nc" id="L149">		return newCurve;</span>
 	}
 
 	@Override
 	public PiecewiseCurve clone() throws CloneNotSupportedException {
-<span class="nc" id="L146">		return new PiecewiseCurve((Curve) baseCurve.clone(), fixedPartCurve, fixedPartStartTime, fixedPartEndTime);</span>
+<span class="nc" id="L154">		return new PiecewiseCurve((Curve) baseCurve.clone(), fixedPartCurve, fixedPartStartTime, fixedPartEndTime);</span>
 	}
 
 	@Override
 	public Builder getCloneBuilder() throws CloneNotSupportedException {
-<span class="nc" id="L151">		return new Builder(this);</span>
+<span class="nc" id="L159">		return new Builder(this);</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="nc" id="L156">		return &quot;ForwardCurveWithFixings [getBaseCurve()=&quot; + getBaseCurve()</span>
-<span class="nc" id="L157">		+ &quot;, getFixedPartCurve()=&quot; + getFixedPartCurve()</span>
-<span class="nc" id="L158">		+ &quot;, getFixedPartStartTime()=&quot; + getFixedPartStartTime()</span>
-<span class="nc" id="L159">		+ &quot;, getFixedPartEndTime()=&quot; + getFixedPartEndTime()</span>
-<span class="nc" id="L160">		+ &quot;, toString()=&quot; + super.toString() + &quot;]&quot;;</span>
+<span class="nc" id="L164">		return &quot;ForwardCurveWithFixings [getBaseCurve()=&quot; + getBaseCurve()</span>
+<span class="nc" id="L165">		+ &quot;, getFixedPartCurve()=&quot; + getFixedPartCurve()</span>
+<span class="nc" id="L166">		+ &quot;, getFixedPartStartTime()=&quot; + getFixedPartStartTime()</span>
+<span class="nc" id="L167">		+ &quot;, getFixedPartEndTime()=&quot; + getFixedPartEndTime()</span>
+<span class="nc" id="L168">		+ &quot;, toString()=&quot; + super.toString() + &quot;]&quot;;</span>
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L172">	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L175">	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L178">	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L181">	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L184">	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException  { return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value)); }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

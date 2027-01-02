@@ -255,8 +255,8 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 
 	@Override
 	public double getMin() {
-<span class="pc bpc" id="L258" title="1 of 2 branches missed.">		if(isDeterministic()) {</span>
-<span class="nc" id="L259">			return valueIfNonStochastic;</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">		if(isDeterministic()) {</span>
+<span class="fc" id="L259">			return valueIfNonStochastic;</span>
 		}
 <span class="fc" id="L261">		double min = Double.MAX_VALUE;</span>
 <span class="pc bpc" id="L262" title="1 of 2 branches missed.">		if(realizations.length != 0) {</span>
@@ -308,29 +308,29 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 
 	@Override
 	public double getAverage(final RandomVariable probabilities) {
-<span class="nc bnc" id="L311" title="All 2 branches missed.">		if(isDeterministic()) {</span>
+<span class="pc bpc" id="L311" title="1 of 2 branches missed.">		if(isDeterministic()) {</span>
 <span class="nc" id="L312">			return valueIfNonStochastic * probabilities.getAverage();</span>
 		}
-<span class="nc bnc" id="L314" title="All 2 branches missed.">		if(size() == 0) {</span>
+<span class="pc bpc" id="L314" title="1 of 2 branches missed.">		if(size() == 0) {</span>
 <span class="nc" id="L315">			return Double.NaN;</span>
 		}
 
-<span class="nc bnc" id="L318" title="All 2 branches missed.">		if(probabilities.isDeterministic()) {</span>
+<span class="pc bpc" id="L318" title="1 of 2 branches missed.">		if(probabilities.isDeterministic()) {</span>
 <span class="nc" id="L319">			return getAverage() * probabilities.getAverage();</span>
 		}
 
 		/*
 		 * Kahan summation on (realizations[i] * probabilities.get(i))
 		 */
-<span class="nc" id="L325">		double sum = 0.0;</span>
-<span class="nc" id="L326">		double error = 0.0;														// Running error compensation</span>
-<span class="nc bnc" id="L327" title="All 2 branches missed.">		for(int i=0; i&lt;realizations.length; i++)  {</span>
-<span class="nc" id="L328">			final double value = realizations[i] * probabilities.get(i) - error;		// Error corrected value</span>
-<span class="nc" id="L329">			final double newSum = sum + value;			// New sum</span>
-<span class="nc" id="L330">			error = (newSum - sum) - value;				// New numerical error</span>
-<span class="nc" id="L331">			sum	= newSum;</span>
+<span class="fc" id="L325">		double sum = 0.0;</span>
+<span class="fc" id="L326">		double error = 0.0;														// Running error compensation</span>
+<span class="fc bfc" id="L327" title="All 2 branches covered.">		for(int i=0; i&lt;realizations.length; i++)  {</span>
+<span class="fc" id="L328">			final double value = realizations[i] * probabilities.get(i) - error;		// Error corrected value</span>
+<span class="fc" id="L329">			final double newSum = sum + value;			// New sum</span>
+<span class="fc" id="L330">			error = (newSum - sum) - value;				// New numerical error</span>
+<span class="fc" id="L331">			sum	= newSum;</span>
 		}
-<span class="nc" id="L333">		return sum / realizations.length;</span>
+<span class="fc" id="L333">		return sum / realizations.length;</span>
 	}
 
 	@Override
@@ -367,8 +367,8 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 
 	@Override
 	public double getVariance() {
-<span class="pc bpc" id="L370" title="1 of 4 branches missed.">		if(isDeterministic() || size() == 1) {</span>
-<span class="fc" id="L371">			return 0.0;</span>
+<span class="pc bpc" id="L370" title="2 of 4 branches missed.">		if(isDeterministic() || size() == 1) {</span>
+<span class="nc" id="L371">			return 0.0;</span>
 		}
 <span class="pc bpc" id="L373" title="1 of 2 branches missed.">		if(size() == 0) {</span>
 <span class="nc" id="L374">			return Double.NaN;</span>
@@ -392,45 +392,45 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 
 	@Override
 	public double getVariance(final RandomVariable probabilities) {
-<span class="nc bnc" id="L395" title="All 2 branches missed.">		if(isDeterministic()) {</span>
+<span class="pc bpc" id="L395" title="1 of 2 branches missed.">		if(isDeterministic()) {</span>
 <span class="nc" id="L396">			return 0.0;</span>
 		}
-<span class="nc bnc" id="L398" title="All 2 branches missed.">		if(size() == 0) {</span>
+<span class="pc bpc" id="L398" title="1 of 2 branches missed.">		if(size() == 0) {</span>
 <span class="nc" id="L399">			return Double.NaN;</span>
 		}
 
-<span class="nc" id="L402">		final double average = getAverage(probabilities);</span>
+<span class="fc" id="L402">		final double average = getAverage(probabilities);</span>
 
 		/*
 		 * Kahan summation on (realizations[i] - average)^2 * probabilities.get(i)
 		 */
-<span class="nc" id="L407">		double sum = 0.0;</span>
-<span class="nc" id="L408">		double errorOfSum	= 0.0;</span>
-<span class="nc bnc" id="L409" title="All 2 branches missed.">		for(int i=0; i&lt;realizations.length; i++) {</span>
-<span class="nc" id="L410">			final double value	= (realizations[i] - average) * (realizations[i] - average) * probabilities.get(i) - errorOfSum;</span>
-<span class="nc" id="L411">			final double newSum	= sum + value;</span>
-<span class="nc" id="L412">			errorOfSum		= (newSum - sum) - value;</span>
-<span class="nc" id="L413">			sum				= newSum;</span>
+<span class="fc" id="L407">		double sum = 0.0;</span>
+<span class="fc" id="L408">		double errorOfSum	= 0.0;</span>
+<span class="fc bfc" id="L409" title="All 2 branches covered.">		for(int i=0; i&lt;realizations.length; i++) {</span>
+<span class="fc" id="L410">			final double value	= (realizations[i] - average) * (realizations[i] - average) * probabilities.get(i) - errorOfSum;</span>
+<span class="fc" id="L411">			final double newSum	= sum + value;</span>
+<span class="fc" id="L412">			errorOfSum		= (newSum - sum) - value;</span>
+<span class="fc" id="L413">			sum				= newSum;</span>
 		}
-<span class="nc" id="L415">		return sum;</span>
+<span class="fc" id="L415">		return sum / realizations.length;</span>
 	}
 
 	@Override
 	public double getSampleVariance() {
-<span class="nc bnc" id="L420" title="All 4 branches missed.">		if(isDeterministic() || size() == 1) {</span>
+<span class="pc bpc" id="L420" title="2 of 4 branches missed.">		if(isDeterministic() || size() == 1) {</span>
 <span class="nc" id="L421">			return 0.0;</span>
 		}
-<span class="nc bnc" id="L423" title="All 2 branches missed.">		if(size() == 0) {</span>
+<span class="pc bpc" id="L423" title="1 of 2 branches missed.">		if(size() == 0) {</span>
 <span class="nc" id="L424">			return Double.NaN;</span>
 		}
 
-<span class="nc" id="L427">		return getVariance() * size()/(size()-1);</span>
+<span class="fc" id="L427">		return getVariance() * size()/(size()-1);</span>
 	}
 
 	@Override
 	public double getStandardDeviation() {
-<span class="fc bfc" id="L432" title="All 2 branches covered.">		if(isDeterministic()) {</span>
-<span class="fc" id="L433">			return 0.0;</span>
+<span class="pc bpc" id="L432" title="1 of 2 branches missed.">		if(isDeterministic()) {</span>
+<span class="nc" id="L433">			return 0.0;</span>
 		}
 <span class="pc bpc" id="L435" title="1 of 2 branches missed.">		if(size() == 0) {</span>
 <span class="nc" id="L436">			return Double.NaN;</span>
@@ -441,14 +441,14 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 
 	@Override
 	public double getStandardDeviation(final RandomVariable probabilities) {
-<span class="nc bnc" id="L444" title="All 2 branches missed.">		if(isDeterministic()) {</span>
+<span class="pc bpc" id="L444" title="1 of 2 branches missed.">		if(isDeterministic()) {</span>
 <span class="nc" id="L445">			return 0.0;</span>
 		}
-<span class="nc bnc" id="L447" title="All 2 branches missed.">		if(size() == 0) {</span>
+<span class="pc bpc" id="L447" title="1 of 2 branches missed.">		if(size() == 0) {</span>
 <span class="nc" id="L448">			return Double.NaN;</span>
 		}
 
-<span class="nc" id="L451">		return Math.sqrt(getVariance(probabilities));</span>
+<span class="fc" id="L451">		return Math.sqrt(getVariance(probabilities));</span>
 	}
 
 	@Override
@@ -468,14 +468,14 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 	 */
 	@Override
 	public double getStandardError(final RandomVariable probabilities) {
-<span class="nc bnc" id="L471" title="All 2 branches missed.">		if(isDeterministic()) {</span>
+<span class="pc bpc" id="L471" title="1 of 2 branches missed.">		if(isDeterministic()) {</span>
 <span class="nc" id="L472">			return 0.0;</span>
 		}
-<span class="nc bnc" id="L474" title="All 2 branches missed.">		if(size() == 0) {</span>
+<span class="pc bpc" id="L474" title="1 of 2 branches missed.">		if(size() == 0) {</span>
 <span class="nc" id="L475">			return Double.NaN;</span>
 		}
 
-<span class="nc" id="L478">		return getStandardDeviation(probabilities)/Math.sqrt(size());</span>
+<span class="fc" id="L478">		return getStandardDeviation(probabilities)/Math.sqrt(size());</span>
 	}
 
 	@Override
@@ -710,14 +710,14 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 			}
 <span class="nc" id="L711">			return new RandomVariableFromDoubleArray(newTime, result);</span>
 		}
-<span class="pc bpc" id="L713" title="2 of 4 branches missed.">		else if(!isDeterministic() &amp;&amp; argument.isDeterministic()) {</span>
+<span class="pc bpc" id="L713" title="1 of 4 branches missed.">		else if(!isDeterministic() &amp;&amp; argument.isDeterministic()) {</span>
 			// Still faster than a parallel stream (2014.04)
-<span class="nc" id="L715">			final double argumentValue = argument.doubleValue();</span>
-<span class="nc" id="L716">			final double[] result = new double[this.size()];</span>
-<span class="nc bnc" id="L717" title="All 2 branches missed.">			for(int i=0; i&lt;result.length; i++) {</span>
-<span class="nc" id="L718">				result[i] = operator.applyAsDouble(realizations[i], argumentValue);</span>
+<span class="fc" id="L715">			final double argumentValue = argument.doubleValue();</span>
+<span class="fc" id="L716">			final double[] result = new double[this.size()];</span>
+<span class="fc bfc" id="L717" title="All 2 branches covered.">			for(int i=0; i&lt;result.length; i++) {</span>
+<span class="fc" id="L718">				result[i] = operator.applyAsDouble(realizations[i], argumentValue);</span>
 			}
-<span class="nc" id="L720">			return new RandomVariableFromDoubleArray(newTime, result);</span>
+<span class="fc" id="L720">			return new RandomVariableFromDoubleArray(newTime, result);</span>
 		}
 <span class="pc bpc" id="L722" title="2 of 4 branches missed.">		else if(!isDeterministic() &amp;&amp; !argument.isDeterministic()) {</span>
 			// Still faster than a parallel stream (2014.04)
@@ -1062,9 +1062,9 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 
 	@Override
 	public RandomVariable add(final RandomVariable randomVariable) {
-<span class="pc bpc" id="L1065" title="1 of 2 branches missed.">		if(randomVariable.getTypePriority() &gt; this.getTypePriority()) {</span>
+<span class="fc bfc" id="L1065" title="All 2 branches covered.">		if(randomVariable.getTypePriority() &gt; this.getTypePriority()) {</span>
 			// Check type priority
-<span class="nc" id="L1067">			return randomVariable.add(this);</span>
+<span class="fc" id="L1067">			return randomVariable.add(this);</span>
 		}
 
 		// Set time of this random variable to maximum of time with respect to which measurability is known.
@@ -1191,9 +1191,9 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 
 	@Override
 	public RandomVariable div(final RandomVariable randomVariable) {
-<span class="pc bpc" id="L1194" title="1 of 2 branches missed.">		if(randomVariable.getTypePriority() &gt; this.getTypePriority()) {</span>
+<span class="fc bfc" id="L1194" title="All 2 branches covered.">		if(randomVariable.getTypePriority() &gt; this.getTypePriority()) {</span>
 			// Check type priority
-<span class="nc" id="L1196">			return randomVariable.vid(this);</span>
+<span class="fc" id="L1196">			return randomVariable.vid(this);</span>
 		}
 
 		// Set time of this random variable to maximum of time with respect to which measurability is known.
@@ -1221,17 +1221,17 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 
 	@Override
 	public RandomVariable vid(final RandomVariable randomVariable) {
-<span class="nc bnc" id="L1224" title="All 2 branches missed.">		if(randomVariable.getTypePriority() &gt; this.getTypePriority()) {</span>
+<span class="pc bpc" id="L1224" title="1 of 2 branches missed.">		if(randomVariable.getTypePriority() &gt; this.getTypePriority()) {</span>
 			// Check type priority
 <span class="nc" id="L1226">			return randomVariable.div(this);</span>
 		}
 
 		// Set time of this random variable to maximum of time with respect to which measurability is known.
-<span class="nc" id="L1230">		final double newTime = Math.max(time, randomVariable.getFiltrationTime());</span>
+<span class="fc" id="L1230">		final double newTime = Math.max(time, randomVariable.getFiltrationTime());</span>
 
-<span class="nc bnc" id="L1232" title="All 4 branches missed.">		if(isDeterministic() &amp;&amp; randomVariable.isDeterministic()) {</span>
-<span class="nc" id="L1233">			final double newValueIfNonStochastic = randomVariable.doubleValue() / valueIfNonStochastic;</span>
-<span class="nc" id="L1234">			return new RandomVariableFromDoubleArray(newTime, newValueIfNonStochastic);</span>
+<span class="pc bpc" id="L1232" title="2 of 4 branches missed.">		if(isDeterministic() &amp;&amp; randomVariable.isDeterministic()) {</span>
+<span class="fc" id="L1233">			final double newValueIfNonStochastic = randomVariable.doubleValue() / valueIfNonStochastic;</span>
+<span class="fc" id="L1234">			return new RandomVariableFromDoubleArray(newTime, newValueIfNonStochastic);</span>
 		}
 <span class="nc bnc" id="L1236" title="All 2 branches missed.">		else if(isDeterministic()) {</span>
 <span class="nc" id="L1237">			final double[] newRealizations = new double[Math.max(size(), randomVariable.size())];</span>
@@ -1437,7 +1437,7 @@ public class RandomVariableFromDoubleArray implements RandomVariable {
 		// Set time of this random variable to maximum of time with respect to which measurability is known.
 <span class="fc" id="L1438">		final double newTime = Math.max(Math.max(time, factor1.getFiltrationTime()), factor2.getFiltrationTime());</span>
 
-<span class="pc bpc" id="L1440" title="1 of 6 branches missed.">		if(isDeterministic() &amp;&amp; factor1.isDeterministic() &amp;&amp; factor2.isDeterministic()) {</span>
+<span class="fc bfc" id="L1440" title="All 6 branches covered.">		if(isDeterministic() &amp;&amp; factor1.isDeterministic() &amp;&amp; factor2.isDeterministic()) {</span>
 <span class="fc" id="L1441">			final double newValueIfNonStochastic = valueIfNonStochastic + (factor1.doubleValue() * factor2.doubleValue());</span>
 <span class="fc" id="L1442">			return new RandomVariableFromDoubleArray(newTime, newValueIfNonStochastic);</span>
 		}

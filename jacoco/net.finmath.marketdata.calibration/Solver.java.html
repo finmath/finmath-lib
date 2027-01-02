@@ -12,10 +12,14 @@ import java.util.Vector;
 
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.products.AnalyticProduct;
-import net.finmath.optimizer.Optimizer;
-import net.finmath.optimizer.OptimizerFactory;
-import net.finmath.optimizer.OptimizerFactoryLevenbergMarquardt;
+import net.finmath.montecarlo.RandomVariableFromDoubleArray;
 import net.finmath.optimizer.SolverException;
+import net.finmath.optimizer.OptimizerFactory;
+import net.finmath.marketdata.internal.ScalarOptimizerAdapter;
+import net.finmath.optimizer.StochasticOptimizer;
+import net.finmath.optimizer.StochasticOptimizerFactory;
+import net.finmath.optimizer.StochasticPathwiseOptimizerFactoryLevenbergMarquardt;
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * Generates a calibrated model for a given set
@@ -25,8 +29,21 @@ import net.finmath.optimizer.SolverException;
  * will return a calibrate clone, containing clones for every curve
  * which is part of the set of curves to be calibrated.
  *
- * The calibration is performed as a multi-threaded global optimization.
- * I will greatly profit from a multi-core architecture.
+ * The default optimizer fits parameters independently on each random-variable path.
+ * It does not minimize an expectation-based objective. The reported accuracy is
+ * the root mean square residual over instruments and paths. The default optimizer's
+ * calibrationAccuracy controls the improvement in each path's RMS residual; it
+ * does not certify an absolute residual bound. Inspect getAccuracy() after fitting.
+ * Parameter transformations are the supported constraint mechanism. The default
+ * path is unconstrained in solver coordinates and supplies no active-set or KKT solver.
+ *
+ * This solver returns calibrated parameter values with optimizer-tape derivatives
+ * detached, after applying any transformation back to model coordinates. Scenario
+ * values and the underlying numeric backend are retained. Initial guesses do not
+ * become economic risk inputs. Seed fresh selected parameter leaves at the result
+ * and use CalibrationSensitivity on the converged equations or optimality conditions
+ * for quote risk. getGradient() on a returned model alone does not give calibrated
+ * quote sensitivities.
  *
  * @author Christian Fries
  * @version 1.0
@@ -39,13 +56,31 @@ public class Solver {
 	private final double							calibrationAccuracy;
 	private final ParameterTransformation			parameterTransformation;
 
-	private OptimizerFactory			optimizerFactory;
+	private StochasticOptimizerFactory		optimizerFactory;
 
 	private	final	double	evaluationTime;
-<span class="fc" id="L45">	private final	int		maxIterations	= 1000;</span>
+<span class="fc" id="L62">	private final	int		maxIterations	= 1000;</span>
 
-<span class="fc" id="L47">	private 		int		iterations		= 0;</span>
-<span class="fc" id="L48">	private 		double	accuracy		= Double.POSITIVE_INFINITY;</span>
+<span class="fc" id="L64">	private 		int		iterations		= 0;</span>
+<span class="fc" id="L65">	private 		double	accuracy		= Double.POSITIVE_INFINITY;</span>
+
+	/**
+	 * Retains the legacy optimizer-factory API. Its numerical optimization is
+	 * deterministic; RV valuation remains the sole residual implementation.
+	 * Scenario-valued objectives require a stochastic optimizer factory.
+	 * @param model Initial model.
+	 * @param calibrationProducts Calibration products.
+	 * @param calibrationTargetValues Target values, or null for zero.
+	 * @param parameterTransformation Parameter transformation, or null.
+	 * @param evaluationTime Evaluation time.
+	 * @param optimizerFactory Legacy deterministic optimizer factory.
+	 */
+	public Solver(final AnalyticModel model, final Vector&lt;AnalyticProduct&gt; calibrationProducts,
+			final List&lt;Double&gt; calibrationTargetValues, final ParameterTransformation parameterTransformation,
+			final double evaluationTime, final OptimizerFactory optimizerFactory) {
+<span class="nc" id="L81">		this(model, calibrationProducts, calibrationTargetValues, parameterTransformation, evaluationTime,</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">				optimizerFactory == null ? null : ScalarOptimizerAdapter.of(optimizerFactory));</span>
+<span class="nc" id="L83">	}</span>
 
 	/**
 	 * Generate a solver for the given parameter objects (independents) and
@@ -58,16 +93,23 @@ public class Solver {
 	 * @param evaluationTime Evaluation time applied to the calibration products.
 	 * @param optimizerFactory A factory providing the optimizer (for the given objective function)
 	 */
-	public Solver(final AnalyticModel model, final Vector&lt;AnalyticProduct&gt; calibrationProducts, final List&lt;Double&gt; calibrationTargetValues, final ParameterTransformation parameterTransformation, final double evaluationTime, final OptimizerFactory optimizerFactory) {
-<span class="fc" id="L62">		super();</span>
-<span class="fc" id="L63">		this.model = model;</span>
-<span class="fc" id="L64">		this.calibrationProducts = calibrationProducts;</span>
-<span class="fc" id="L65">		this.calibrationTargetValues = calibrationTargetValues;</span>
-<span class="fc" id="L66">		this.parameterTransformation = parameterTransformation;</span>
-<span class="fc" id="L67">		this.evaluationTime = evaluationTime;</span>
-<span class="fc" id="L68">		this.optimizerFactory = optimizerFactory;</span>
-<span class="fc" id="L69">		calibrationAccuracy = 0.0;</span>
-<span class="fc" id="L70">	}</span>
+	public static Solver withStochasticOptimizer(final AnalyticModel model, final Vector&lt;AnalyticProduct&gt; calibrationProducts, final List&lt;Double&gt; calibrationTargetValues, final ParameterTransformation parameterTransformation, final double evaluationTime, final StochasticOptimizerFactory optimizerFactory) {
+<span class="fc" id="L97">		return new Solver(model, calibrationProducts, calibrationTargetValues, parameterTransformation, evaluationTime, optimizerFactory);</span>
+	}
+
+	private Solver(final AnalyticModel model, final Vector&lt;AnalyticProduct&gt; calibrationProducts, final List&lt;Double&gt; calibrationTargetValues, final ParameterTransformation parameterTransformation, final double evaluationTime, final StochasticOptimizerFactory optimizerFactory) {
+<span class="fc" id="L101">		super();</span>
+<span class="fc" id="L102">		this.model = model;</span>
+<span class="fc" id="L103">		this.calibrationProducts = calibrationProducts;</span>
+<span class="pc bpc" id="L104" title="1 of 4 branches missed.">		if(calibrationTargetValues != null &amp;&amp; calibrationTargetValues.size() != calibrationProducts.size()) {</span>
+<span class="nc" id="L105">			throw new IllegalArgumentException(&quot;The number of target values must match the number of calibration products.&quot;);</span>
+		}
+<span class="fc" id="L107">		this.calibrationTargetValues = calibrationTargetValues;</span>
+<span class="fc" id="L108">		this.parameterTransformation = parameterTransformation;</span>
+<span class="fc" id="L109">		this.evaluationTime = evaluationTime;</span>
+<span class="fc" id="L110">		this.optimizerFactory = optimizerFactory;</span>
+<span class="fc" id="L111">		calibrationAccuracy = 0.0;</span>
+<span class="fc" id="L112">	}</span>
 
 	/**
 	 * Generate a solver for the given parameter objects (independents) and
@@ -81,15 +123,18 @@ public class Solver {
 	 * @param calibrationAccuracy The error tolerance of the solver.
 	 */
 	public Solver(final AnalyticModel model, final Vector&lt;AnalyticProduct&gt; calibrationProducts, final List&lt;Double&gt; calibrationTargetValues, final ParameterTransformation parameterTransformation, final double evaluationTime, final double calibrationAccuracy) {
-<span class="fc" id="L84">		super();</span>
-<span class="fc" id="L85">		this.model = model;</span>
-<span class="fc" id="L86">		this.calibrationProducts = calibrationProducts;</span>
-<span class="fc" id="L87">		this.calibrationTargetValues = calibrationTargetValues;</span>
-<span class="fc" id="L88">		this.parameterTransformation = parameterTransformation;</span>
-<span class="fc" id="L89">		this.evaluationTime = evaluationTime;</span>
-<span class="fc" id="L90">		this.calibrationAccuracy = calibrationAccuracy;</span>
-<span class="fc" id="L91">		optimizerFactory = null;</span>
-<span class="fc" id="L92">	}</span>
+<span class="fc" id="L126">		super();</span>
+<span class="fc" id="L127">		this.model = model;</span>
+<span class="fc" id="L128">		this.calibrationProducts = calibrationProducts;</span>
+<span class="fc bfc" id="L129" title="All 4 branches covered.">		if(calibrationTargetValues != null &amp;&amp; calibrationTargetValues.size() != calibrationProducts.size()) {</span>
+<span class="fc" id="L130">			throw new IllegalArgumentException(&quot;The number of target values must match the number of calibration products.&quot;);</span>
+		}
+<span class="fc" id="L132">		this.calibrationTargetValues = calibrationTargetValues;</span>
+<span class="fc" id="L133">		this.parameterTransformation = parameterTransformation;</span>
+<span class="fc" id="L134">		this.evaluationTime = evaluationTime;</span>
+<span class="fc" id="L135">		this.calibrationAccuracy = calibrationAccuracy;</span>
+<span class="fc" id="L136">		optimizerFactory = null;</span>
+<span class="fc" id="L137">	}</span>
 
 	/**
 	 * Generate a solver for the given parameter objects (independents) and
@@ -102,8 +147,8 @@ public class Solver {
 	 * @param calibrationAccuracy The error tolerance of the solver.
 	 */
 	public Solver(final AnalyticModel model, final Vector&lt;AnalyticProduct&gt; calibrationProducts, final List&lt;Double&gt; calibrationTargetValues, final double evaluationTime, final double calibrationAccuracy) {
-<span class="fc" id="L105">		this(model, calibrationProducts, calibrationTargetValues, null, evaluationTime, calibrationAccuracy);</span>
-<span class="fc" id="L106">	}</span>
+<span class="fc" id="L150">		this(model, calibrationProducts, calibrationTargetValues, null, evaluationTime, calibrationAccuracy);</span>
+<span class="fc" id="L151">	}</span>
 
 	/**
 	 * Generate a solver for the given parameter objects (independents) and
@@ -115,8 +160,8 @@ public class Solver {
 	 * @param calibrationAccuracy The error tolerance of the solver.
 	 */
 	public Solver(final AnalyticModel model, final Vector&lt;AnalyticProduct&gt; calibrationProducts, final double evaluationTime, final double calibrationAccuracy) {
-<span class="fc" id="L118">		this(model, calibrationProducts, null, null, evaluationTime, calibrationAccuracy);</span>
-<span class="fc" id="L119">	}</span>
+<span class="fc" id="L163">		this(model, calibrationProducts, null, null, evaluationTime, calibrationAccuracy);</span>
+<span class="fc" id="L164">	}</span>
 
 	/**
 	 * Generate a solver for the given parameter objects (independents) and
@@ -126,8 +171,8 @@ public class Solver {
 	 * @param calibrationProducts The objective functions.
 	 */
 	public Solver(final AnalyticModel model, final Vector&lt;AnalyticProduct&gt; calibrationProducts) {
-<span class="fc" id="L129">		this(model, calibrationProducts, 0.0, 0.0);</span>
-<span class="fc" id="L130">	}</span>
+<span class="fc" id="L174">		this(model, calibrationProducts, 0.0, 0.0);</span>
+<span class="fc" id="L175">	}</span>
 
 	/**
 	 * Find the model such that the equation
@@ -138,91 +183,114 @@ public class Solver {
 	 *
 	 * @param objectsToCalibrate The set of parameterized objects to calibrate.
 	 * @return A reference to a calibrated clone of the given model.
+	 * @throws IllegalArgumentException If no calibration products or no model/solver parameters are supplied.
 	 * @throws net.finmath.optimizer.SolverException Thrown if the underlying optimizer does not find a solution.
 	 */
 	public AnalyticModel getCalibratedModel(final Set&lt;ParameterObject&gt; objectsToCalibrate) throws SolverException {
-<span class="fc" id="L144">		final ParameterAggregation&lt;ParameterObject&gt; parameterAggregate = new ParameterAggregation&lt;&gt;(objectsToCalibrate);</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">		if(calibrationProducts.isEmpty()) {</span>
+<span class="fc" id="L191">			throw new IllegalArgumentException(&quot;Calibration requires at least one product.&quot;);</span>
+		}
+<span class="fc" id="L193">		final ParameterAggregation&lt;ParameterObject&gt; parameterAggregate = new ParameterAggregation&lt;&gt;(objectsToCalibrate);</span>
+<span class="fc" id="L194">		final RandomVariable[] initialModelParameters = parameterAggregate.getParameter();</span>
+<span class="pc bpc" id="L195" title="1 of 4 branches missed.">		if(initialModelParameters == null || initialModelParameters.length == 0) {</span>
+<span class="fc" id="L196">			throw new IllegalArgumentException(&quot;Calibration requires at least one fitted model parameter.&quot;);</span>
+		}
+		// Starting guesses select a numerical solution, not economic risk inputs.
+		// Detach before a legacy scalar transformation; retain all scenario paths.
+<span class="fc bfc" id="L200" title="All 2 branches covered.">		for(int i=0; i&lt;initialModelParameters.length; i++) {</span>
+<span class="fc" id="L201">			initialModelParameters[i] = initialModelParameters[i].getValues();</span>
+		}
 
 		// Set solver parameters
-		final double[] initialParameters;
+		final RandomVariable[] initialParameters;
 
 		// Apply parameter transformation to solver parameter space
-<span class="pc bpc" id="L150" title="1 of 2 branches missed.">		if(parameterTransformation != null) {</span>
-<span class="nc" id="L151">			initialParameters = parameterTransformation.getSolverParameter(parameterAggregate.getParameter());</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">		if(parameterTransformation != null) {</span>
+<span class="fc" id="L209">			initialParameters = parameterTransformation.getSolverParameter(initialModelParameters);</span>
 		} else {
-<span class="fc" id="L153">			initialParameters = parameterAggregate.getParameter();</span>
+<span class="fc" id="L211">			initialParameters = initialModelParameters;</span>
+		}
+<span class="fc bfc" id="L213" title="All 4 branches covered.">		if(initialParameters == null || initialParameters.length == 0) {</span>
+<span class="fc" id="L214">			throw new IllegalArgumentException(&quot;Calibration transformation must supply at least one solver parameter.&quot;);</span>
 		}
 
-<span class="fc" id="L156">		final double[] zeros				= new double[calibrationProducts.size()];</span>
-<span class="fc" id="L157">		final double[] ones					= new double[calibrationProducts.size()];</span>
-<span class="fc" id="L158">		final double[] lowerBound			= new double[initialParameters.length];</span>
-<span class="fc" id="L159">		final double[] upperBound			= new double[initialParameters.length];</span>
-<span class="fc" id="L160">		java.util.Arrays.fill(zeros, 0.0);</span>
-<span class="fc" id="L161">		java.util.Arrays.fill(ones, 1.0);</span>
-<span class="fc" id="L162">		java.util.Arrays.fill(lowerBound, Double.NEGATIVE_INFINITY);</span>
-<span class="fc" id="L163">		java.util.Arrays.fill(upperBound, Double.POSITIVE_INFINITY);</span>
-<span class="fc" id="L164">		final Optimizer.ObjectiveFunction objectiveFunction = new Optimizer.ObjectiveFunction() {</span>
+<span class="fc" id="L217">		final RandomVariable[] zeros				= new RandomVariable[calibrationProducts.size()];</span>
+<span class="fc" id="L218">		final RandomVariable[] ones				= new RandomVariable[calibrationProducts.size()];</span>
+<span class="fc" id="L219">		final RandomVariable[] lowerBound			= new RandomVariable[initialParameters.length];</span>
+<span class="fc" id="L220">		final RandomVariable[] upperBound			= new RandomVariable[initialParameters.length];</span>
+<span class="fc" id="L221">		java.util.Arrays.fill(zeros, new RandomVariableFromDoubleArray(0.0));</span>
+<span class="fc" id="L222">		java.util.Arrays.fill(ones, new RandomVariableFromDoubleArray(1.0));</span>
+<span class="fc" id="L223">		java.util.Arrays.fill(lowerBound, new RandomVariableFromDoubleArray(Double.NEGATIVE_INFINITY));</span>
+<span class="fc" id="L224">		java.util.Arrays.fill(upperBound, new RandomVariableFromDoubleArray(Double.POSITIVE_INFINITY));</span>
+
+<span class="fc" id="L226">		final StochasticOptimizer.ObjectiveFunction objectiveFunction = new StochasticOptimizer.ObjectiveFunction() {</span>
 			@Override
-			public void setValues(final double[] parameters, final double[] values) throws SolverException {
-<span class="fc" id="L167">				double[] modelParameters = parameters;</span>
+			public void setValues(final RandomVariable[] parameters, final RandomVariable[] values) throws SolverException {
+<span class="fc" id="L229">				RandomVariable[] modelParameters = parameters;</span>
 				try {
-<span class="pc bpc" id="L169" title="1 of 2 branches missed.">					if(parameterTransformation != null) {</span>
-<span class="nc" id="L170">						modelParameters = parameterTransformation.getParameter(parameters);</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">					if(parameterTransformation != null) {</span>
+<span class="fc" id="L232">						modelParameters = parameterTransformation.getParameter(parameters);</span>
 						// Copy back the parameter constrain to inform the optimizer
-<span class="nc" id="L172">						System.arraycopy(parameterTransformation.getSolverParameter(modelParameters), 0, parameters, 0, parameters.length);</span>
+<span class="fc" id="L234">						System.arraycopy(parameterTransformation.getSolverParameter(modelParameters), 0, parameters, 0, parameters.length);</span>
 					}
 
-<span class="fc" id="L175">					final Map&lt;ParameterObject, double[]&gt; curvesParameterPairs = parameterAggregate.getObjectsToModifyForParameter(modelParameters);</span>
-<span class="fc" id="L176">					final AnalyticModel modelClone = model.getCloneForParameter(curvesParameterPairs);</span>
-<span class="fc bfc" id="L177" title="All 2 branches covered.">					for(int i=0; i&lt;calibrationProducts.size(); i++) {</span>
-<span class="fc" id="L178">						values[i] = calibrationProducts.get(i).getValue(evaluationTime, modelClone);</span>
+<span class="fc" id="L237">					final Map&lt;ParameterObject, RandomVariable[]&gt; curvesParameterPairs = parameterAggregate.getObjectsToModifyForParameter(modelParameters);</span>
+<span class="fc" id="L238">					final AnalyticModel modelClone = model.getCloneForParameterAsRandomVariable(curvesParameterPairs);</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">					for(int i=0; i&lt;calibrationProducts.size(); i++) {</span>
+<span class="fc" id="L240">						values[i] = calibrationProducts.get(i).getValue(evaluationTime, modelClone);</span>
 					}
-<span class="fc bfc" id="L180" title="All 2 branches covered.">					if(calibrationTargetValues != null) {</span>
-<span class="fc bfc" id="L181" title="All 2 branches covered.">						for(int i=0; i&lt;calibrationTargetValues.size(); i++) {</span>
-<span class="fc" id="L182">							values[i] -= calibrationTargetValues.get(i);</span>
+<span class="fc bfc" id="L242" title="All 2 branches covered.">					if(calibrationTargetValues != null) {</span>
+<span class="fc bfc" id="L243" title="All 2 branches covered.">						for(int i=0; i&lt;calibrationTargetValues.size(); i++) {</span>
+<span class="fc" id="L244">							values[i] = values[i].sub(calibrationTargetValues.get(i));</span>
 						}
 					}
-<span class="nc" id="L185">				} catch (final CloneNotSupportedException e) {</span>
-<span class="nc" id="L186">					throw new SolverException(e);</span>
-<span class="fc" id="L187">				}</span>
-<span class="fc" id="L188">			}</span>
+<span class="nc" id="L247">				} catch (final CloneNotSupportedException e) {</span>
+<span class="nc" id="L248">					throw new SolverException(e);</span>
+<span class="fc" id="L249">				}</span>
+<span class="fc" id="L250">			}</span>
 		};
 
-<span class="pc bpc" id="L191" title="1 of 2 branches missed.">		if(optimizerFactory == null) {</span>
-<span class="fc" id="L192">			final int maxThreads		= Math.min(2 * Math.max(Runtime.getRuntime().availableProcessors(), 1), initialParameters.length);</span>
-<span class="fc" id="L193">			optimizerFactory = new OptimizerFactoryLevenbergMarquardt(maxIterations, calibrationAccuracy, maxThreads);</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">		if(optimizerFactory == null) {</span>
+<span class="fc" id="L254">			final int maxThreads		= Math.min(2 * Math.max(Runtime.getRuntime().availableProcessors(), 1), initialParameters.length);</span>
+<span class="fc" id="L255">			optimizerFactory = new StochasticPathwiseOptimizerFactoryLevenbergMarquardt(maxIterations, calibrationAccuracy, maxThreads);</span>
 		}
 
-<span class="fc" id="L196">		final Optimizer optimizer = optimizerFactory.getOptimizer(objectiveFunction, initialParameters, lowerBound, upperBound, zeros);</span>
-<span class="fc" id="L197">		optimizer.run();</span>
+<span class="fc" id="L258">		final StochasticOptimizer optimizer = optimizerFactory.getOptimizer(objectiveFunction, initialParameters, lowerBound, upperBound, zeros);</span>
+<span class="fc" id="L259">		optimizer.run();</span>
 
-<span class="fc" id="L199">		iterations = optimizer.getIterations();</span>
+<span class="fc" id="L261">		iterations = optimizer.getIterations();</span>
 
-<span class="fc" id="L201">		double[] bestParameters = optimizer.getBestFitParameters();</span>
-<span class="pc bpc" id="L202" title="1 of 2 branches missed.">		if(parameterTransformation != null) {</span>
-<span class="nc" id="L203">			bestParameters = parameterTransformation.getParameter(bestParameters);</span>
+<span class="fc" id="L263">		RandomVariable[] bestParameters = optimizer.getBestFitParameters().clone();</span>
+<span class="fc bfc" id="L264" title="All 2 branches covered.">		if(parameterTransformation != null) {</span>
+<span class="fc" id="L265">			bestParameters = parameterTransformation.getParameter(bestParameters);</span>
+		}
+		// Explicit calibration boundary: optimizer iteration/initial-guess graphs are
+		// not derivatives of the converged calibration problem. Preserve each path.
+<span class="fc bfc" id="L269" title="All 2 branches covered.">		for(int i=0; i&lt;bestParameters.length; i++) {</span>
+<span class="fc" id="L270">			bestParameters[i] = bestParameters[i].getValues();</span>
 		}
 
-<span class="fc" id="L206">		AnalyticModel calibratedModel = null;</span>
+<span class="fc" id="L273">		AnalyticModel calibratedModel = null;</span>
 		try {
 
-<span class="fc" id="L209">			final Map&lt;ParameterObject, double[]&gt; curvesParameterPairs = parameterAggregate.getObjectsToModifyForParameter(bestParameters);</span>
-<span class="fc" id="L210">			calibratedModel = model.getCloneForParameter(curvesParameterPairs);</span>
-<span class="nc" id="L211">		} catch (final CloneNotSupportedException e) {</span>
-<span class="nc" id="L212">			throw new SolverException(e);</span>
-<span class="fc" id="L213">		}</span>
+<span class="fc" id="L276">			final Map&lt;ParameterObject, RandomVariable[]&gt; curvesParameterPairs = parameterAggregate.getObjectsToModifyForParameter(bestParameters);</span>
+<span class="fc" id="L277">			calibratedModel = model.getCloneForParameterAsRandomVariable(curvesParameterPairs);</span>
+<span class="nc" id="L278">		} catch (final CloneNotSupportedException e) {</span>
+<span class="nc" id="L279">			throw new SolverException(e);</span>
+<span class="fc" id="L280">		}</span>
 
-<span class="fc" id="L215">		accuracy = 0.0;</span>
-<span class="fc bfc" id="L216" title="All 2 branches covered.">		for(int i=0; i&lt;calibrationProducts.size(); i++) {</span>
-<span class="fc" id="L217">			double error = calibrationProducts.get(i).getValue(evaluationTime, calibratedModel);</span>
-<span class="fc bfc" id="L218" title="All 2 branches covered.">			if(calibrationTargetValues != null) {</span>
-<span class="fc" id="L219">				error -= calibrationTargetValues.get(i);</span>
+<span class="fc" id="L282">		accuracy = 0.0;</span>
+<span class="fc bfc" id="L283" title="All 2 branches covered.">		for(int i=0; i&lt;calibrationProducts.size(); i++) {</span>
+<span class="fc" id="L284">			RandomVariable residual = calibrationProducts.get(i).getValue(evaluationTime, calibratedModel);</span>
+<span class="fc bfc" id="L285" title="All 2 branches covered.">			if(calibrationTargetValues != null) {</span>
+<span class="fc" id="L286">				residual = residual.sub(calibrationTargetValues.get(i));</span>
 			}
-<span class="fc" id="L221">			accuracy += error * error;</span>
+			// Reporting boundary only: fitting remains pathwise in the optimizer.
+<span class="fc" id="L289">			accuracy += residual.squared().getAverage();</span>
 		}
-<span class="fc" id="L223">		accuracy = Math.sqrt(accuracy/calibrationProducts.size());</span>
+<span class="fc" id="L291">		accuracy = Math.sqrt(accuracy/calibrationProducts.size());</span>
 
-<span class="fc" id="L225">		return calibratedModel;</span>
+<span class="fc" id="L293">		return calibratedModel;</span>
 	}
 
 	/**
@@ -231,16 +299,20 @@ public class Solver {
 	 * @return The number of iterations required.
 	 */
 	public int getIterations() {
-<span class="fc" id="L234">		return iterations;</span>
+<span class="fc" id="L302">		return iterations;</span>
 	}
 
 	/**
-	 * Returns the accuracy achieved in the last solver run.
+	 * Returns the root mean square residual achieved in the last solver run.
+	 * The square is averaged over instruments and paths before taking the square
+	 * root. Targets are subtracted before squaring, in each product's value units.
+	 * This is a residual-size diagnostic, not a convergence or derivative-validity
+	 * certificate. Mixing product units requires an explicitly scaled product set.
 	 *
 	 * @return The accuracy achieved in the last solver run.
 	 */
 	public double getAccuracy() {
-<span class="fc" id="L243">		return accuracy;</span>
+<span class="fc" id="L315">		return accuracy;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

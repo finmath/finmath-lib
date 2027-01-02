@@ -1238,9 +1238,9 @@ FiniteDifferenceOneDimensionalKnockInProduct {
 <span class="nc" id="L1238">		final double runningTime = Math.max(maturity - tau, 0.0);</span>
 
 <span class="nc" id="L1240">		final double discountFactorAtTime =</span>
-<span class="nc" id="L1241">				model.getRiskFreeCurve().getDiscountFactor(runningTime);</span>
+<span class="nc" id="L1241">				model.getRiskFreeCurve().getDiscountFactorAsDouble(runningTime);</span>
 <span class="nc" id="L1242">		final double discountFactorAtMaturity =</span>
-<span class="nc" id="L1243">				model.getRiskFreeCurve().getDiscountFactor(maturity);</span>
+<span class="nc" id="L1243">				model.getRiskFreeCurve().getDiscountFactorAsDouble(maturity);</span>
 
 <span class="nc" id="L1245">		return payoffAmount * discountFactorAtMaturity / discountFactorAtTime;</span>
 	}
@@ -1419,8 +1419,8 @@ FiniteDifferenceOneDimensionalKnockInProduct {
 		}
 
 <span class="nc" id="L1421">		final double safeTime = Math.max(time, 1E-12);</span>
-<span class="nc" id="L1422">		final double dfTime = model.getRiskFreeCurve().getDiscountFactor(safeTime);</span>
-<span class="nc" id="L1423">		final double dfMat = model.getRiskFreeCurve().getDiscountFactor(maturity);</span>
+<span class="nc" id="L1422">		final double dfTime = model.getRiskFreeCurve().getDiscountFactorAsDouble(safeTime);</span>
+<span class="nc" id="L1423">		final double dfMat = model.getRiskFreeCurve().getDiscountFactorAsDouble(maturity);</span>
 
 <span class="nc" id="L1425">		return payoffAmount * dfMat / dfTime;</span>
 	}
@@ -1630,9 +1630,9 @@ FiniteDifferenceOneDimensionalKnockInProduct {
 			}
 
 <span class="nc" id="L1632">			final double discountFactorAtTime =</span>
-<span class="nc" id="L1633">					model.getRiskFreeCurve().getDiscountFactor(effectiveTime);</span>
+<span class="nc" id="L1633">					model.getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime);</span>
 <span class="nc" id="L1634">			final double discountFactorAtMaturity =</span>
-<span class="nc" id="L1635">					model.getRiskFreeCurve().getDiscountFactor(maturity);</span>
+<span class="nc" id="L1635">					model.getRiskFreeCurve().getDiscountFactorAsDouble(maturity);</span>
 
 <span class="nc" id="L1637">			return payoffAmount * discountFactorAtMaturity / discountFactorAtTime;</span>
 		}

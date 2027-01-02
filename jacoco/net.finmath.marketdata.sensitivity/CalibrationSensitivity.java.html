@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CalibrationSensitivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.sensitivity</a> &gt; <span class="el_source">CalibrationSensitivity.java</span></div><h1>CalibrationSensitivity.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.sensitivity;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+
+import org.apache.commons.math3.analysis.differentiation.DerivativeStructure;
+import org.apache.commons.math3.linear.Array2DRowRealMatrix;
+import org.apache.commons.math3.linear.ArrayRealVector;
+import org.apache.commons.math3.linear.DecompositionSolver;
+import org.apache.commons.math3.linear.LUDecomposition;
+import org.apache.commons.math3.linear.RealMatrix;
+import org.apache.commons.math3.linear.SingularValueDecomposition;
+
+import net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiable;
+import net.finmath.stochastic.RandomVariable;
+
+/**
+ * Immutable, deterministic implicit sensitivity operator at a converged calibration.
+ * For equations G(u,q)=0, maps quote directions to solver-coordinate directions by
+ * G_u du = -G_q dq. The adjoint solves G_u^T lambda = a and returns -G_q^T lambda.
+ * No optimizer iterations or initial guesses are differentiated. The retained state
+ * consists only of numerical matrices and factorizations, never an AAD graph.
+ *
+ * &lt;p&gt;For least squares, supply the Jacobians of the actual stationarity equations,
+ * including residual curvature, weights and regularization. A Gauss-Newton matrix
+ * must be labelled APPROXIMATE. For p=T(u), both equations and downstream adjoints
+ * must be differentiated in u. A stable constrained problem may supply the complete
+ * KKT system, including multiplier coordinates; active-set selection is the caller's
+ * responsibility. This operator does not establish active-set stability.&lt;/p&gt;
+ *
+ * &lt;p&gt;Coordinate labels must contain economic identity and units, e.g.
+ * EUR/OIS/5Y/decimal-rate. Derivatives are per labelled unit; conversion to bp
+ * requires multiplying a decimal-rate derivative by 1E-4. Lists preserve ordering.
+ * Singular, ill-conditioned and unconverged systems fail explicitly; no pseudoinverse
+ * or implicit regularization is used. Dense factorizations are prepared once and
+ * reusable concurrently for multiple right hand sides.&lt;/p&gt;
+ */
+public final class CalibrationSensitivity {
+
+	/** Provenance of the supplied system derivatives. */
+<span class="fc" id="L44">	public enum DerivativeMethod {</span>
+		/** First derivatives of exact calibration equations computed with AAD. */
+<span class="fc" id="L46">		AAD,</span>
+		/** Complete analytic derivatives of equations or stationarity conditions. */
+<span class="fc" id="L48">		ANALYTIC,</span>
+		/** Full Hessian and mixed derivatives computed by second-order forward AD. */
+<span class="fc" id="L50">		SECOND_ORDER_AD,</span>
+		/** Explicitly approximate derivatives, including Gauss-Newton or numerical ones. */
+<span class="fc" id="L52">		APPROXIMATE</span>
+	}
+
+	private final List&lt;String&gt; parameterCoordinates;
+	private final List&lt;String&gt; quoteCoordinates;
+	private final RealMatrix quoteJacobian;
+	private final DecompositionSolver forwardSolver;
+	private final DecompositionSolver adjointSolver;
+	private final double conditionNumber;
+	private final double residualNorm;
+	private final DerivativeMethod derivativeMethod;
+
+	/** A complete objective, including weights, targets, transformations and penalties. */
+	@FunctionalInterface
+	public interface ObjectiveFunction {
+		/**
+		 * Evaluate the same objective used to define the converged calibration.
+		 * @param parameters Solver coordinates, followed through transformations in this function.
+		 * @param quotes Quote coordinates including any quote-dependent priors or weights.
+		 * @return Complete scalar objective; all economic arithmetic must use the supplied AD values.
+		 */
+		DerivativeStructure value(DerivativeStructure[] parameters, DerivativeStructure[] quotes);
+	}
+
+	/**
+	 * Build exact stationarity Jacobians using a second-order AD objective provider.
+	 * Unlike Gauss-Newton, this includes residual curvature and derivatives of weights
+	 * and regularization. The objective callback is part of the calibration definition;
+	 * it must describe the objective actually minimized. This method does not calibrate
+	 * or infer an objective from optimizer iteration history. It checks stationarity,
+	 * but does not certify a minimum or a stable constrained active set.
+	 * @param parameterCoordinates Ordered solver-coordinate labels and units.
+	 * @param quoteCoordinates Ordered quote labels and units.
+	 * @param parameters Converged solver-coordinate values.
+	 * @param quotes Current quote values.
+	 * @param objective Complete differentiable objective provider.
+	 * @param stationarityTolerance Euclidean stationarity norm threshold.
+	 * @param maximumConditionNumber Maximum Hessian condition number.
+	 * @return Snapshot operator with SECOND_ORDER_AD provenance and no retained objective graph.
+	 */
+	public static CalibrationSensitivity fromObjective(final List&lt;String&gt; parameterCoordinates, final List&lt;String&gt; quoteCoordinates,
+			final double[] parameters, final double[] quotes, final ObjectiveFunction objective,
+			final double stationarityTolerance, final double maximumConditionNumber) {
+<span class="fc" id="L95">		validateVector(parameters,parameterCoordinates.size());</span>
+<span class="fc" id="L96">		validateVector(quotes,quoteCoordinates.size());</span>
+<span class="fc" id="L97">		final int n=parameters.length, m=quotes.length, dimension=n+m;</span>
+<span class="fc" id="L98">		final DerivativeStructure[] p=new DerivativeStructure[n], q=new DerivativeStructure[m];</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">		for(int i=0;i&lt;n;i++) { p[i]=new DerivativeStructure(dimension,2,i,parameters[i]); }</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">		for(int j=0;j&lt;m;j++) { q[j]=new DerivativeStructure(dimension,2,n+j,quotes[j]); }</span>
+<span class="fc" id="L101">		final DerivativeStructure phi=objective.value(p,q);</span>
+<span class="pc bpc" id="L102" title="3 of 6 branches missed.">		if(phi.getFreeParameters()!=dimension || phi.getOrder()!=2 || !Double.isFinite(phi.getValue())) {</span>
+<span class="nc" id="L103">			throw new IllegalArgumentException(&quot;Objective must preserve the supplied second-order AD coordinates.&quot;);</span>
+		}
+<span class="fc" id="L105">		final double[][] a=new double[n][n], b=new double[n][m];</span>
+<span class="fc" id="L106">		final double[] stationarity=new double[n];</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">		for(int i=0;i&lt;n;i++) {</span>
+<span class="fc" id="L108">			final int[] order=new int[dimension]; order[i]=1;</span>
+<span class="fc" id="L109">			stationarity[i]=phi.getPartialDerivative(order);</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">			for(int j=0;j&lt;dimension;j++) {</span>
+<span class="fc" id="L111">				order[j]++;</span>
+<span class="fc" id="L112">				final double partial=phi.getPartialDerivative(order);</span>
+<span class="fc" id="L113">				order[j]--;</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">				if(j&lt;n) { a[i][j]=partial; } else { b[i][j-n]=partial; }</span>
+			}
+		}
+<span class="fc" id="L117">		return new CalibrationSensitivity(parameterCoordinates,quoteCoordinates,a,b,stationarity,</span>
+				stationarityTolerance,maximumConditionNumber,DerivativeMethod.SECOND_ORDER_AD);
+	}
+
+	/**
+	 * Prepare an implicit operator from explicitly supplied system derivatives.
+	 * @param parameterCoordinates Ordered solver-coordinate identities and units.
+	 * @param quoteCoordinates Ordered quote identities and units.
+	 * @param parameterJacobian Square Jacobian of equations with respect to solver coordinates.
+	 * @param quoteJacobian Jacobian of the same equations with respect to quotes.
+	 * @param residual Equations evaluated at the proposed converged solution.
+	 * @param residualTolerance Maximum allowed Euclidean equation norm in declared equation units.
+	 * @param maximumConditionNumber Maximum allowed spectral condition number.
+	 * @param derivativeMethod Derivative provenance, explicitly supplied by the provider.
+	 */
+	public CalibrationSensitivity(final List&lt;String&gt; parameterCoordinates, final List&lt;String&gt; quoteCoordinates,
+			final double[][] parameterJacobian, final double[][] quoteJacobian, final double[] residual,
+<span class="fc" id="L134">			final double residualTolerance, final double maximumConditionNumber, final DerivativeMethod derivativeMethod) {</span>
+<span class="fc" id="L135">		this.parameterCoordinates = coordinates(parameterCoordinates);</span>
+<span class="fc" id="L136">		this.quoteCoordinates = coordinates(quoteCoordinates);</span>
+<span class="pc bpc" id="L137" title="3 of 6 branches missed.">		if(derivativeMethod == null || !Double.isFinite(residualTolerance) || residualTolerance &lt; 0</span>
+<span class="pc bpc" id="L138" title="2 of 4 branches missed.">				|| !Double.isFinite(maximumConditionNumber) || maximumConditionNumber &lt; 1) {</span>
+<span class="nc" id="L139">			throw new IllegalArgumentException(&quot;Invalid derivative method or diagnostic thresholds.&quot;);</span>
+		}
+<span class="fc" id="L141">		this.derivativeMethod = derivativeMethod;</span>
+<span class="fc" id="L142">		final int dimension = parameterCoordinates.size();</span>
+<span class="fc" id="L143">		validateMatrix(parameterJacobian, dimension, dimension);</span>
+<span class="fc" id="L144">		validateMatrix(quoteJacobian, dimension, quoteCoordinates.size());</span>
+<span class="fc" id="L145">		validateVector(residual, dimension);</span>
+<span class="fc" id="L146">		double norm = 0;</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">		for(final double value : residual) {</span>
+<span class="fc" id="L148">			norm = Math.hypot(norm, value);</span>
+		}
+<span class="fc" id="L150">		residualNorm = norm;</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">		if(residualNorm &gt; residualTolerance) {</span>
+<span class="fc" id="L152">			throw new IllegalArgumentException(&quot;Calibration has not converged: equation norm &quot; + residualNorm + &quot; exceeds &quot; + residualTolerance);</span>
+		}
+<span class="fc" id="L154">		final RealMatrix system = new Array2DRowRealMatrix(parameterJacobian, true);</span>
+<span class="fc" id="L155">		conditionNumber = new SingularValueDecomposition(system).getConditionNumber();</span>
+<span class="fc bfc" id="L156" title="All 4 branches covered.">		if(!Double.isFinite(conditionNumber) || conditionNumber &gt; maximumConditionNumber) {</span>
+<span class="fc" id="L157">			throw new IllegalArgumentException(&quot;Singular or ill-conditioned calibration system: condition number &quot; + conditionNumber);</span>
+		}
+		// Scale the LU pivot threshold to the system; SVD above supplies the relative rank policy.
+<span class="fc" id="L160">		final double pivotThreshold = Math.max(Double.MIN_VALUE, Math.ulp(system.getNorm()));</span>
+<span class="fc" id="L161">		forwardSolver = new LUDecomposition(system, pivotThreshold).getSolver();</span>
+<span class="fc" id="L162">		adjointSolver = new LUDecomposition(system.transpose(), pivotThreshold).getSolver();</span>
+<span class="pc bpc" id="L163" title="2 of 4 branches missed.">		if(!forwardSolver.isNonSingular() || !adjointSolver.isNonSingular()) {</span>
+<span class="nc" id="L164">			throw new IllegalArgumentException(&quot;Numerically singular calibration system.&quot;);</span>
+		}
+<span class="fc" id="L166">		this.quoteJacobian = new Array2DRowRealMatrix(quoteJacobian, true);</span>
+<span class="fc" id="L167">	}</span>
+
+	/**
+	 * Extract exact-equation Jacobians from a fresh AAD evaluation at the solution.
+	 * The boolean dependency mask has one row per equation and columns consisting of
+	 * parameters followed by quotes. A true entry requires a graph derivative to be
+	 * present (even if numerically zero). A false entry declares a structural zero;
+	 * a nonzero derivative there is rejected. Missing required gradients never become zero.
+	 * Deterministic extraction here is an explicit calibration boundary, not a valuation.
+	 * @param parameterCoordinates Solver coordinate identities and units.
+	 * @param quoteCoordinates Quote identities and units.
+	 * @param parameters Independent solver-coordinate leaves, not transformed parameters.
+	 * @param quotes Independent quote leaves.
+	 * @param equations Actual equations including targets and quoted contractual inputs.
+	 * @param dependencies Declared structural dependency mask.
+	 * @param residualTolerance Maximum equation norm.
+	 * @param maximumConditionNumber Maximum spectral condition number.
+	 * @return Operator retaining no references to the input graph.
+	 */
+	public static CalibrationSensitivity fromAAD(final List&lt;String&gt; parameterCoordinates, final List&lt;String&gt; quoteCoordinates,
+			final RandomVariableDifferentiable[] parameters, final RandomVariableDifferentiable[] quotes,
+			final RandomVariable[] equations, final boolean[][] dependencies,
+			final double residualTolerance, final double maximumConditionNumber) {
+<span class="fc" id="L190">		final int n = parameters.length;</span>
+<span class="fc" id="L191">		final int m = quotes.length;</span>
+<span class="pc bpc" id="L192" title="4 of 8 branches missed.">		if(equations.length != n || parameterCoordinates.size() != n || quoteCoordinates.size() != m || dependencies.length != n) {</span>
+<span class="nc" id="L193">			throw new IllegalArgumentException(&quot;Inconsistent calibration dimensions.&quot;);</span>
+		}
+<span class="fc" id="L195">		final RandomVariableDifferentiable[] inputs = new RandomVariableDifferentiable[n+m];</span>
+<span class="fc" id="L196">		System.arraycopy(parameters, 0, inputs, 0, n);</span>
+<span class="fc" id="L197">		System.arraycopy(quotes, 0, inputs, n, m);</span>
+<span class="fc" id="L198">		final HashSet&lt;Long&gt; inputIDs = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">		for(final RandomVariableDifferentiable input : inputs) {</span>
+<span class="fc" id="L200">			scalar(input);</span>
+<span class="pc bpc" id="L201" title="1 of 2 branches missed.">			if(!inputIDs.add(input.getID())) {</span>
+<span class="nc" id="L202">				throw new IllegalArgumentException(&quot;Calibration coordinates must have distinct input identities.&quot;);</span>
+			}
+		}
+<span class="fc" id="L205">		final double[][] a = new double[n][n];</span>
+<span class="fc" id="L206">		final double[][] b = new double[n][m];</span>
+<span class="fc" id="L207">		final double[] residual = new double[n];</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">		for(int i=0; i&lt;n; i++) {</span>
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">			if(dependencies[i].length != n+m) {</span>
+<span class="nc" id="L210">				throw new IllegalArgumentException(&quot;Invalid dependency mask dimensions.&quot;);</span>
+			}
+<span class="fc" id="L212">			residual[i] = scalar(equations[i]);</span>
+<span class="pc bpc" id="L213" title="1 of 2 branches missed.">			final Map&lt;Long, RandomVariable&gt; gradient = equations[i] instanceof RandomVariableDifferentiable</span>
+<span class="pc" id="L214">					? ((RandomVariableDifferentiable)equations[i]).getGradient() : Collections.emptyMap();</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">			for(int j=0; j&lt;n+m; j++) {</span>
+<span class="fc" id="L216">				final RandomVariable derivative = gradient.get(inputs[j].getID());</span>
+<span class="fc bfc" id="L217" title="All 4 branches covered.">				if(derivative == null &amp;&amp; dependencies[i][j]) {</span>
+<span class="fc" id="L218">					throw new IllegalArgumentException(&quot;Missing required AAD derivative: equation &quot; + i + &quot;, coordinate &quot; + j);</span>
+				}
+<span class="fc bfc" id="L220" title="All 2 branches covered.">				final double value = derivative == null ? 0 : scalar(derivative);</span>
+<span class="pc bpc" id="L221" title="1 of 4 branches missed.">				if(!dependencies[i][j] &amp;&amp; value != 0) {</span>
+<span class="nc" id="L222">					throw new IllegalArgumentException(&quot;Nonzero derivative at a declared structural zero.&quot;);</span>
+				}
+<span class="fc bfc" id="L224" title="All 2 branches covered.">				if(j&lt;n) { a[i][j] = value; } else { b[i][j-n] = value; }</span>
+			}
+		}
+<span class="fc" id="L227">		return new CalibrationSensitivity(parameterCoordinates, quoteCoordinates, a, b, residual,</span>
+				residualTolerance, maximumConditionNumber, DerivativeMethod.AAD);
+	}
+
+	/** @param quoteDirection Quote direction in labelled units. @return Solver-coordinate direction. */
+	public double[] apply(final double[] quoteDirection) {
+<span class="fc" id="L233">		validateVector(quoteDirection, quoteCoordinates.size());</span>
+<span class="fc" id="L234">		return finiteResult(forwardSolver.solve(quoteJacobian.operate(new ArrayRealVector(quoteDirection)).mapMultiply(-1)).toArray());</span>
+	}
+
+	/** @param parameterAdjoint Downstream adjoint in solver coordinates. @return Indirect quote adjoint. */
+	public double[] applyAdjoint(final double[] parameterAdjoint) {
+<span class="fc" id="L239">		validateVector(parameterAdjoint, parameterCoordinates.size());</span>
+<span class="fc" id="L240">		return finiteResult(quoteJacobian.preMultiply(adjointSolver.solve(new ArrayRealVector(parameterAdjoint))).mapMultiply(-1).toArray());</span>
+	}
+
+	/**
+	 * Add the direct quote dependence of a downstream value to the implicit part.
+	 * @param parameterAdjoint Partial derivative in solver coordinates, holding quotes fixed.
+	 * @param directQuoteAdjoint Partial derivative in quote coordinates, holding solver coordinates fixed.
+	 * @return Total market quote sensitivity.
+	 */
+	public double[] totalQuoteSensitivity(final double[] parameterAdjoint, final double[] directQuoteAdjoint) {
+<span class="fc" id="L250">		validateVector(directQuoteAdjoint, quoteCoordinates.size());</span>
+<span class="fc" id="L251">		final double[] result = applyAdjoint(parameterAdjoint);</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">		for(int i=0; i&lt;result.length; i++) { result[i] += directQuoteAdjoint[i]; }</span>
+<span class="fc" id="L253">		return finiteResult(result);</span>
+	}
+
+	/** @param quoteDirections Columns are quote directions. @return Columns of solver-coordinate directions. */
+	public double[][] applyBatch(final double[][] quoteDirections) {
+<span class="pc bpc" id="L258" title="2 of 4 branches missed.">		if(quoteDirections.length == 0 || quoteDirections[0].length == 0) {</span>
+<span class="nc" id="L259">			throw new IllegalArgumentException(&quot;Empty batch.&quot;);</span>
+		}
+<span class="fc" id="L261">		validateMatrix(quoteDirections, quoteCoordinates.size(), quoteDirections[0].length);</span>
+<span class="fc" id="L262">		return finiteResult(forwardSolver.solve(quoteJacobian.multiply(new Array2DRowRealMatrix(quoteDirections, true)).scalarMultiply(-1)).getData());</span>
+	}
+
+	/** @return Dense du/dq in solver coordinates for diagnostics and small problems, materialized on demand. */
+<span class="fc" id="L266">	public double[][] getJacobian() { return finiteResult(forwardSolver.solve(quoteJacobian.scalarMultiply(-1)).getData()); }</span>
+	/** @return Ordered parameter labels. */
+<span class="fc" id="L268">	public List&lt;String&gt; getParameterCoordinates() { return parameterCoordinates; }</span>
+	/** @return Ordered quote labels. */
+<span class="fc" id="L270">	public List&lt;String&gt; getQuoteCoordinates() { return quoteCoordinates; }</span>
+	/** @return Spectral condition number of the supplied system Jacobian. */
+<span class="nc" id="L272">	public double getConditionNumber() { return conditionNumber; }</span>
+	/** @return Euclidean norm of the equations at preparation. */
+<span class="nc" id="L274">	public double getResidualNorm() { return residualNorm; }</span>
+	/** @return Exact or approximate derivative provenance. */
+<span class="fc" id="L276">	public DerivativeMethod getDerivativeMethod() { return derivativeMethod; }</span>
+
+	private static double[] finiteResult(final double[] result) {
+<span class="pc bpc" id="L279" title="1 of 4 branches missed.">		for(final double value : result) { if(!Double.isFinite(value)) { throw new ArithmeticException(&quot;Nonfinite implicit sensitivity; rescale the calibration coordinates.&quot;); } }</span>
+<span class="fc" id="L280">		return result;</span>
+	}
+	private static double[][] finiteResult(final double[][] result) {
+<span class="fc bfc" id="L283" title="All 2 branches covered.">		for(final double[] row : result) { finiteResult(row); }</span>
+<span class="fc" id="L284">		return result;</span>
+	}
+
+	private static List&lt;String&gt; coordinates(final List&lt;String&gt; coordinates) {
+<span class="pc bpc" id="L288" title="3 of 6 branches missed.">		if(coordinates == null || coordinates.isEmpty() || new HashSet&lt;&gt;(coordinates).size() != coordinates.size()) {</span>
+<span class="nc" id="L289">			throw new IllegalArgumentException(&quot;Coordinates must be nonempty and unique.&quot;);</span>
+		}
+<span class="fc bfc" id="L291" title="All 2 branches covered.">		for(final String coordinate : coordinates) {</span>
+<span class="pc bpc" id="L292" title="2 of 4 branches missed.">			if(coordinate == null || coordinate.trim().isEmpty()) { throw new IllegalArgumentException(&quot;Empty coordinate label.&quot;); }</span>
+<span class="fc" id="L293">		}</span>
+<span class="fc" id="L294">		return Collections.unmodifiableList(Arrays.asList(coordinates.toArray(new String[0])));</span>
+	}
+
+	private static double scalar(final RandomVariable value) {
+<span class="pc bpc" id="L298" title="1 of 4 branches missed.">		if(value == null || !value.isDeterministic()) {</span>
+<span class="fc" id="L299">			throw new IllegalArgumentException(&quot;Implicit quote sensitivity requires deterministic inputs and equations.&quot;);</span>
+		}
+<span class="fc" id="L301">		final double result = value.doubleValue();</span>
+<span class="pc bpc" id="L302" title="1 of 2 branches missed.">		if(!Double.isFinite(result)) { throw new IllegalArgumentException(&quot;Nonfinite calibration value or derivative.&quot;); }</span>
+<span class="fc" id="L303">		return result;</span>
+	}
+
+	private static void validateMatrix(final double[][] matrix, final int rows, final int columns) {
+<span class="pc bpc" id="L307" title="2 of 4 branches missed.">		if(matrix == null || matrix.length != rows) { throw new IllegalArgumentException(&quot;Invalid matrix dimension.&quot;); }</span>
+<span class="fc bfc" id="L308" title="All 2 branches covered.">		for(final double[] row : matrix) { validateVector(row, columns); }</span>
+<span class="fc" id="L309">	}</span>
+
+	private static void validateVector(final double[] vector, final int length) {
+<span class="pc bpc" id="L312" title="2 of 4 branches missed.">		if(vector == null || vector.length != length) { throw new IllegalArgumentException(&quot;Invalid vector dimension.&quot;); }</span>
+<span class="fc bfc" id="L313" title="All 2 branches covered.">		for(final double value : vector) {</span>
+<span class="pc bpc" id="L314" title="1 of 2 branches missed.">			if(!Double.isFinite(value)) { throw new IllegalArgumentException(&quot;Nonfinite vector entry.&quot;); }</span>
+		}
+<span class="fc" id="L316">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

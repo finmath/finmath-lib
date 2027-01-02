@@ -79,8 +79,8 @@ public class NumerairePerformanceIndex extends AbstractIndex {
 <span class="nc" id="L79">			final AnalyticModel analyticModel = model.getModel().getAnalyticModel();</span>
 <span class="nc" id="L80">			final DiscountCurve indexDiscountCurve = analyticModel.getDiscountCurve(getName());</span>
 <span class="nc" id="L81">			final DiscountCurve modelDisountCurve = model.getModel().getDiscountCurve();</span>
-<span class="nc" id="L82">			final double forwardBondOnIndexCurve = indexDiscountCurve.getDiscountFactor(analyticModel, fixingTime)/indexDiscountCurve.getDiscountFactor(analyticModel, paymentTime);</span>
-<span class="nc" id="L83">			final double forwardBondOnModelCurve = modelDisountCurve.getDiscountFactor(analyticModel, fixingTime)/modelDisountCurve.getDiscountFactor(analyticModel, paymentTime);</span>
+<span class="nc" id="L82">			final double forwardBondOnIndexCurve = indexDiscountCurve.getDiscountFactorAsDouble(analyticModel, fixingTime)/indexDiscountCurve.getDiscountFactorAsDouble(analyticModel, paymentTime);</span>
+<span class="nc" id="L83">			final double forwardBondOnModelCurve = modelDisountCurve.getDiscountFactorAsDouble(analyticModel, fixingTime)/modelDisountCurve.getDiscountFactorAsDouble(analyticModel, paymentTime);</span>
 <span class="nc" id="L84">			final double adjustment = forwardBondOnModelCurve/forwardBondOnIndexCurve;</span>
 <span class="nc" id="L85">			numeraireRatio = numeraireRatio.mult(adjustment);</span>
 		}

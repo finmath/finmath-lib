@@ -182,7 +182,7 @@ public abstract class AbstractCubeCalibration {
 <span class="fc bfc" id="L182" title="All 2 branches covered.">				for(final SwaptionInfo swaption : payerSwaptions) {</span>
 <span class="fc" id="L183">					fixSchedule = fixMetaSchedule.generateSchedule(getReferenceDate(), swaption.maturity, swaption.termination);</span>
 <span class="fc" id="L184">					floatSchedule = floatMetaSchedule.generateSchedule(getReferenceDate(), swaption.maturity, swaption.termination);</span>
-<span class="fc" id="L185">					forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, tempModel.getForwardCurve(getForwardCurveName()), tempModel);</span>
+<span class="fc" id="L185">					forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, tempModel.getForwardCurve(getForwardCurveName()), tempModel);</span>
 <span class="fc" id="L186">					strike = forwardSwapRate + swaption.moneyness;</span>
 
 					final double replicationLowerBound =
@@ -212,7 +212,7 @@ public abstract class AbstractCubeCalibration {
 <span class="fc bfc" id="L212" title="All 2 branches covered.">				for(final SwaptionInfo swaption : receiverSwaptions) {</span>
 <span class="fc" id="L213">					fixSchedule = fixMetaSchedule.generateSchedule(getReferenceDate(), swaption.maturity, swaption.termination);</span>
 <span class="fc" id="L214">					floatSchedule = floatMetaSchedule.generateSchedule(getReferenceDate(), swaption.maturity, swaption.termination);</span>
-<span class="fc" id="L215">					forwardSwapRate	= Swap.getForwardSwapRate(fixSchedule, floatSchedule, tempModel.getForwardCurve(getForwardCurveName()), tempModel);</span>
+<span class="fc" id="L215">					forwardSwapRate	= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, tempModel.getForwardCurve(getForwardCurveName()), tempModel);</span>
 <span class="fc" id="L216">					strike = forwardSwapRate + swaption.moneyness;</span>
 
 					final double replicationLowerBound =
@@ -285,7 +285,7 @@ public abstract class AbstractCubeCalibration {
 <span class="fc bfc" id="L285" title="All 2 branches covered.">		for(final int moneyness : cashPayerPremiums.getMoneyness()) {</span>
 <span class="fc bfc" id="L286" title="All 2 branches covered.">			for(final int maturity : cashPayerPremiums.getMaturities(moneyness)) {</span>
 <span class="fc bfc" id="L287" title="All 2 branches covered.">				for(final int termination : cashPayerPremiums.getTenors(moneyness, maturity)) {</span>
-<span class="fc" id="L288">					targetsPayer.add(cashPayerPremiums.getValue(maturity, termination, moneyness));</span>
+<span class="fc" id="L288">					targetsPayer.add(cashPayerPremiums.getValueAsDouble(maturity, termination, moneyness));</span>
 <span class="fc" id="L289">					payerSwaptions.add( new SwaptionInfo(moneyness, maturity, termination));</span>
 				}
 			}
@@ -294,7 +294,7 @@ public abstract class AbstractCubeCalibration {
 <span class="fc bfc" id="L294" title="All 2 branches covered.">		for(final int moneyness : cashReceiverPremiums.getMoneyness()) {</span>
 <span class="fc bfc" id="L295" title="All 2 branches covered.">			for(final int maturity : cashReceiverPremiums.getMaturities(moneyness)) {</span>
 <span class="fc bfc" id="L296" title="All 2 branches covered.">				for(final int termination : cashReceiverPremiums.getTenors(moneyness, maturity)) {</span>
-<span class="fc" id="L297">					targetsReceiver.add(cashReceiverPremiums.getValue(maturity, termination, moneyness));</span>
+<span class="fc" id="L297">					targetsReceiver.add(cashReceiverPremiums.getValueAsDouble(maturity, termination, moneyness));</span>
 <span class="fc" id="L298">					receiverSwaptions.add( new SwaptionInfo(-moneyness, maturity, termination));</span>
 				}
 			}

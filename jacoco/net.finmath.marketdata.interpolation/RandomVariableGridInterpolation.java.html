@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RandomVariableGridInterpolation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.interpolation</a> &gt; <span class="el_source">RandomVariableGridInterpolation.java</span></div><h1>RandomVariableGridInterpolation.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.interpolation;
+
+import java.io.Serializable;
+
+import net.finmath.marketdata.interpolation.RationalFunctionInterpolation.ExtrapolationMethod;
+import net.finmath.marketdata.interpolation.RationalFunctionInterpolation.InterpolationMethod;
+import net.finmath.stochastic.Scalar;
+import net.finmath.stochastic.RandomVariable;
+
+/** Internal interpolation kernel whose knot geometry remains RV-valued. */
+final class RandomVariableGridInterpolation implements Serializable {
+	private static final long serialVersionUID = 1L;
+	private final RandomVariable[] points;
+	private final RandomVariable[] values;
+	private final RandomVariable[] step;
+	private final RandomVariable[] slope;
+	private final RandomVariable[][] coefficients;
+	private final InterpolationMethod method;
+	private final ExtrapolationMethod extrapolation;
+	private final int numberOfPaths;
+<span class="fc" id="L21">	private final RandomVariable zero = new Scalar(0);</span>
+<span class="fc" id="L22">	private final RandomVariable one = new Scalar(1);</span>
+
+<span class="fc" id="L24">	RandomVariableGridInterpolation(final RandomVariable[] points, final RandomVariable[] values, final InterpolationMethod method, final ExtrapolationMethod extrapolation) {</span>
+<span class="pc bpc" id="L25" title="5 of 12 branches missed.">		if(points == null || values == null || points.length == 0 || points.length != values.length || method == null || extrapolation == null) {</span>
+<span class="fc" id="L26">			throw new IllegalArgumentException(&quot;RV interpolation requires compatible nonempty arrays and methods.&quot;);</span>
+		}
+<span class="fc" id="L28">		this.points = points.clone();</span>
+<span class="fc" id="L29">		this.values = values.clone();</span>
+<span class="fc" id="L30">		this.method = method;</span>
+<span class="fc" id="L31">		this.extrapolation = extrapolation;</span>
+<span class="fc" id="L32">		step = new RandomVariable[points.length-1];</span>
+<span class="fc" id="L33">		slope = new RandomVariable[points.length-1];</span>
+<span class="fc" id="L34">		coefficients = new RandomVariable[points.length-1][];</span>
+<span class="fc" id="L35">		int paths = -1;</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">		for(int i=0; i&lt;points.length; i++) {</span>
+<span class="pc bpc" id="L37" title="3 of 8 branches missed.">			if(points[i] == null || values[i] == null || !Double.isFinite(points[i].getMin()) || !Double.isFinite(points[i].getMax())) {</span>
+<span class="fc" id="L38">				throw new IllegalArgumentException(&quot;RV knot coordinates must be finite and ordinates nonnull.&quot;);</span>
+			}
+<span class="fc bfc" id="L40" title="All 2 branches covered.">			for(final RandomVariable value : new RandomVariable[] {points[i],values[i]}) {</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">				if(!value.isDeterministic()) {</span>
+<span class="fc bfc" id="L42" title="All 4 branches covered.">					if(paths &gt;= 0 &amp;&amp; paths != value.size()) { throw new IllegalArgumentException(&quot;Inconsistent RV grid scenario dimensions.&quot;); }</span>
+<span class="fc" id="L43">					paths = value.size();</span>
+				}
+			}
+<span class="fc bfc" id="L46" title="All 2 branches covered.">			if(i&gt;0) {</span>
+				// Explicit domain/control boundary; the original selected widths remain active.
+<span class="fc bfc" id="L48" title="All 2 branches covered.">				if(!(points[i].getValues().sub(points[i-1].getValues()).getMin() &gt; 0)) {</span>
+<span class="fc" id="L49">					throw new IllegalArgumentException(&quot;RV knots must remain strictly increasing on every path; duplicate/crossing knots are not differentiable.&quot;);</span>
+				}
+<span class="fc" id="L51">				step[i-1] = points[i].sub(points[i-1]);</span>
+<span class="fc" id="L52">				slope[i-1] = values[i].sub(values[i-1]).div(step[i-1]);</span>
+			}
+		}
+<span class="fc" id="L55">		numberOfPaths = paths;</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">		if(points.length == 1) { return; }</span>
+<span class="pc bpc" id="L57" title="1 of 7 branches missed.">		switch(method) {</span>
+		case PIECEWISE_CONSTANT:
+		case PIECEWISE_CONSTANT_LEFTPOINT:
+		case PIECEWISE_CONSTANT_RIGHTPOINT:
+<span class="fc bfc" id="L61" title="All 4 branches covered.">			for(int i=0; i&lt;coefficients.length; i++) { coefficients[i] = new RandomVariable[] {values[method == InterpolationMethod.PIECEWISE_CONSTANT_RIGHTPOINT ? i+1 : i]}; }</span>
+<span class="fc" id="L62">			break;</span>
+		case LINEAR:
+<span class="fc" id="L64">			linear();</span>
+<span class="fc" id="L65">			break;</span>
+		case CUBIC_SPLINE:
+<span class="fc" id="L67">			cubic();</span>
+<span class="fc" id="L68">			break;</span>
+		case AKIMA:
+<span class="fc" id="L70">			akima(0);</span>
+<span class="fc" id="L71">			break;</span>
+		case AKIMA_CONTINUOUS:
+<span class="fc" id="L73">			akima(1E-2);</span>
+<span class="fc" id="L74">			break;</span>
+		case HARMONIC_SPLINE:
+		case HARMONIC_SPLINE_WITH_MONOTONIC_FILTERING:
+<span class="fc" id="L77">			harmonic();</span>
+<span class="fc" id="L78">			break;</span>
+		default:
+<span class="nc" id="L80">			throw new IllegalArgumentException(&quot;Unsupported interpolation mode &quot; + method);</span>
+		}
+<span class="fc" id="L82">	}</span>
+
+	RandomVariable getValue(final RandomVariable x) {
+<span class="pc bpc" id="L85" title="1 of 8 branches missed.">		if(x == null || (!x.isDeterministic() &amp;&amp; numberOfPaths &gt;= 0 &amp;&amp; x.size() != numberOfPaths)) { throw new IllegalArgumentException(&quot;Inconsistent RV query scenario dimension.&quot;); }</span>
+<span class="pc bpc" id="L86" title="1 of 4 branches missed.">		if(!Double.isFinite(x.getMin()) || !Double.isFinite(x.getMax())) { throw new IllegalArgumentException(&quot;RV interpolation query must be finite.&quot;); }</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">		if(points.length == 1) { return values[0]; }</span>
+<span class="fc" id="L88">		final RandomVariable comparison = x.getValues();</span>
+<span class="fc" id="L89">		final RandomVariable leftOutside = comparison.sub(points[0].getValues()).choose(zero,one);</span>
+<span class="fc" id="L90">		final RandomVariable rightOutside = comparison.sub(points[points.length-1].getValues()).mult(-1).choose(zero,one);</span>
+<span class="fc" id="L91">		RandomVariable result = zero;</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">		for(int i=0; i&lt;coefficients.length; i++) {</span>
+<span class="fc bfc" id="L93" title="All 4 branches covered.">			final RandomVariable lower = i == 0 &amp;&amp; extrapolation == ExtrapolationMethod.DEFAULT ? one : comparison.sub(points[i].getValues()).choose(one,zero);</span>
+<span class="fc bfc" id="L94" title="All 4 branches covered.">			final RandomVariable upper = i == coefficients.length-1 ? (extrapolation == ExtrapolationMethod.DEFAULT ? zero : rightOutside) : comparison.sub(points[i+1].getValues()).choose(one,zero);</span>
+<span class="fc" id="L95">			final RandomVariable offset = x.sub(points[i]);</span>
+<span class="fc" id="L96">			RandomVariable polynomial = coefficients[i][coefficients[i].length-1];</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">			for(int j=coefficients[i].length-2; j&gt;=0; j--) { polynomial = polynomial.mult(offset).add(coefficients[i][j]); }</span>
+<span class="fc" id="L98">			result = result.add(polynomial.mult(lower.sub(upper)));</span>
+		}
+<span class="fc bfc" id="L100" title="All 2 branches covered.">		if(extrapolation != ExtrapolationMethod.DEFAULT) {</span>
+<span class="fc" id="L101">			RandomVariable left = values[0], right = values[values.length-1];</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">			if(extrapolation == ExtrapolationMethod.LINEAR) {</span>
+<span class="fc" id="L103">				left = left.add(slope[0].mult(x.sub(points[0])));</span>
+<span class="fc" id="L104">				right = right.add(slope[slope.length-1].mult(x.sub(points[points.length-1])));</span>
+			}
+<span class="fc" id="L106">			result = result.add(left.mult(leftOutside)).add(right.mult(rightOutside));</span>
+		}
+<span class="fc bfc" id="L108" title="All 6 branches covered.">		if(method == InterpolationMethod.PIECEWISE_CONSTANT || method == InterpolationMethod.PIECEWISE_CONSTANT_LEFTPOINT || method == InterpolationMethod.PIECEWISE_CONSTANT_RIGHTPOINT) {</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">			for(int i=0; i&lt;points.length; i++) {</span>
+<span class="fc" id="L110">				final RandomVariable exact = comparison.sub(points[i].getValues()).abs().mult(-1).choose(one,zero);</span>
+<span class="fc" id="L111">				result = result.mult(one.sub(exact)).add(values[i].mult(exact));</span>
+			}
+		}
+<span class="fc" id="L114">		return result;</span>
+	}
+
+	private void linear() {
+<span class="fc bfc" id="L118" title="All 2 branches covered.">		for(int i=0; i&lt;coefficients.length; i++) { coefficients[i] = new RandomVariable[] {values[i],slope[i]}; }</span>
+<span class="fc" id="L119">	}</span>
+
+	private void cubic() {
+<span class="fc" id="L122">		final int n = points.length;</span>
+<span class="fc" id="L123">		final RandomVariable[] diagonal = new RandomVariable[n], second = new RandomVariable[n];</span>
+<span class="fc" id="L124">		diagonal[0] = one;</span>
+<span class="fc" id="L125">		second[0] = zero;</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">		for(int i=1; i&lt;n-1; i++) {</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">			final RandomVariable multiplier = i == 1 ? zero : step[i-1].div(diagonal[i-1]);</span>
+<span class="fc" id="L128">			diagonal[i] = step[i-1].add(step[i]).mult(2).sub(multiplier.mult(step[i-1]));</span>
+<span class="fc" id="L129">			second[i] = slope[i].sub(slope[i-1]).mult(6).sub(second[i-1].mult(multiplier));</span>
+		}
+<span class="fc" id="L131">		second[n-1] = zero;</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">		for(int i=n-2; i&gt;0; i--) { second[i] = second[i].sub(second[i+1].mult(step[i])).div(diagonal[i]); }</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">		for(int i=0; i&lt;n-1; i++) {</span>
+<span class="fc" id="L134">			coefficients[i] = new RandomVariable[] {values[i],slope[i].sub(second[i+1].add(second[i].mult(2)).mult(step[i]).div(6)),</span>
+<span class="fc" id="L135">					second[i].div(2),second[i+1].sub(second[i]).div(step[i].mult(6))};</span>
+		}
+<span class="fc" id="L137">	}</span>
+
+	private void akima(final double minimumWeight) {
+<span class="fc" id="L140">		final int n = points.length;</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">		if(n&lt;4) { cubic(); return; }</span>
+<span class="fc" id="L142">		final RandomVariable[] weight = new RandomVariable[n-2], derivative = new RandomVariable[n];</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">		for(int i=0; i&lt;weight.length; i++) { weight[i] = slope[i+1].sub(slope[i]).abs().add(minimumWeight); }</span>
+<span class="fc" id="L144">		derivative[0] = slope[0].mult(3).sub(slope[1]).mult(.5);</span>
+<span class="fc" id="L145">		derivative[n-1] = slope[n-2].mult(3).sub(slope[n-3]).mult(.5);</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">		for(int i=1; i&lt;n-1; i++) {</span>
+<span class="fc bfc" id="L147" title="All 4 branches covered.">			final RandomVariable left = weight[i == n-2 ? n-3 : i], right = weight[i == 1 ? 0 : i-2];</span>
+<span class="fc" id="L148">			final RandomVariable sum = left.add(right);</span>
+<span class="fc" id="L149">			final RandomVariable safeSum = positive(sum,sum,one);</span>
+<span class="fc" id="L150">			final RandomVariable weighted = left.mult(slope[i-1]).add(right.mult(slope[i])).div(safeSum);</span>
+<span class="fc" id="L151">			final RandomVariable fallback = slope[i-1].mult(step[i]).add(slope[i].mult(step[i-1])).div(step[i-1].add(step[i]));</span>
+<span class="fc" id="L152">			derivative[i] = positive(sum,weighted,fallback);</span>
+		}
+<span class="fc" id="L154">		hermite(derivative);</span>
+<span class="fc" id="L155">	}</span>
+
+	private void harmonic() {
+<span class="fc" id="L158">		final int n = points.length;</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">		if(n == 2) { linear(); return; }</span>
+<span class="fc" id="L160">		final RandomVariable[] derivative = new RandomVariable[n];</span>
+<span class="fc" id="L161">		derivative[0] = slope[0].mult(step[0].mult(2).add(step[1])).sub(slope[1].mult(step[0])).div(step[0].add(step[1]));</span>
+<span class="fc" id="L162">		derivative[n-1] = slope[n-2].mult(step[n-2].mult(2).add(step[n-3])).sub(slope[n-3].mult(step[n-2])).div(step[n-2].add(step[n-3]));</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">		if(method == InterpolationMethod.HARMONIC_SPLINE_WITH_MONOTONIC_FILTERING) {</span>
+<span class="fc" id="L164">			derivative[0] = endpoint(derivative[0],slope[0],slope[1]);</span>
+<span class="fc" id="L165">			derivative[n-1] = endpoint(derivative[n-1],slope[n-2],slope[n-3]);</span>
+		}
+<span class="fc bfc" id="L167" title="All 2 branches covered.">		for(int i=1; i&lt;n-1; i++) {</span>
+<span class="fc" id="L168">			final RandomVariable product = slope[i-1].mult(slope[i]);</span>
+<span class="fc" id="L169">			final RandomVariable denominator = slope[i].mult(step[i-1].add(step[i].mult(2))).add(slope[i-1].mult(step[i-1].mult(2).add(step[i])));</span>
+<span class="fc" id="L170">			derivative[i] = positive(product,product.mult(step[i-1].add(step[i])).mult(3).div(positive(product,denominator,one)),zero);</span>
+		}
+<span class="fc" id="L172">		hermite(derivative);</span>
+<span class="fc" id="L173">	}</span>
+
+	private RandomVariable endpoint(final RandomVariable derivative, final RandomVariable slope, final RandomVariable adjacent) {
+<span class="fc" id="L176">		final RandomVariable limited = positive(derivative.abs().sub(slope.abs().mult(3)),slope.mult(3),derivative);</span>
+<span class="fc" id="L177">		return positive(derivative.mult(slope),positive(slope.mult(adjacent),derivative,limited),zero);</span>
+	}
+
+	private void hermite(final RandomVariable[] derivative) {
+<span class="fc bfc" id="L181" title="All 2 branches covered.">		for(int i=0; i&lt;coefficients.length; i++) {</span>
+<span class="fc" id="L182">			coefficients[i] = new RandomVariable[] {values[i],derivative[i],slope[i].mult(3).sub(derivative[i].mult(2)).sub(derivative[i+1]).div(step[i]),</span>
+<span class="fc" id="L183">					derivative[i].add(derivative[i+1]).sub(slope[i].mult(2)).div(step[i].squared())};</span>
+		}
+<span class="fc" id="L185">	}</span>
+
+	private RandomVariable positive(final RandomVariable trigger, final RandomVariable positive, final RandomVariable nonpositive) {
+<span class="fc" id="L188">		final RandomVariable mask = trigger.getValues().mult(-1).choose(zero,one);</span>
+<span class="fc" id="L189">		return positive.mult(mask).add(nonpositive.mult(one.sub(mask)));</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

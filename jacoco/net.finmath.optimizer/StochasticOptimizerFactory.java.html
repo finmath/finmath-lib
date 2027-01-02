@@ -21,7 +21,7 @@ public interface StochasticOptimizerFactory {
 	}
 
 	default StochasticOptimizer getOptimizer(final ObjectiveFunction objectiveFunction, final RandomVariable[] initialParameters, final RandomVariable[] lowerBound, final RandomVariable[] upperBound, final RandomVariable[] targetValues) {
-<span class="nc" id="L24">		return getOptimizer(objectiveFunction, initialParameters, lowerBound, upperBound, null, targetValues);</span>
+<span class="fc" id="L24">		return getOptimizer(objectiveFunction, initialParameters, lowerBound, upperBound, null, targetValues);</span>
 	}
 
 	StochasticOptimizer getOptimizer(ObjectiveFunction objectiveFunction, RandomVariable[] initialParameters, RandomVariable[] lowerBound, RandomVariable[] upperBound, RandomVariable[] parameterStep, RandomVariable[] targetValues);

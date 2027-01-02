@@ -5,8 +5,12 @@
  */
 package net.finmath.marketdata.products;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.DiscountCurve;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * Implements the valuation of a single cashflow by a discount curve.
@@ -18,7 +22,7 @@ import net.finmath.marketdata.model.curves.DiscountCurve;
  */
 public class Cashflow extends AbstractAnalyticProduct implements AnalyticProduct {
 
-	private final double	flowAmount;
+	private final RandomVariable	flowAmount;
 	private final double	flowDate;
 	private final boolean	isPayer;
 	private final String	discountCurveName;
@@ -33,29 +37,37 @@ public class Cashflow extends AbstractAnalyticProduct implements AnalyticProduct
 	 * @param discountCurveName Name of the discount curve for the cashflow.
 	 */
 	public Cashflow(final String currency, final double flowAmount, final double flowDate, final boolean isPayer, final String discountCurveName) {
-<span class="fc" id="L36">		super();</span>
-<span class="fc" id="L37">		this.flowAmount = flowAmount;</span>
-<span class="fc" id="L38">		this.flowDate = flowDate;</span>
-<span class="fc" id="L39">		this.isPayer = isPayer;</span>
-<span class="fc" id="L40">		this.discountCurveName = discountCurveName;</span>
+<span class="fc" id="L40">		this(currency, new Scalar(flowAmount), flowDate, isPayer, discountCurveName);</span>
 <span class="fc" id="L41">	}</span>
+
+	/** Creates the product with a selected RV contractual input. */
+	public Cashflow(final String currency, final RandomVariable flowAmount, final double flowDate, final boolean isPayer, final String discountCurveName) {
+<span class="fc" id="L45">		super();</span>
+<span class="fc" id="L46">		this.flowAmount = flowAmount;</span>
+<span class="fc" id="L47">		this.flowDate = flowDate;</span>
+<span class="fc" id="L48">		this.isPayer = isPayer;</span>
+<span class="fc" id="L49">		this.discountCurveName = discountCurveName;</span>
+<span class="fc" id="L50">	}</span>
 
 
 	@Override
-	public double getValue(final double evaluationTime, final AnalyticModel model) {
-<span class="pc bpc" id="L46" title="1 of 2 branches missed.">		if(model==null) {</span>
-<span class="nc" id="L47">			throw new IllegalArgumentException(&quot;model==null&quot;);</span>
+	public RandomVariable getValue(final double evaluationTime, final AnalyticModel model) {
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">		if(model==null) {</span>
+<span class="nc" id="L56">			throw new IllegalArgumentException(&quot;model==null&quot;);</span>
 		}
 
-<span class="fc" id="L50">		final DiscountCurve discountCurve = model.getDiscountCurve(discountCurveName);</span>
-<span class="pc bpc" id="L51" title="1 of 2 branches missed.">		if(discountCurve == null) {</span>
-<span class="nc" id="L52">			throw new IllegalArgumentException(&quot;No discount curve with name '&quot; + discountCurveName + &quot;' was found in the model:\n&quot; + model.toString());</span>
+<span class="fc" id="L59">		final DiscountCurve discountCurve = model.getDiscountCurve(discountCurveName);</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">		if(discountCurve == null) {</span>
+<span class="nc" id="L61">			throw new IllegalArgumentException(&quot;No discount curve with name '&quot; + discountCurveName + &quot;' was found in the model:\n&quot; + model.toString());</span>
 		}
 
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">		final double discountFactor = flowDate &gt; evaluationTime ? discountCurve.getDiscountFactor(model, flowDate) : 0.0;</span>
-<span class="fc bfc" id="L56" title="All 2 branches covered.">		final double value = (isPayer ? -1.0 : 1.0) * flowAmount * discountFactor;</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">		final RandomVariable discountFactor = flowDate &gt; evaluationTime ? discountCurve.getDiscountFactor(model, flowDate) : model.getRandomVariableForConstant(0.0);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">		final RandomVariable value = discountFactor.mult(flowAmount.mult(isPayer ? -1.0 : 1.0));</span>
 
-<span class="fc" id="L58">		return value / discountCurve.getDiscountFactor(model, evaluationTime);</span>
+<span class="fc" id="L67">		return value.div(discountCurve.getDiscountFactor(model, evaluationTime));</span>
 	}
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L70">	public double getValueAsDouble(final double evaluationTime, final AnalyticModel model) { return ScalarAdapter.toDouble(getValue(evaluationTime, model)); }</span>
+
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

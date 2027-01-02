@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PiecewiseConstantVolatility.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatilities</a> &gt; <span class="el_source">PiecewiseConstantVolatility.java</span></div><h1>PiecewiseConstantVolatility.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -43,7 +47,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	/**
 	 * The volatilities.
 	 */
-	private final double[] volatilities;
+	private final RandomVariable[] volatilities;
 
 	/**
 	 * Creates a piecewise constant volatility from a time discretization and an
@@ -55,34 +59,34 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 */
 	public PiecewiseConstantVolatility(
 			final TimeDiscretization timeDiscretization,
-<span class="nc" id="L58">			final double[] volatilities) {</span>
+<span class="fc" id="L62">			final RandomVariable[] volatilities) {</span>
 
-<span class="nc" id="L60">		this.timeDiscretization = Objects.requireNonNull(</span>
+<span class="fc" id="L64">		this.timeDiscretization = Objects.requireNonNull(</span>
 				timeDiscretization,
 				&quot;timeDiscretization&quot;
 				);
 
-<span class="nc bnc" id="L65" title="All 4 branches missed.">		if (volatilities == null || volatilities.length == 0) {</span>
-<span class="nc" id="L66">			throw new IllegalArgumentException(&quot;The volatility array must not be null or empty.&quot;);</span>
+<span class="pc bpc" id="L69" title="2 of 4 branches missed.">		if (volatilities == null || volatilities.length == 0) {</span>
+<span class="nc" id="L70">			throw new IllegalArgumentException(&quot;The volatility array must not be null or empty.&quot;);</span>
 		}
 
-<span class="nc bnc" id="L69" title="All 2 branches missed.">		if (volatilities.length != timeDiscretization.getNumberOfTimes()) {</span>
-<span class="nc" id="L70">			throw new IllegalArgumentException(</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">		if (volatilities.length != timeDiscretization.getNumberOfTimes()) {</span>
+<span class="nc" id="L74">			throw new IllegalArgumentException(</span>
 					&quot;The number of volatility values must equal the number of &quot;
 							+ &quot;time discretization points. Received &quot;
 							+ volatilities.length
 							+ &quot; volatility values and &quot;
-<span class="nc" id="L75">							+ timeDiscretization.getNumberOfTimes()</span>
+<span class="nc" id="L79">							+ timeDiscretization.getNumberOfTimes()</span>
 							+ &quot; time points.&quot;
 					);
 		}
 
-<span class="nc" id="L80">		this.volatilities = volatilities.clone();</span>
+<span class="fc" id="L84">		this.volatilities = volatilities.clone();</span>
 
-<span class="nc bnc" id="L82" title="All 2 branches missed.">		for (final double volatility : this.volatilities) {</span>
-<span class="nc" id="L83">			checkVolatility(volatility);</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">		for (final RandomVariable volatility : this.volatilities) {</span>
+<span class="fc" id="L87">			checkVolatility(volatility);</span>
 		}
-<span class="nc" id="L85">	}</span>
+<span class="fc" id="L89">	}</span>
 
 	/**
 	 * Returns the local volatility {@code sigma(t,S)}.
@@ -98,23 +102,23 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @return The piecewise constant volatility at the given time.
 	 */
 	@Override
-	public double getValue(final double time, final double assetValue) {
+	public RandomVariable getValue(final double time, final double assetValue) {
 
-<span class="nc bnc" id="L103" title="All 4 branches missed.">		if (Double.isNaN(time) || Double.isInfinite(time)) {</span>
-<span class="nc" id="L104">			throw new IllegalArgumentException(&quot;The time must be finite.&quot;);</span>
+<span class="pc bpc" id="L107" title="2 of 4 branches missed.">		if (Double.isNaN(time) || Double.isInfinite(time)) {</span>
+<span class="nc" id="L108">			throw new IllegalArgumentException(&quot;The time must be finite.&quot;);</span>
 		}
 
-<span class="nc" id="L107">		int timeIndex = timeDiscretization.getTimeIndexNearestLessOrEqual(time);</span>
+<span class="fc" id="L111">		int timeIndex = timeDiscretization.getTimeIndexNearestLessOrEqual(time);</span>
 
-<span class="nc bnc" id="L109" title="All 2 branches missed.">		if (timeIndex &lt; 0) {</span>
-<span class="nc" id="L110">			timeIndex = 0;</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">		if (timeIndex &lt; 0) {</span>
+<span class="nc" id="L114">			timeIndex = 0;</span>
 		}
 
-<span class="nc bnc" id="L113" title="All 2 branches missed.">		if (timeIndex &gt;= volatilities.length) {</span>
-<span class="nc" id="L114">			timeIndex = volatilities.length - 1;</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">		if (timeIndex &gt;= volatilities.length) {</span>
+<span class="nc" id="L118">			timeIndex = volatilities.length - 1;</span>
 		}
 
-<span class="nc" id="L117">		return volatilities[timeIndex];</span>
+<span class="fc" id="L121">		return volatilities[timeIndex];</span>
 	}
 
 	/**
@@ -123,15 +127,15 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @param timeIndex The time index.
 	 * @return The volatility value.
 	 */
-	public double getVolatility(final int timeIndex) {
+	public RandomVariable getVolatility(final int timeIndex) {
 
-<span class="nc bnc" id="L128" title="All 4 branches missed.">		if (timeIndex &lt; 0 || timeIndex &gt;= volatilities.length) {</span>
-<span class="nc" id="L129">			throw new IllegalArgumentException(</span>
+<span class="nc bnc" id="L132" title="All 4 branches missed.">		if (timeIndex &lt; 0 || timeIndex &gt;= volatilities.length) {</span>
+<span class="nc" id="L133">			throw new IllegalArgumentException(</span>
 					&quot;Time index out of bounds: &quot; + timeIndex
 					);
 		}
 
-<span class="nc" id="L134">		return volatilities[timeIndex];</span>
+<span class="nc" id="L138">		return volatilities[timeIndex];</span>
 	}
 
 	/**
@@ -140,8 +144,8 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @param time The running time.
 	 * @return The volatility value.
 	 */
-	public double getVolatility(final double time) {
-<span class="nc" id="L144">		return getValue(time, 0.0);</span>
+	public RandomVariable getVolatility(final double time) {
+<span class="nc" id="L148">		return getValue(time, 0.0);</span>
 	}
 
 	/**
@@ -150,7 +154,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @return The running-time discretization.
 	 */
 	public TimeDiscretization getTimeDiscretization() {
-<span class="nc" id="L153">		return timeDiscretization;</span>
+<span class="nc" id="L157">		return timeDiscretization;</span>
 	}
 
 	/**
@@ -158,8 +162,8 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 *
 	 * @return The volatility array.
 	 */
-	public double[] getVolatilities() {
-<span class="nc" id="L162">		return volatilities.clone();</span>
+	public RandomVariable[] getVolatilities() {
+<span class="nc" id="L166">		return volatilities.clone();</span>
 	}
 
 	/**
@@ -168,7 +172,7 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @return The number of volatility values.
 	 */
 	public int getNumberOfVolatilities() {
-<span class="nc" id="L171">		return volatilities.length;</span>
+<span class="nc" id="L175">		return volatilities.length;</span>
 	}
 
 	/**
@@ -179,9 +183,9 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	 * @return The modified volatility function.
 	 */
 	public PiecewiseConstantVolatility getCloneForModifiedVolatilities(
-			final double[] newVolatilities) {
+			final RandomVariable[] newVolatilities) {
 
-<span class="nc" id="L184">		return new PiecewiseConstantVolatility(</span>
+<span class="nc" id="L188">		return new PiecewiseConstantVolatility(</span>
 				timeDiscretization,
 				newVolatilities
 				);
@@ -198,30 +202,68 @@ public class PiecewiseConstantVolatility implements LocalVolatility {
 	public PiecewiseConstantVolatility getCloneForModifiedTimeDiscretization(
 			final TimeDiscretization newTimeDiscretization) {
 
-<span class="nc" id="L201">		return new PiecewiseConstantVolatility(</span>
+<span class="fc" id="L205">		return new PiecewiseConstantVolatility(</span>
 				newTimeDiscretization,
 				volatilities
 				);
 	}
 
-	private static void checkVolatility(final double volatility) {
+	private static void checkVolatility(final RandomVariable volatility) {
 
-<span class="nc bnc" id="L209" title="All 4 branches missed.">		if (Double.isNaN(volatility) || Double.isInfinite(volatility)) {</span>
-<span class="nc" id="L210">			throw new IllegalArgumentException(&quot;Volatility must be finite.&quot;);</span>
+<span class="pc bpc" id="L213" title="2 of 4 branches missed.">		if (!Double.isFinite(volatility.getMax()) || volatility.isNaN().getMax() &gt; 0) {</span>
+<span class="nc" id="L214">			throw new IllegalArgumentException(&quot;Volatility must be finite.&quot;);</span>
 		}
 
-<span class="nc bnc" id="L213" title="All 2 branches missed.">		if (volatility &lt; 0.0) {</span>
-<span class="nc" id="L214">			throw new IllegalArgumentException(&quot;Volatility must be non-negative.&quot;);</span>
+<span class="pc bpc" id="L217" title="1 of 2 branches missed.">		if (volatility.getMin() &lt; 0.0) {</span>
+<span class="nc" id="L218">			throw new IllegalArgumentException(&quot;Volatility must be non-negative.&quot;);</span>
 		}
-<span class="nc" id="L216">	}</span>
+<span class="fc" id="L220">	}</span>
 
 	@Override
 	public String toString() {
-<span class="nc" id="L220">		return &quot;PiecewiseConstantVolatility [timeDiscretization=&quot;</span>
+<span class="nc" id="L224">		return &quot;PiecewiseConstantVolatility [timeDiscretization=&quot;</span>
 				+ timeDiscretization
 				+ &quot;, volatilities=&quot;
-<span class="nc" id="L223">				+ Arrays.toString(volatilities)</span>
+<span class="nc" id="L227">				+ Arrays.toString(volatilities)</span>
 				+ &quot;]&quot;;
+	}
+	@Override
+	public RandomVariable getValue(final double time, final RandomVariable assetValue) {
+<span class="fc" id="L232">		return getValue(time, 0.0);</span>
+	}
+
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public PiecewiseConstantVolatility(
+			final TimeDiscretization timeDiscretization,
+			final double[] volatilities) {
+<span class="nc" id="L240">		this(timeDiscretization, ScalarAdapter.toRandomVariableArray(volatilities));</span>
+<span class="nc" id="L241">	}</span>
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double time, final double assetValue) {
+<span class="nc" id="L245">		return ScalarAdapter.toDouble(getValue(time, assetValue));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getVolatilityAsDouble(final int timeIndex) {
+<span class="nc" id="L250">		return ScalarAdapter.toDouble(getVolatility(timeIndex));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getVolatilityAsDouble(final double time) {
+<span class="nc" id="L255">		return ScalarAdapter.toDouble(getVolatility(time));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[] getVolatilitiesAsDouble() {
+<span class="nc" id="L260">		return ScalarAdapter.toDoubleArray(getVolatilities());</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public PiecewiseConstantVolatility getCloneForModifiedVolatilities(
+			final double[] newVolatilities) {
+<span class="nc" id="L266">		return getCloneForModifiedVolatilities(ScalarAdapter.toRandomVariableArray(newVolatilities));</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

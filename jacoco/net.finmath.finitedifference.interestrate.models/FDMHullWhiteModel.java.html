@@ -344,7 +344,7 @@ public class FDMHullWhiteModel implements FiniteDifferenceInterestRateModel {
 <span class="nc" id="L344">			return discountCurveForwardRate;</span>
 		}
 
-<span class="nc" id="L347">		final double initialForwardRate = forwardCurve.getForward(analyticModel, periodStart);</span>
+<span class="nc" id="L347">		final double initialForwardRate = forwardCurve.getForwardAsDouble(analyticModel, periodStart);</span>
 <span class="nc" id="L348">		final double initialDiscountForwardRate = getInitialDiscountForwardRate(periodStart, periodEnd);</span>
 
 <span class="nc" id="L350">		final double multiplicativeSpreadFactor =</span>
@@ -380,8 +380,8 @@ public class FDMHullWhiteModel implements FiniteDifferenceInterestRateModel {
 <span class="nc" id="L380">			return 1.0;</span>
 		}
 
-<span class="nc" id="L383">		final double discountFactorAtTime = discountCurve.getDiscountFactor(analyticModel, time);</span>
-<span class="nc" id="L384">		final double discountFactorAtMaturity = discountCurve.getDiscountFactor(analyticModel, maturity);</span>
+<span class="nc" id="L383">		final double discountFactorAtTime = discountCurve.getDiscountFactorAsDouble(analyticModel, time);</span>
+<span class="nc" id="L384">		final double discountFactorAtMaturity = discountCurve.getDiscountFactorAsDouble(analyticModel, maturity);</span>
 <span class="nc" id="L385">		final double instantaneousForwardRate = getInitialInstantaneousForwardRate(time);</span>
 <span class="nc" id="L386">		final double b = getB(time, maturity);</span>
 
@@ -566,8 +566,8 @@ public class FDMHullWhiteModel implements FiniteDifferenceInterestRateModel {
 
 	private double getInitialDiscountForwardRate(final double periodStart, final double periodEnd) {
 <span class="nc" id="L568">		final double accrualPeriod = periodEnd - periodStart;</span>
-<span class="nc" id="L569">		final double discountFactorAtStart = discountCurve.getDiscountFactor(analyticModel, periodStart);</span>
-<span class="nc" id="L570">		final double discountFactorAtEnd = discountCurve.getDiscountFactor(analyticModel, periodEnd);</span>
+<span class="nc" id="L569">		final double discountFactorAtStart = discountCurve.getDiscountFactorAsDouble(analyticModel, periodStart);</span>
+<span class="nc" id="L570">		final double discountFactorAtEnd = discountCurve.getDiscountFactorAsDouble(analyticModel, periodEnd);</span>
 
 <span class="nc" id="L572">		return (discountFactorAtStart / discountFactorAtEnd - 1.0) / accrualPeriod;</span>
 	}
@@ -576,8 +576,8 @@ public class FDMHullWhiteModel implements FiniteDifferenceInterestRateModel {
 <span class="nc" id="L576">		final double leftTime = Math.max(time - FORWARD_DIFFERENCE_STEP, 0.0);</span>
 <span class="nc" id="L577">		final double rightTime = Math.max(time + FORWARD_DIFFERENCE_STEP, FORWARD_DIFFERENCE_STEP);</span>
 
-<span class="nc" id="L579">		final double discountFactorAtLeft = discountCurve.getDiscountFactor(analyticModel, leftTime);</span>
-<span class="nc" id="L580">		final double discountFactorAtRight = discountCurve.getDiscountFactor(analyticModel, rightTime);</span>
+<span class="nc" id="L579">		final double discountFactorAtLeft = discountCurve.getDiscountFactorAsDouble(analyticModel, leftTime);</span>
+<span class="nc" id="L580">		final double discountFactorAtRight = discountCurve.getDiscountFactorAsDouble(analyticModel, rightTime);</span>
 
 <span class="nc" id="L582">		return -(Math.log(discountFactorAtRight) - Math.log(discountFactorAtLeft)) / (rightTime - leftTime);</span>
 	}

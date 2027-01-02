@@ -299,10 +299,10 @@ public class FDMCevModel implements FiniteDifferenceEquityModel {
 
 <span class="nc" id="L300">		final double[] result = new double[1];</span>
 
-<span class="nc" id="L302">		final double rF = getRiskFreeCurve().getDiscountFactor(effectiveTime);</span>
+<span class="nc" id="L302">		final double rF = getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime);</span>
 <span class="nc" id="L303">		final double riskFreeRate = -Math.log(rF) / effectiveTime;</span>
 
-<span class="nc" id="L305">		final double dY = getDividendYieldCurve().getDiscountFactor(effectiveTime);</span>
+<span class="nc" id="L305">		final double dY = getDividendYieldCurve().getDiscountFactorAsDouble(effectiveTime);</span>
 <span class="nc" id="L306">		final double dividendYieldRate = -Math.log(dY) / effectiveTime;</span>
 
 <span class="nc" id="L308">		result[0] = (riskFreeRate - dividendYieldRate) * stateVariables[0];</span>

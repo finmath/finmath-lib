@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ScalarAdapter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.internal</a> &gt; <span class="el_source">ScalarAdapter.java</span></div><h1>ScalarAdapter.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.internal;
+
+import net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiable;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
+
+/**
+ * Conversion at the legacy double API boundary. The numerical implementation
+ * uses random variables; deterministic passive callers may continue using doubles.
+ * Active inputs and scenarios require the RV methods and explicit result reporting.
+ */
+public final class ScalarAdapter {
+
+	private ScalarAdapter() { }
+
+	/** @param value Passive scalar value. @return Its primitive value. */
+	public static double toDouble(final RandomVariable value) {
+<span class="fc bfc" id="L18" title="All 4 branches covered.">		if(value instanceof RandomVariableDifferentiable || !value.isDeterministic()) {</span>
+<span class="fc" id="L19">			throw new IllegalArgumentException(&quot;The double API requires a passive deterministic value. Use the RV-returning method for AAD or scenarios.&quot;);</span>
+		}
+<span class="fc" id="L21">		return value.doubleValue();</span>
+	}
+
+	/** @param values Passive scalar values, or null. @return Primitive values, or null. */
+	public static double[] toDoubleArray(final RandomVariable[] values) {
+<span class="pc bpc" id="L26" title="1 of 2 branches missed.">		if(values == null) { return null; }</span>
+<span class="fc" id="L27">		final double[] result = new double[values.length];</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">		for(int i=0; i&lt;values.length; i++) { result[i] = toDouble(values[i]); }</span>
+<span class="fc" id="L29">		return result;</span>
+	}
+
+	/** @param values Passive scalar values, or null. @return Primitive values, or null. */
+	public static double[][] toDoubleArray(final RandomVariable[][] values) {
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">		if(values == null) { return null; }</span>
+<span class="fc" id="L35">		final double[][] result = new double[values.length][];</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">		for(int i=0; i&lt;values.length; i++) { result[i] = toDoubleArray(values[i]); }</span>
+<span class="fc" id="L37">		return result;</span>
+	}
+
+	/** @param value Primitive value. @return A passive constant, without an AAD leaf. */
+	public static RandomVariable toRandomVariable(final double value) {
+<span class="fc" id="L42">		return new Scalar(value);</span>
+	}
+
+	/**
+	 * Converts a numeric container entry, retaining any existing RV identity.
+	 * Used where Java generic erasure prevents separate scalar and RV map overloads.
+	 * @param value A Number or RandomVariable.
+	 * @return The supplied RV, or a passive numeric constant.
+	 */
+	public static RandomVariable toRandomVariable(final Object value) {
+<span class="fc bfc" id="L52" title="All 2 branches covered.">		if(value instanceof RandomVariable) { return (RandomVariable)value; }</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">		if(value instanceof Number) { return toRandomVariable(((Number)value).doubleValue()); }</span>
+<span class="nc" id="L54">		throw new IllegalArgumentException(&quot;Expected a Number or RandomVariable, got &quot; + value);</span>
+	}
+
+	/** @param values Primitive values, or null. @return Passive constants, or null. */
+	public static RandomVariable[] toRandomVariableArray(final double[] values) {
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">		if(values == null) { return null; }</span>
+<span class="fc" id="L60">		final RandomVariable[] result = new RandomVariable[values.length];</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">		for(int i=0; i&lt;values.length; i++) { result[i] = toRandomVariable(values[i]); }</span>
+<span class="fc" id="L62">		return result;</span>
+	}
+
+	/** @param values Primitive values, or null. @return Passive constants, or null. */
+	public static RandomVariable[][] toRandomVariableArray(final double[][] values) {
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">		if(values == null) { return null; }</span>
+<span class="fc" id="L68">		final RandomVariable[][] result = new RandomVariable[values.length][];</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">		for(int i=0; i&lt;values.length; i++) { result[i] = toRandomVariableArray(values[i]); }</span>
+<span class="fc" id="L70">		return result;</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

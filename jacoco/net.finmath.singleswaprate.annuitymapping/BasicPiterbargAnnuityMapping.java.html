@@ -318,7 +318,7 @@ public class BasicPiterbargAnnuityMapping implements AnnuityMapping {
 <span class="fc" id="L318">				periods[periodIndex] = schedule.getPeriod(periodIndex);</span>
 			}
 <span class="fc" id="L320">			final ScheduleFromPeriods partSchedule = new ScheduleFromPeriods(schedule.getReferenceDate(), schedule.getDaycountconvention(), periods);</span>
-<span class="fc" id="L321">			annuities[annuityIndex] = SwapAnnuity.getSwapAnnuity(schedule.getFixing(0), partSchedule, model.getDiscountCurve(discountCurveName), model);</span>
+<span class="fc" id="L321">			annuities[annuityIndex] = SwapAnnuity.getSwapAnnuityAsDouble(schedule.getFixing(0), partSchedule, model.getDiscountCurve(discountCurveName), model);</span>
 		}
 <span class="fc" id="L323">		return annuities;</span>
 	}
@@ -333,9 +333,9 @@ public class BasicPiterbargAnnuityMapping implements AnnuityMapping {
 	 */
 	private double[] getForwardSwapRates(final Schedule schedule, final String discountCurveName, final AnalyticModel model){
 <span class="fc" id="L335">		final double[] swapRates = new double[schedule.getNumberOfPeriods()];</span>
-<span class="fc" id="L336">		final double discount = model.getDiscountCurve(discountCurveName).getDiscountFactor(model, schedule.getFixing(0));</span>
+<span class="fc" id="L336">		final double discount = model.getDiscountCurve(discountCurveName).getDiscountFactorAsDouble(model, schedule.getFixing(0));</span>
 <span class="fc bfc" id="L337" title="All 2 branches covered.">		for(int swapRateIndex=0; swapRateIndex &lt; schedule.getNumberOfPeriods();swapRateIndex++){</span>
-<span class="fc" id="L338">			swapRates[swapRateIndex] = 1 - model.getDiscountCurve(discountCurveName).getDiscountFactor(model, schedule.getPayment(swapRateIndex)) / discount;</span>
+<span class="fc" id="L338">			swapRates[swapRateIndex] = 1 - model.getDiscountCurve(discountCurveName).getDiscountFactorAsDouble(model, schedule.getPayment(swapRateIndex)) / discount;</span>
 <span class="fc" id="L339">			swapRates[swapRateIndex] /= initialAnnuities[swapRateIndex];</span>
 		}
 <span class="fc" id="L341">		return swapRates;</span>

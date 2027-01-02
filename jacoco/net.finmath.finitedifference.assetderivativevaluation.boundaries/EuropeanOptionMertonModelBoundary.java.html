@@ -63,7 +63,7 @@ public class EuropeanOptionMertonModelBoundary implements FiniteDifferenceBounda
 
 <span class="nc" id="L64">		time = Math.max(time, EPSILON);</span>
 
-<span class="nc" id="L66">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L66">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L67">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;</span>
 
 <span class="nc" id="L69">		final double strike = option.getStrike();</span>
@@ -93,10 +93,10 @@ public class EuropeanOptionMertonModelBoundary implements FiniteDifferenceBounda
 
 <span class="nc" id="L94">		time = Math.max(time, EPSILON);</span>
 
-<span class="nc" id="L96">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L96">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L97">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;</span>
 
-<span class="nc" id="L99">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L99">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L100">		final double dividendYieldRate = -Math.log(discountFactorDividend) / time;</span>
 
 <span class="nc" id="L102">		final double strike = option.getStrike();</span>

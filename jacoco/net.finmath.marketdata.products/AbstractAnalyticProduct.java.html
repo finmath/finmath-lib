@@ -7,7 +7,7 @@
 package net.finmath.marketdata.products;
 
 import net.finmath.marketdata.model.AnalyticModel;
-import net.finmath.modelling.Model;
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * @author Christian Fries
@@ -15,18 +15,14 @@ import net.finmath.modelling.Model;
  */
 <span class="fc" id="L16">public abstract class AbstractAnalyticProduct implements AnalyticProduct {</span>
 
-	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.products.ProductInterface#getValue(double, net.finmath.marketdata.products.ModelInterface)
-	 */
-	@Override
-	public Object getValue(final double evaluationTime, final Model model) {
-<span class="nc" id="L23">		throw new IllegalArgumentException(&quot;The product &quot; + this.getClass()</span>
-<span class="nc" id="L24">		+ &quot; cannot be valued against a model &quot; + model.getClass() + &quot;.&quot;</span>
-		+ &quot;It requires a model of type &quot; + AnalyticModel.class + &quot;.&quot;);
+	public double getValueAsDouble(final AnalyticModel model) {
+<span class="fc" id="L19">		return getValueAsDouble(0.0, model);</span>
 	}
 
-	public double getValue(final AnalyticModel model) {
-<span class="fc" id="L29">		return getValue(0.0, model);</span>
+	/** @param model Analytic model. @return Time-zero value retaining RV dependencies. */
+	public RandomVariable getValue(final AnalyticModel model) {
+<span class="nc" id="L24">		return getValue(0.0, model);</span>
 	}
+
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

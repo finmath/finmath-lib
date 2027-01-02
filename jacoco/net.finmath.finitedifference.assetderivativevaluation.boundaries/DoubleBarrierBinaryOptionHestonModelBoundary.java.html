@@ -136,9 +136,9 @@ public class DoubleBarrierBinaryOptionHestonModelBoundary implements FiniteDiffe
 		}
 
 <span class="nc" id="L138">		final double discountFactorAtTime =</span>
-<span class="nc" id="L139">				model.getRiskFreeCurve().getDiscountFactor(effectiveTime);</span>
+<span class="nc" id="L139">				model.getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime);</span>
 <span class="nc" id="L140">		final double discountFactorAtMaturity =</span>
-<span class="nc" id="L141">				model.getRiskFreeCurve().getDiscountFactor(option.getMaturity());</span>
+<span class="nc" id="L141">				model.getRiskFreeCurve().getDiscountFactorAsDouble(option.getMaturity());</span>
 
 <span class="nc" id="L143">		return option.getCashPayoff() * discountFactorAtMaturity / discountFactorAtTime;</span>
 	}

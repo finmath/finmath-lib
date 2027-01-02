@@ -5,6 +5,11 @@
  */
 package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
+
 import net.finmath.marketdata.model.curves.DiscountCurve;
 import net.finmath.marketdata.model.curves.ForwardCurve;
 import net.finmath.time.TimeDiscretization;
@@ -16,14 +21,16 @@ import net.finmath.time.TimeDiscretizationFromArray;
  * The class does currently not provide a surface interpolation
  * like SABR.
  *
- * This will be added in a future version.
+ * Quote matrices are defensively copied while retaining selected RV identities.
+ * Price evaluation uses Black with the stored lognormal quote and explicit
+ * forward/annuity dependencies; off-grid volatility interpolation is not implied.
  *
  * @author Christian Fries
  * @version 1.0
  */
 public class SwaptionATMMarketDataFromArray implements SwaptionMarketData {
 
-	// @TODO CurveFromInterpolationPoints data currently not used.
+	// Curves are used for the Black price conversion; matrix lookup itself is exact.
 	private final ForwardCurve				forwardCurve;
 	private final DiscountCurve			discountCurve;
 
@@ -31,87 +38,123 @@ public class SwaptionATMMarketDataFromArray implements SwaptionMarketData {
 	private final TimeDiscretization		tenor;
 
 	private final double							swapPeriodLength;
-	private final double[][]						impliedVolatilities;
+	private final RandomVariable[][]						impliedVolatilities;
 
 
-	public SwaptionATMMarketDataFromArray(final double[] optionMaturities, final double[] tenor, final double swapPeriodLength, final double[][] impliedVolatilities) {
-<span class="nc" id="L38">		super();</span>
-<span class="nc" id="L39">		forwardCurve = null;		// Implied vol only.</span>
-<span class="nc" id="L40">		discountCurve = null;		// Implied vol only.</span>
-<span class="nc" id="L41">		this.optionMaturities = new TimeDiscretizationFromArray(optionMaturities);</span>
-<span class="nc" id="L42">		this.tenor = new TimeDiscretizationFromArray(tenor);</span>
-<span class="nc" id="L43">		this.swapPeriodLength = swapPeriodLength;</span>
-<span class="nc" id="L44">		this.impliedVolatilities = impliedVolatilities;</span>
-<span class="nc" id="L45">	}</span>
+	public SwaptionATMMarketDataFromArray(final double[] optionMaturities, final double[] tenor, final double swapPeriodLength, final RandomVariable[][] impliedVolatilities) {
+<span class="nc" id="L45">		super();</span>
+<span class="nc" id="L46">		forwardCurve = null;		// Implied vol only.</span>
+<span class="nc" id="L47">		discountCurve = null;		// Implied vol only.</span>
+<span class="nc" id="L48">		this.optionMaturities = new TimeDiscretizationFromArray(optionMaturities);</span>
+<span class="nc" id="L49">		this.tenor = new TimeDiscretizationFromArray(tenor);</span>
+<span class="nc" id="L50">		this.swapPeriodLength = swapPeriodLength;</span>
+<span class="nc" id="L51">		this.impliedVolatilities = java.util.Arrays.stream(impliedVolatilities).map(RandomVariable[]::clone).toArray(RandomVariable[][]::new);</span>
+<span class="nc" id="L52">	}</span>
 
-	public SwaptionATMMarketDataFromArray(final ForwardCurve forwardCurve, final DiscountCurve discountCurve, final double[] optionMaturities, final double[] tenor, final double swapPeriodLength, final double[][] impliedVolatilities) {
-<span class="nc" id="L48">		super();</span>
-<span class="nc" id="L49">		this.forwardCurve = forwardCurve;</span>
-<span class="nc" id="L50">		this.discountCurve = discountCurve;</span>
-<span class="nc" id="L51">		this.optionMaturities = new TimeDiscretizationFromArray(optionMaturities);</span>
-<span class="nc" id="L52">		this.tenor = new TimeDiscretizationFromArray(tenor);</span>
-<span class="nc" id="L53">		this.swapPeriodLength = swapPeriodLength;</span>
-<span class="nc" id="L54">		this.impliedVolatilities = impliedVolatilities;</span>
-<span class="nc" id="L55">	}</span>
+	public SwaptionATMMarketDataFromArray(final ForwardCurve forwardCurve, final DiscountCurve discountCurve, final double[] optionMaturities, final double[] tenor, final double swapPeriodLength, final RandomVariable[][] impliedVolatilities) {
+<span class="fc" id="L55">		super();</span>
+<span class="fc" id="L56">		this.forwardCurve = forwardCurve;</span>
+<span class="fc" id="L57">		this.discountCurve = discountCurve;</span>
+<span class="fc" id="L58">		this.optionMaturities = new TimeDiscretizationFromArray(optionMaturities);</span>
+<span class="fc" id="L59">		this.tenor = new TimeDiscretizationFromArray(tenor);</span>
+<span class="fc" id="L60">		this.swapPeriodLength = swapPeriodLength;</span>
+<span class="fc" id="L61">		this.impliedVolatilities = java.util.Arrays.stream(impliedVolatilities).map(RandomVariable[]::clone).toArray(RandomVariable[][]::new);</span>
+<span class="fc" id="L62">	}</span>
 
-	public SwaptionATMMarketDataFromArray(final ForwardCurve forwardCurve, final DiscountCurve discountCurve, final TimeDiscretization optionMatruities, final TimeDiscretization tenor, final double swapPeriodLength, final double[][] impliedVolatilities) {
-<span class="nc" id="L58">		super();</span>
-<span class="nc" id="L59">		this.forwardCurve = forwardCurve;</span>
-<span class="nc" id="L60">		this.discountCurve = discountCurve;</span>
-<span class="nc" id="L61">		optionMaturities = optionMatruities;</span>
-<span class="nc" id="L62">		this.tenor = tenor;</span>
-<span class="nc" id="L63">		this.swapPeriodLength = swapPeriodLength;</span>
-<span class="nc" id="L64">		this.impliedVolatilities = impliedVolatilities;</span>
-<span class="nc" id="L65">	}</span>
+	public SwaptionATMMarketDataFromArray(final ForwardCurve forwardCurve, final DiscountCurve discountCurve, final TimeDiscretization optionMatruities, final TimeDiscretization tenor, final double swapPeriodLength, final RandomVariable[][] impliedVolatilities) {
+<span class="nc" id="L65">		super();</span>
+<span class="nc" id="L66">		this.forwardCurve = forwardCurve;</span>
+<span class="nc" id="L67">		this.discountCurve = discountCurve;</span>
+<span class="nc" id="L68">		optionMaturities = optionMatruities;</span>
+<span class="nc" id="L69">		this.tenor = tenor;</span>
+<span class="nc" id="L70">		this.swapPeriodLength = swapPeriodLength;</span>
+<span class="nc" id="L71">		this.impliedVolatilities = java.util.Arrays.stream(impliedVolatilities).map(RandomVariable[]::clone).toArray(RandomVariable[][]::new);</span>
+<span class="nc" id="L72">	}</span>
 
 	@Override
 	public TimeDiscretization getOptionMaturities() {
-<span class="nc" id="L69">		return optionMaturities;</span>
+<span class="nc" id="L76">		return optionMaturities;</span>
 	}
 
 	@Override
 	public TimeDiscretization getTenor() {
-<span class="nc" id="L74">		return tenor;</span>
+<span class="nc" id="L81">		return tenor;</span>
 	}
 
 	@Override
-	public double getSwapPeriodLength() {
-<span class="nc" id="L79">		return swapPeriodLength;</span>
+	public RandomVariable getSwapPeriodLength() {
+<span class="nc" id="L86">		return new Scalar(swapPeriodLength);</span>
 	}
 
 	@Override
-	public double getValue(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
-<span class="nc" id="L84">		throw new RuntimeException(&quot;Method not implemented.&quot;);</span>
+	public RandomVariable getValue(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
+<span class="pc bpc" id="L91" title="2 of 4 branches missed.">		if(forwardCurve == null || discountCurve == null) { throw new IllegalArgumentException(&quot;Pricing requires forward and discount curves.&quot;); }</span>
+<span class="fc" id="L92">		final int periods = (int)Math.round(tenorLength / periodLength);</span>
+<span class="pc bpc" id="L93" title="2 of 6 branches missed.">		if(periodLength &lt;= 0 || periods &lt; 1 || Math.abs(periods * periodLength - tenorLength) &gt; 1E-10) { throw new IllegalArgumentException(&quot;Tenor must contain an integer number of periods.&quot;); }</span>
+<span class="fc" id="L94">		final TimeDiscretization schedule = new TimeDiscretizationFromArray(optionMatruity, periods, periodLength);</span>
+<span class="fc" id="L95">		final RandomVariable forward = net.finmath.marketdata.products.Swap.getForwardSwapRate(schedule, schedule, forwardCurve, discountCurve);</span>
+<span class="fc" id="L96">		final RandomVariable annuity = net.finmath.marketdata.products.SwapAnnuity.getSwapAnnuity(schedule, discountCurve);</span>
+<span class="fc" id="L97">		return OptionQuoteConversion.price(forward, getVolatility(optionMatruity, tenorLength), optionMatruity, new Scalar(strike), annuity, true);</span>
 	}
 
-	public double getVolatility(final double optionMatruity, final double tenorLength) {
-<span class="nc" id="L88">		final int indexOptionMaturity = optionMaturities.getTimeIndex(optionMatruity);</span>
-<span class="nc" id="L89">		final int indexTenorIndex = tenor.getTimeIndex(tenorLength);</span>
-<span class="nc bnc" id="L90" title="All 2 branches missed.">		if(indexOptionMaturity &lt; 0) {</span>
-<span class="nc" id="L91">			throw new IllegalArgumentException(&quot;Option maturity not part of data.&quot;);</span>
+	public RandomVariable getVolatility(final double optionMatruity, final double tenorLength) {
+<span class="fc" id="L101">		final int indexOptionMaturity = optionMaturities.getTimeIndex(optionMatruity);</span>
+<span class="fc" id="L102">		final int indexTenorIndex = tenor.getTimeIndex(tenorLength);</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">		if(indexOptionMaturity &lt; 0) {</span>
+<span class="nc" id="L104">			throw new IllegalArgumentException(&quot;Option maturity not part of data.&quot;);</span>
 		}
-<span class="nc bnc" id="L93" title="All 2 branches missed.">		if(indexTenorIndex &lt; 0) {</span>
-<span class="nc" id="L94">			throw new IllegalArgumentException(&quot;TenorFromArray maturity not part of data.&quot;);</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">		if(indexTenorIndex &lt; 0) {</span>
+<span class="nc" id="L107">			throw new IllegalArgumentException(&quot;TenorFromArray maturity not part of data.&quot;);</span>
 		}
 
-<span class="nc" id="L97">		return impliedVolatilities[indexOptionMaturity][indexTenorIndex];</span>
+<span class="fc" id="L110">		return impliedVolatilities[indexOptionMaturity][indexTenorIndex];</span>
 	}
 
 	/* (non-Javadoc)
 	 * @see net.finmath.marketdata.AbstractSwaptionMarketData#getVolatility(double, double, double, double)
 	 */
 	@Override
-	public double getVolatility(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
-<span class="nc" id="L105">		final int indexOptionMaturity = optionMaturities.getTimeIndex(optionMatruity);</span>
-<span class="nc" id="L106">		final int indexTenorIndex = tenor.getTimeIndex(tenorLength);</span>
-<span class="nc bnc" id="L107" title="All 2 branches missed.">		if(indexOptionMaturity &lt; 0) {</span>
-<span class="nc" id="L108">			throw new IllegalArgumentException(&quot;Option maturity not part of data.&quot;);</span>
+	public RandomVariable getVolatility(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
+<span class="nc" id="L118">		final int indexOptionMaturity = optionMaturities.getTimeIndex(optionMatruity);</span>
+<span class="nc" id="L119">		final int indexTenorIndex = tenor.getTimeIndex(tenorLength);</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">		if(indexOptionMaturity &lt; 0) {</span>
+<span class="nc" id="L121">			throw new IllegalArgumentException(&quot;Option maturity not part of data.&quot;);</span>
 		}
-<span class="nc bnc" id="L110" title="All 2 branches missed.">		if(indexTenorIndex &lt; 0) {</span>
-<span class="nc" id="L111">			throw new IllegalArgumentException(&quot;TenorFromArray maturity not part of data.&quot;);</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">		if(indexTenorIndex &lt; 0) {</span>
+<span class="nc" id="L124">			throw new IllegalArgumentException(&quot;TenorFromArray maturity not part of data.&quot;);</span>
 		}
 
-<span class="nc" id="L114">		return impliedVolatilities[indexOptionMaturity][indexTenorIndex];</span>
+<span class="nc" id="L127">		return impliedVolatilities[indexOptionMaturity][indexTenorIndex];</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public SwaptionATMMarketDataFromArray(final double[] optionMaturities, final double[] tenor, final double swapPeriodLength, final double[][] impliedVolatilities) {
+<span class="nc" id="L132">		this(optionMaturities, tenor, swapPeriodLength, ScalarAdapter.toRandomVariableArray(impliedVolatilities));</span>
+<span class="nc" id="L133">	}</span>
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public SwaptionATMMarketDataFromArray(final ForwardCurve forwardCurve, final DiscountCurve discountCurve, final double[] optionMaturities, final double[] tenor, final double swapPeriodLength, final double[][] impliedVolatilities) {
+<span class="nc" id="L137">		this(forwardCurve, discountCurve, optionMaturities, tenor, swapPeriodLength, ScalarAdapter.toRandomVariableArray(impliedVolatilities));</span>
+<span class="nc" id="L138">	}</span>
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public SwaptionATMMarketDataFromArray(final ForwardCurve forwardCurve, final DiscountCurve discountCurve, final TimeDiscretization optionMatruities, final TimeDiscretization tenor, final double swapPeriodLength, final double[][] impliedVolatilities) {
+<span class="nc" id="L142">		this(forwardCurve, discountCurve, optionMatruities, tenor, swapPeriodLength, ScalarAdapter.toRandomVariableArray(impliedVolatilities));</span>
+<span class="nc" id="L143">	}</span>
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
+<span class="nc" id="L147">		return ScalarAdapter.toDouble(getValue(optionMatruity, tenorLength, periodLength, strike));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getVolatilityAsDouble(final double optionMatruity, final double tenorLength) {
+<span class="nc" id="L152">		return ScalarAdapter.toDouble(getVolatility(optionMatruity, tenorLength));</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getVolatilityAsDouble(final double optionMatruity, final double tenorLength, final double periodLength, final double strike) {
+<span class="nc" id="L157">		return ScalarAdapter.toDouble(getVolatility(optionMatruity, tenorLength, periodLength, strike));</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

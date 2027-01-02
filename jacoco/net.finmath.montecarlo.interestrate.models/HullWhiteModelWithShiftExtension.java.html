@@ -204,7 +204,7 @@ public class HullWhiteModelWithShiftExtension extends AbstractProcessModel imple
 	@Override
 	public RandomVariable getNumeraire(MonteCarloProcess process, final double time) throws CalculationException {
 <span class="nc bnc" id="L206" title="All 2 branches missed.">		if(time &lt; 0) {</span>
-<span class="nc" id="L207">			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactor(analyticModel, time));</span>
+<span class="nc" id="L207">			return randomVariableFactory.createRandomVariable(discountCurve.getDiscountFactorAsDouble(analyticModel, time));</span>
 		}
 
 <span class="nc bnc" id="L210" title="All 2 branches missed.">		if(time == process.getTime(0)) {</span>
@@ -271,7 +271,7 @@ public class HullWhiteModelWithShiftExtension extends AbstractProcessModel imple
 		 */
 <span class="nc bnc" id="L272" title="All 2 branches missed.">		if(discountCurve != null) {</span>
 			// This includes a control for zero bonds
-<span class="nc" id="L274">			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactor(analyticModel, time);</span>
+<span class="nc" id="L274">			final double deterministicNumeraireAdjustment = numeraire.invert().getAverage() / discountCurve.getDiscountFactorAsDouble(analyticModel, time);</span>
 <span class="nc" id="L275">			numeraire = numeraire.mult(deterministicNumeraireAdjustment);</span>
 		}
 
@@ -374,7 +374,7 @@ public class HullWhiteModelWithShiftExtension extends AbstractProcessModel imple
 
 <span class="nc" id="L375">		RandomVariable value = process.getProcessValue(timeIndex, 0);</span>
 <span class="nc" id="L376">		final double dt = process.getTimeDiscretization().getTimeStep(timeIndex);</span>
-<span class="nc" id="L377">		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactor(time+dt)/discountCurveFromForwardCurve.getDiscountFactor(time)) / dt;</span>
+<span class="nc" id="L377">		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(time+dt)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(time)) / dt;</span>
 
 <span class="nc" id="L379">		double alpha = zeroRate;</span>
 
@@ -450,11 +450,11 @@ public class HullWhiteModelWithShiftExtension extends AbstractProcessModel imple
 <span class="nc" id="L450">		final double timeStep = process.getTimeDiscretization().getTimeStep(timeIndex);</span>
 
 <span class="nc" id="L452">		final double dt = timeStep;</span>
-<span class="nc" id="L453">		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactor(time+dt)/discountCurveFromForwardCurve.getDiscountFactor(time)) / dt;</span>
+<span class="nc" id="L453">		final double zeroRate = -Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(time+dt)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(time)) / dt;</span>
 
 <span class="nc" id="L455">		final double B = getB(time,maturity);</span>
 
-<span class="nc" id="L457">		final double lnA = Math.log(discountCurveFromForwardCurve.getDiscountFactor(maturity)/discountCurveFromForwardCurve.getDiscountFactor(time))</span>
+<span class="nc" id="L457">		final double lnA = Math.log(discountCurveFromForwardCurve.getDiscountFactorAsDouble(maturity)/discountCurveFromForwardCurve.getDiscountFactorAsDouble(time))</span>
 <span class="nc" id="L458">				+ B * zeroRate - 0.5 * getShortRateConditionalVariance(0,time) * B * B;</span>
 
 <span class="nc" id="L460">		return Math.exp(lnA);</span>

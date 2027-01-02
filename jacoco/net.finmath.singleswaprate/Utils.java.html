@@ -129,8 +129,8 @@ import net.finmath.time.SchedulePrototype;
 <span class="fc" id="L129">						smileMoneynesss.add(moneyness);</span>
 <span class="fc" id="L130">						smileMaturities.add(maturity);</span>
 <span class="fc" id="L131">						smileTerminations.add(termination);</span>
-<span class="fc" id="L132">						smileVolatilities.add(physicalLattice.getValue(maturity, termination, 0) +</span>
-<span class="fc" id="L133">								cashLattice.getValue(maturity, termination, moneyness) - cashLattice.getValue(maturity, termination, 0));</span>
+<span class="fc" id="L132">						smileVolatilities.add(physicalLattice.getValueAsDouble(maturity, termination, 0) +</span>
+<span class="fc" id="L133">								cashLattice.getValueAsDouble(maturity, termination, moneyness) - cashLattice.getValueAsDouble(maturity, termination, 0));</span>
 					}
 				}
 			}
@@ -182,10 +182,10 @@ import net.finmath.time.SchedulePrototype;
 <span class="fc bfc" id="L182" title="All 2 branches covered.">				for(final int tenor : cashLattice.getTenors(moneyness, maturity)) {</span>
 <span class="fc" id="L183">					final Schedule fixSchedule	= fixMetaSchedule.generateSchedule(referenceDate, maturity, tenor);</span>
 <span class="fc" id="L184">					final Schedule floatSchedule	= floatMetaSchedule.generateSchedule(referenceDate, maturity, tenor);</span>
-<span class="fc" id="L185">					final double parSwapRate		= Swap.getForwardSwapRate(fixSchedule, floatSchedule, model.getForwardCurve(cashLattice.getForwardCurveName()), model);</span>
+<span class="fc" id="L185">					final double parSwapRate		= Swap.getForwardSwapRateAsDouble(fixSchedule, floatSchedule, model.getForwardCurve(cashLattice.getForwardCurveName()), model);</span>
 <span class="fc bfc" id="L186" title="All 2 branches covered.">					final double strike			= parSwapRate + 0.0001 * (isPayer ? moneyness : - moneyness);</span>
 <span class="fc" id="L187">					final double cashAnnuity		= cashFunction(parSwapRate, fixSchedule);</span>
-<span class="fc" id="L188">					final double optionValue		= cashLattice.getValue(maturity, tenor, moneyness);</span>
+<span class="fc" id="L188">					final double optionValue		= cashLattice.getValueAsDouble(maturity, tenor, moneyness);</span>
 
 <span class="fc" id="L190">					maturities.add(maturity);</span>
 <span class="fc" id="L191">					tenors.add(tenor);</span>

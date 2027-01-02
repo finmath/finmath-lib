@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TenorConverter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatility.caplet.tenorconversion</a> &gt; <span class="el_source">TenorConverter.java</span></div><h1>TenorConverter.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatility.caplet.tenorconversion;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import net.finmath.exception.CalculationException;
 import net.finmath.marketdata.model.AnalyticModel;
 import net.finmath.marketdata.model.curves.DiscountCurve;
@@ -7,178 +9,245 @@ import net.finmath.marketdata.model.curves.ForwardCurve;
 import net.finmath.marketdata.model.volatilities.VolatilitySurface.QuotingConvention;
 import net.finmath.marketdata.model.volatility.caplet.CapTenorStructure;
 import net.finmath.marketdata.model.volatility.caplet.CapletVolatilitySurface;
+import net.finmath.montecarlo.RandomVariableFromDoubleArray;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
- * This class implements a caplet volatility tenor converter. Given a correlationprovider,
- * the current caplet vol data and the new tenor it converts the volatilities to the new tenor using
- * the method suggested in the paper by Schlenkrich.
+ * RV tenor conversion by weighted forward-volatility aggregation.
+ * Quote, forward, strike, displacement and correlation dependencies remain connected.
+ * Normal forward-diffusion weights are multiplied by the ratio of shifted short
+ * to shifted long forwards before aggregating lognormal volatilities.
+ * Input fixing times must form the regular grid implied by the current tenor;
+ * tenors must divide one another. Long-to-short conversion uses the explicit
+ * equal-short-volatility solution-selection convention: all components of one
+ * long interval have the same volatility at a given strike. Early short fixings
+ * use the first available long interval. No unique unrestricted short-volatility
+ * surface can be recovered from a long-volatility surface alone.
  *
- * @author Daniel Willhalm
+ * &lt;p&gt;Nonpositive accrual denominators, singular weights, nonpositive aggregate
+ * variance and out-of-range correlations are explicit calculation failures.
+ * Constructor arrays are copied and each conversion creates its own query graph.
  */
 public class TenorConverter {
 	private final int currentTenorInMonths;
 	private final int newTenorInMonths;
-	private final double[] capletFixingTimeVectorInYears;
-	private final double[] strikeVector;
-	private final double[][] capletVolatilities;
-	private final CapletVolatilitySurface capletVolatilitySurface;
+	private final double[] fixingTimes;
+	private final RandomVariable[] strikes;
+	private final CapletVolatilitySurface surface;
 	private final CorrelationProvider correlationProvider;
-
-	private final DiscountCurve discountCurve, discountForForwardCurveOldTenor, discountForForwardCurveNewTenor;
-	private final ForwardCurve forwardCurveOldTenor;
-	private final ForwardCurve forwardCurveNewTenor;
-
-	private final String indexForDiscount, indexOldTenor, indexNewTenor;
-
-	private transient AnalyticModel analyticModel;
+	private final AnalyticModel model;
+	private final ForwardCurve oldForward;
+	private final ForwardCurve newForward;
+	private final String discountIndex;
+	private final RandomVariable currentShift;
+	private final RandomVariable targetShift;
 
 	/**
-	 * The constructor of the tenor conversion class
-	 *
-	 * @param correlationProvider The correlation provider.
-	 * @param currentTenorInMonths The tenor of the current caplet volatilities.
-	 * @param newTenorInMonths The target tenor.
-	 * @param capletFixingTimeVectorInYears The fixing times of the caplets.
-	 * @param strikeVector The strikes of the caplets.
-	 * @param capletVolatilities The caplet volatilities.
-	 * @param capTenorStructure Enum determining the currency.
-	 * @param analyticModel2 The analytic model containing the curves.
-	 * @param indexForDiscount Index of the discount curve.
-	 * @param indexOldTenor Index of the old forward curve.
-	 * @param indexNewTenor Index of the new forward curve.
+	 * @param correlationProvider Correlations for component forwards.
+	 * @param currentTenorInMonths Existing tenor.
+	 * @param newTenorInMonths Target tenor.
+	 * @param fixingTimes Regular fixing grid of the existing caplets.
+	 * @param strikes Selected strike grid.
+	 * @param volatilities Selected maturity-by-strike volatilities.
+	 * @param currency Currency identifier.
+	 * @param model Model containing the named curves.
+	 * @param discountIndex Discount index suffix, e.g. OIS.
+	 * @param oldIndex Existing forward index suffix.
+	 * @param newIndex Target forward index suffix.
+	 * @param currentShift Selected displacement of the current-tenor lognormal volatility.
+	 * @param targetShift Selected displacement of the target-tenor lognormal volatility.
 	 */
+	public TenorConverter(final CorrelationProvider correlationProvider, final int currentTenorInMonths, final int newTenorInMonths,
+			final double[] fixingTimes, final RandomVariable[] strikes, final RandomVariable[][] volatilities,
+			final CapTenorStructure currency, final AnalyticModel model, final String discountIndex, final String oldIndex, final String newIndex,
+<span class="fc" id="L64">			final RandomVariable currentShift, final RandomVariable targetShift) {</span>
+<span class="pc bpc" id="L65" title="4 of 8 branches missed.">		if(currentTenorInMonths &lt;= 0 || newTenorInMonths &lt;= 0 || fixingTimes.length == 0 || volatilities.length != fixingTimes.length) {</span>
+<span class="nc" id="L66">			throw new IllegalArgumentException(&quot;Positive tenors and compatible nonempty fixing/volatility arrays are required.&quot;);</span>
+		}
+<span class="fc bfc" id="L68" title="All 2 branches covered.">		for(int i=0; i&lt;fixingTimes.length; i++) {</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">			if(Math.abs(fixingTimes[i]-(i+1)*currentTenorInMonths/12.0) &gt; 1E-12) {</span>
+<span class="nc" id="L70">				throw new IllegalArgumentException(&quot;Tenor conversion requires a regular fixing grid starting at one current tenor.&quot;);</span>
+			}
+		}
+<span class="fc" id="L73">		this.currentTenorInMonths = currentTenorInMonths;</span>
+<span class="fc" id="L74">		this.newTenorInMonths = newTenorInMonths;</span>
+<span class="fc" id="L75">		this.fixingTimes = fixingTimes.clone();</span>
+<span class="fc" id="L76">		this.strikes = strikes.clone();</span>
+<span class="fc" id="L77">		this.correlationProvider = correlationProvider;</span>
+<span class="fc" id="L78">		this.model = model;</span>
+<span class="fc" id="L79">		this.discountIndex = discountIndex;</span>
+<span class="fc" id="L80">		this.currentShift = java.util.Objects.requireNonNull(currentShift,&quot;currentShift&quot;);</span>
+<span class="fc" id="L81">		this.targetShift = java.util.Objects.requireNonNull(targetShift,&quot;targetShift&quot;);</span>
+<span class="fc" id="L82">		final DiscountCurve discount = model.getDiscountCurve(currency.name()+&quot;_&quot;+discountIndex);</span>
+<span class="fc" id="L83">		oldForward = model.getForwardCurve(&quot;Forward_&quot;+currency.name()+&quot;_&quot;+oldIndex);</span>
+<span class="fc" id="L84">		newForward = model.getForwardCurve(&quot;Forward_&quot;+currency.name()+&quot;_&quot;+newIndex);</span>
+<span class="pc bpc" id="L85" title="3 of 6 branches missed.">		if(discount == null || oldForward == null || newForward == null) {</span>
+<span class="nc" id="L86">			throw new IllegalArgumentException(&quot;Missing tenor-conversion discount or forward curve.&quot;);</span>
+		}
+<span class="fc" id="L88">		surface = new CapletVolatilitySurface(&quot;Tenor &quot;+currentTenorInMonths+&quot; Months&quot;, discount.getReferenceDate(), volatilities,</span>
+				fixingTimes, strikes, oldForward, QuotingConvention.VOLATILITYLOGNORMAL, discount);
+<span class="fc" id="L90">	}</span>
+
+	/**
+	 * Constructs an unshifted lognormal conversion.
+	 * @param correlationProvider Forward correlations.
+	 * @param currentTenorInMonths Current tenor.
+	 * @param newTenorInMonths Target tenor.
+	 * @param fixingTimes Current fixing grid.
+	 * @param strikes Selected strikes.
+	 * @param volatilities Selected lognormal volatilities.
+	 * @param currency Currency.
+	 * @param model Model snapshot.
+	 * @param discountIndex Discount index.
+	 * @param oldIndex Current forward index.
+	 * @param newIndex Target forward index.
+	 */
+	public TenorConverter(final CorrelationProvider correlationProvider, final int currentTenorInMonths, final int newTenorInMonths,
+			final double[] fixingTimes, final RandomVariable[] strikes, final RandomVariable[][] volatilities,
+			final CapTenorStructure currency, final AnalyticModel model, final String discountIndex, final String oldIndex, final String newIndex) {
+<span class="fc" id="L109">		this(correlationProvider,currentTenorInMonths,newTenorInMonths,fixingTimes,strikes,volatilities,currency,model,discountIndex,oldIndex,newIndex,</span>
+				new Scalar(0),new Scalar(0));
+<span class="fc" id="L111">	}</span>
+
+	/**
+	 * Convenience constructor with passive strike nodes.
+	 * @param correlationProvider Correlations for component forwards.
+	 * @param currentTenorInMonths Existing tenor.
+	 * @param newTenorInMonths Target tenor.
+	 * @param fixingTimes Regular fixing grid.
+	 * @param strikes Passive strike nodes.
+	 * @param volatilities Selected maturity-by-strike volatilities.
+	 * @param currency Currency.
+	 * @param model Model snapshot.
+	 * @param discountIndex Discount index suffix.
+	 * @param oldIndex Existing forward index suffix.
+	 * @param newIndex Target forward index suffix.
+	 */
+	public TenorConverter(final CorrelationProvider correlationProvider, final int currentTenorInMonths, final int newTenorInMonths,
+			final double[] fixingTimes, final double[] strikes, final RandomVariable[][] volatilities, final CapTenorStructure currency,
+			final AnalyticModel model, final String discountIndex, final String oldIndex, final String newIndex) {
+<span class="fc" id="L130">		this(correlationProvider, currentTenorInMonths, newTenorInMonths, fixingTimes, variables(strikes), volatilities, currency, model, discountIndex, oldIndex, newIndex);</span>
+<span class="fc" id="L131">	}</span>
+
+	/** @return Converted caplet volatilities. @throws CalculationException If conversion is not locally well-defined. */
+	public RandomVariable[][] convertTenor() throws CalculationException {
+<span class="pc bpc" id="L135" title="1 of 4 branches missed.">		if(currentTenorInMonths == newTenorInMonths || Math.max(currentTenorInMonths,newTenorInMonths)%Math.min(currentTenorInMonths,newTenorInMonths) != 0) {</span>
+<span class="fc" id="L136">			throw new CalculationException(&quot;Tenors must differ and divide one another.&quot;);</span>
+		}
+<span class="fc bfc" id="L138" title="All 2 branches covered.">		return currentTenorInMonths &lt; newTenorInMonths ? aggregate() : disaggregate();</span>
+	}
+
+	private RandomVariable[][] aggregate() throws CalculationException {
+<span class="fc" id="L142">		final int n = newTenorInMonths/currentTenorInMonths;</span>
+<span class="pc bpc" id="L143" title="2 of 4 branches missed.">		if((fixingTimes.length+1)%n != 0 || (fixingTimes.length+1)/n &lt;= 1) {</span>
+<span class="nc" id="L144">			throw new CalculationException(&quot;Input horizon must contain complete target-tenor intervals.&quot;);</span>
+		}
+<span class="fc" id="L146">		final RandomVariable[][] result = new RandomVariable[(fixingTimes.length+1)/n-1][strikes.length];</span>
+<span class="fc" id="L147">		final double shortTenor = currentTenorInMonths/12.0, longTenor = newTenorInMonths/12.0;</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">		for(int row=0; row&lt;result.length; row++) {</span>
+<span class="fc" id="L149">			final double fixing = fixingTimes[n-1+n*row];</span>
+<span class="fc" id="L150">			final RandomVariable longForward = newForward.getForward(model, fixing);</span>
+<span class="fc" id="L151">			final RandomVariable[] componentForward = new RandomVariable[n], weight = new RandomVariable[n];</span>
+<span class="fc" id="L152">			RandomVariable sumWeight = new Scalar(0);</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">			for(int k=0; k&lt;n; k++) {</span>
+<span class="fc" id="L154">				componentForward[k] = oldForward.getForward(model, fixing+k*shortTenor);</span>
+<span class="fc" id="L155">				final RandomVariable normalWeight = weight(shortTenor,longTenor,longForward,componentForward[k]);</span>
+<span class="fc" id="L156">				sumWeight = sumWeight.add(normalWeight);</span>
+<span class="fc" id="L157">				weight[k] = lognormalWeight(normalWeight,componentForward[k].add(currentShift),longForward.add(targetShift));</span>
+			}
+<span class="fc" id="L159">			positive(sumWeight,&quot;Sum of tenor weights&quot;);</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">			for(int column=0; column&lt;strikes.length; column++) {</span>
+<span class="fc" id="L161">				final RandomVariable[] componentVol = new RandomVariable[n];</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">				for(int k=0; k&lt;n; k++) {</span>
+<span class="fc" id="L163">					final RandomVariable mappedStrike = componentForward[k].add(strikes[column].sub(longForward).div(sumWeight));</span>
+<span class="fc" id="L164">					componentVol[k] = surface.getValue(model,fixing+k*shortTenor,mappedStrike,QuotingConvention.VOLATILITYLOGNORMAL);</span>
+				}
+<span class="fc" id="L166">				RandomVariable variance = new Scalar(0);</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">				for(int k=0; k&lt;n; k++) {</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">					for(int l=0; l&lt;n; l++) {</span>
+<span class="fc" id="L169">						variance = variance.add(weight[k].mult(weight[l]).mult(correlation(currentTenorInMonths,fixing+k*shortTenor,fixing+l*shortTenor))</span>
+<span class="fc" id="L170">								.mult(componentVol[k]).mult(componentVol[l]));</span>
+					}
+				}
+<span class="fc" id="L173">				positive(variance,&quot;Aggregated caplet variance&quot;);</span>
+<span class="fc" id="L174">				result[row][column] = variance.sqrt();</span>
+			}
+		}
+<span class="fc" id="L177">		return result;</span>
+	}
+
+	private RandomVariable[][] disaggregate() throws CalculationException {
+<span class="fc" id="L181">		final int n = currentTenorInMonths/newTenorInMonths;</span>
+<span class="fc" id="L182">		final RandomVariable[][] result = new RandomVariable[(fixingTimes.length+1)*n-1][strikes.length];</span>
+<span class="fc" id="L183">		final double shortTenor = newTenorInMonths/12.0, longTenor = currentTenorInMonths/12.0;</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">		for(int row=0; row&lt;result.length; row++) {</span>
+<span class="fc" id="L185">			final int longRow = Math.max(0,(row+1)/n-1);</span>
+<span class="fc" id="L186">			final double fixing = fixingTimes[longRow];</span>
+<span class="fc" id="L187">			final RandomVariable longForward = oldForward.getForward(model,fixing);</span>
+<span class="fc" id="L188">			final RandomVariable[] weight = new RandomVariable[n];</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">			for(int k=0; k&lt;n; k++) {</span>
+<span class="fc" id="L190">				final RandomVariable shortForward = newForward.getForward(model,fixing+k*shortTenor);</span>
+<span class="fc" id="L191">				weight[k] = lognormalWeight(weight(shortTenor,longTenor,longForward,shortForward),shortForward.add(targetShift),longForward.add(currentShift));</span>
+			}
+<span class="fc" id="L193">			RandomVariable varianceFactor = new Scalar(0);</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">			for(int k=0; k&lt;n; k++) {</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">				for(int l=0; l&lt;n; l++) {</span>
+<span class="fc" id="L196">					varianceFactor = varianceFactor.add(weight[k].mult(weight[l]).mult(correlation(newTenorInMonths,fixing+k*shortTenor,fixing+l*shortTenor)));</span>
+				}
+			}
+<span class="fc" id="L199">			positive(varianceFactor,&quot;Equal-short-volatility variance factor&quot;);</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">			for(int column=0; column&lt;strikes.length; column++) {</span>
+<span class="fc" id="L201">				result[row][column] = surface.getValue(model,fixing,strikes[column],QuotingConvention.VOLATILITYLOGNORMAL).div(varianceFactor.sqrt());</span>
+			}
+		}
+<span class="fc" id="L204">		return result;</span>
+	}
+
+	private static RandomVariable weight(final double shortTenor, final double longTenor, final RandomVariable longForward, final RandomVariable shortForward) throws CalculationException {
+<span class="fc" id="L208">		final RandomVariable numerator = longForward.mult(longTenor).add(1);</span>
+<span class="fc" id="L209">		final RandomVariable denominator = shortForward.mult(shortTenor).add(1);</span>
+<span class="fc" id="L210">		positive(numerator,&quot;Long accrual factor&quot;);</span>
+<span class="fc" id="L211">		positive(denominator,&quot;Short accrual factor&quot;);</span>
+<span class="fc" id="L212">		return numerator.div(denominator).mult(shortTenor/longTenor);</span>
+	}
+
+	private static RandomVariable lognormalWeight(final RandomVariable normalWeight, final RandomVariable shortShiftedForward, final RandomVariable longShiftedForward) throws CalculationException {
+<span class="fc" id="L216">		positive(shortShiftedForward,&quot;Shifted short forward&quot;);</span>
+<span class="fc" id="L217">		positive(longShiftedForward,&quot;Shifted long forward&quot;);</span>
+<span class="fc" id="L218">		return normalWeight.mult(shortShiftedForward).div(longShiftedForward);</span>
+	}
+
+	private RandomVariable correlation(final int tenor, final double first, final double second) throws CalculationException {
+<span class="fc" id="L222">		final RandomVariable result = correlationProvider.getCorrelation(tenor,first,second,model,discountIndex);</span>
+<span class="pc bpc" id="L223" title="2 of 6 branches missed.">		if(result == null || !(result.getMin() &gt;= -1) || !(result.getMax() &lt;= 1)) {</span>
+<span class="fc" id="L224">			throw new CalculationException(&quot;Correlation must be finite and in [-1,1] on every path.&quot;);</span>
+		}
+<span class="fc" id="L226">		return result;</span>
+	}
+
+	private static void positive(final RandomVariable value, final String description) throws CalculationException {
+<span class="pc bpc" id="L230" title="2 of 4 branches missed.">		if(!(value.getMin() &gt; 0) || !Double.isFinite(value.getMax())) { throw new CalculationException(description+&quot; must be finite and positive on every path.&quot;); }</span>
+<span class="fc" id="L231">	}</span>
+
+	private static RandomVariable[] variables(final double[] values) {
+<span class="fc" id="L234">		final RandomVariable[] result = new RandomVariable[values.length];</span>
+<span class="fc bfc" id="L235" title="All 2 branches covered.">		for(int i=0; i&lt;values.length; i++) { result[i] = new RandomVariableFromDoubleArray(values[i]); }</span>
+<span class="fc" id="L236">		return result;</span>
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
 	public TenorConverter(final CorrelationProvider correlationProvider, final int currentTenorInMonths,
 			final int newTenorInMonths, final double[] capletFixingTimeVectorInYears, final double[] strikeVector,
 			final double[][] capletVolatilities, final CapTenorStructure capTenorStructure,
 			final AnalyticModel analyticModel2, final String indexForDiscount,
-<span class="nc" id="L54">			final String indexOldTenor, final String indexNewTenor) {</span>
-<span class="nc" id="L55">		this.currentTenorInMonths = currentTenorInMonths;</span>
-<span class="nc" id="L56">		this.newTenorInMonths = newTenorInMonths;</span>
-<span class="nc" id="L57">		this.capletFixingTimeVectorInYears = capletFixingTimeVectorInYears;</span>
-<span class="nc" id="L58">		this.strikeVector = strikeVector;</span>
-<span class="nc" id="L59">		this.capletVolatilities = capletVolatilities;</span>
-<span class="nc" id="L60">		this.correlationProvider = correlationProvider;</span>
+			final String indexOldTenor, final String indexNewTenor) {
+<span class="fc" id="L245">		this(correlationProvider, currentTenorInMonths, newTenorInMonths, capletFixingTimeVectorInYears, strikeVector, ScalarAdapter.toRandomVariableArray(capletVolatilities), capTenorStructure, analyticModel2, indexForDiscount, indexOldTenor, indexNewTenor);</span>
+<span class="fc" id="L246">	}</span>
 
-<span class="nc" id="L62">		this.indexForDiscount = indexForDiscount;</span>
-<span class="nc" id="L63">		this.indexOldTenor = indexOldTenor;</span>
-<span class="nc" id="L64">		this.indexNewTenor = indexNewTenor;</span>
-
-<span class="nc" id="L66">		String currency = null;</span>
-<span class="nc bnc" id="L67" title="All 3 branches missed.">		switch (capTenorStructure) {</span>
-		case EUR:
-<span class="nc" id="L69">			currency = &quot;EUR&quot;;</span>
-<span class="nc" id="L70">			break;</span>
-		case USD:
-<span class="nc" id="L72">			currency = &quot;USD&quot;;</span>
-<span class="nc" id="L73">			break;</span>
-		default:
-<span class="nc" id="L75">			throw new IllegalArgumentException(&quot;Unknown currency &quot; + capTenorStructure + &quot;.&quot;);</span>
-		}
-
-<span class="nc" id="L78">		this.analyticModel = analyticModel2;</span>
-<span class="nc" id="L79">		discountCurve = analyticModel2.getDiscountCurve(currency + &quot;_&quot; + indexForDiscount);</span>
-<span class="nc" id="L80">		discountForForwardCurveOldTenor = null;</span>
-<span class="nc" id="L81">		discountForForwardCurveNewTenor = null;</span>
-<span class="nc" id="L82">		forwardCurveOldTenor = this.analyticModel.getForwardCurve(&quot;Forward_&quot; + currency + &quot;_&quot; + indexNewTenor);</span>
-<span class="nc" id="L83">		forwardCurveNewTenor = this.analyticModel.getForwardCurve(&quot;Forward_&quot; + currency + &quot;_&quot; + indexNewTenor);</span>
-<span class="nc" id="L84">		capletVolatilitySurface = new CapletVolatilitySurface(&quot;Tenor &quot; + this.currentTenorInMonths + &quot; Months&quot;, discountCurve.getReferenceDate(), this.capletVolatilities, this.capletFixingTimeVectorInYears, this.strikeVector, forwardCurveOldTenor, QuotingConvention.VOLATILITYLOGNORMAL, discountCurve);</span>
-<span class="nc" id="L85">	}</span>
-
-	/**
-	 * Method that converts the current tenor caplet volatilities to the new tenor.
-	 *
-	 * @return Caplet volatility matrix adapted to the new tenor.
-	 * @throws CalculationException Thrown if conversion fails arithmetically.
-	 */
-	public double[][] convertTenor() throws CalculationException {
-		//based on paper by Schlenkrich
-<span class="nc bnc" id="L95" title="All 2 branches missed.">		if (currentTenorInMonths == newTenorInMonths) {</span>
-<span class="nc" id="L96">			throw new CalculationException(&quot;old and new tenor collide.&quot;);</span>
-		}
-<span class="nc" id="L98">		double[][] newCapletVolatilities = null;</span>
-		//long tenor conversion
-<span class="nc bnc" id="L100" title="All 2 branches missed.">		if (currentTenorInMonths &lt; newTenorInMonths) {</span>
-<span class="nc bnc" id="L101" title="All 2 branches missed.">			if (newTenorInMonths % currentTenorInMonths != 0) {</span>
-<span class="nc" id="L102">				throw new CalculationException(&quot;The new tenor has to be divisible by the old tenor or the other way round.&quot;);</span>
-			}
-<span class="nc" id="L104">			final int n = newTenorInMonths/currentTenorInMonths;</span>
-<span class="nc" id="L105">			final double[] newCapletFixingTimeVectorInYears = new double[(capletFixingTimeVectorInYears.length+1)/n-1];</span>
-<span class="nc bnc" id="L106" title="All 2 branches missed.">			for (int i = 0; i &lt; newCapletFixingTimeVectorInYears.length; i++) {</span>
-<span class="nc" id="L107">				newCapletFixingTimeVectorInYears[i] = capletFixingTimeVectorInYears[n-1+n*i];</span>
-			}
-<span class="nc" id="L109">			newCapletVolatilities = new double[(capletFixingTimeVectorInYears.length+1)/n-1][strikeVector.length];</span>
-
-<span class="nc bnc" id="L111" title="All 2 branches missed.">			for (int j = 0; j &lt; strikeVector.length; j++) {</span>
-<span class="nc bnc" id="L112" title="All 2 branches missed.">				for (int i = 0; i &lt; newCapletFixingTimeVectorInYears.length; i++) {</span>
-<span class="nc" id="L113">					final double[] nu = new double[n];</span>
-<span class="nc" id="L114">					double sumNu = 0.0;</span>
-<span class="nc" id="L115">					final double[] K = new double[n];</span>
-<span class="nc bnc" id="L116" title="All 2 branches missed.">					for (int k = 0; k &lt; n; k++) {</span>
-<span class="nc" id="L117">						nu[k] = currentTenorInMonths*(1.0 + newTenorInMonths/12.0*forwardCurveNewTenor.getForward(analyticModel, newCapletFixingTimeVectorInYears[i]))/(newTenorInMonths*(1.0 + currentTenorInMonths/12.0*forwardCurveOldTenor.getForward(analyticModel, newCapletFixingTimeVectorInYears[i]+k*currentTenorInMonths/12.0)));</span>
-<span class="nc" id="L118">						sumNu += nu[k];</span>
-					}
-<span class="nc bnc" id="L120" title="All 2 branches missed.">					for (int k = 0; k &lt; n; k++) {</span>
-<span class="nc" id="L121">						K[k] = (strikeVector[j]-(forwardCurveNewTenor.getForward(analyticModel, newCapletFixingTimeVectorInYears[i])-sumNu*forwardCurveOldTenor.getForward(analyticModel, newCapletFixingTimeVectorInYears[i]+k*currentTenorInMonths/12.0)))/sumNu;</span>
-					}
-<span class="nc bnc" id="L123" title="All 2 branches missed.">					for (int k1 = 0; k1 &lt; n; k1++) {</span>
-<span class="nc bnc" id="L124" title="All 2 branches missed.">						for (int k2 = 0; k2 &lt; n; k2++) {</span>
-<span class="nc" id="L125">							newCapletVolatilities[i][j] += nu[k1] * nu[k2]</span>
-<span class="nc" id="L126">									* correlationProvider.getCorrelation(currentTenorInMonths,</span>
-											newCapletFixingTimeVectorInYears[i] + k1 * currentTenorInMonths / 12.0,
-											newCapletFixingTimeVectorInYears[i] + k2 * currentTenorInMonths / 12.0,
-											analyticModel, indexForDiscount)
-<span class="nc" id="L130">									* capletVolatilitySurface.getValue(analyticModel,</span>
-											newCapletFixingTimeVectorInYears[i] + k1 * currentTenorInMonths / 12.0,
-											K[k1], QuotingConvention.VOLATILITYLOGNORMAL)
-<span class="nc" id="L133">									* capletVolatilitySurface.getValue(analyticModel,</span>
-											newCapletFixingTimeVectorInYears[i] + k2 * currentTenorInMonths / 12.0,
-											K[k2], QuotingConvention.VOLATILITYLOGNORMAL);
-						}
-					}
-<span class="nc" id="L138">					newCapletVolatilities[i][j] = Math.sqrt(newCapletVolatilities[i][j]);</span>
-				}
-			}
-		}
-		//short tenor conversion
-<span class="nc bnc" id="L143" title="All 2 branches missed.">		if (currentTenorInMonths &gt; newTenorInMonths) {</span>
-<span class="nc bnc" id="L144" title="All 2 branches missed.">			if (currentTenorInMonths % newTenorInMonths != 0) {</span>
-<span class="nc" id="L145">				throw new CalculationException(&quot;The new tenor has to be divisible by the old tenor or the other way round.&quot;);</span>
-			}
-<span class="nc" id="L147">			final int n = currentTenorInMonths/newTenorInMonths;</span>
-<span class="nc" id="L148">			final double[] newCapletFixingTimeVectorInYears = new double[(capletFixingTimeVectorInYears.length+1)*n-1];</span>
-<span class="nc" id="L149">			final double[] firstLongCapletFixingTimeVectorInYears = new double[(capletFixingTimeVectorInYears.length+1)*n-1];</span>
-<span class="nc bnc" id="L150" title="All 2 branches missed.">			for (int i = 0; i &lt; newCapletFixingTimeVectorInYears.length; i+=n) {</span>
-<span class="nc" id="L151">				newCapletFixingTimeVectorInYears[i] = capletFixingTimeVectorInYears[0]/n*(i+1);</span>
-<span class="nc bnc" id="L152" title="All 2 branches missed.">				if (i &lt; n-1) {</span>
-<span class="nc" id="L153">					firstLongCapletFixingTimeVectorInYears[i] = capletFixingTimeVectorInYears[0];</span>
-				}
-				else {
-<span class="nc" id="L156">					firstLongCapletFixingTimeVectorInYears[i] = capletFixingTimeVectorInYears[(i+1)/n-1];</span>
-				}
-			}
-<span class="nc" id="L159">			newCapletVolatilities = new double[(capletFixingTimeVectorInYears.length+1)*n-1][strikeVector.length];</span>
-<span class="nc bnc" id="L160" title="All 2 branches missed.">			for (int j = 0; j &lt; strikeVector.length; j++) {</span>
-<span class="nc bnc" id="L161" title="All 2 branches missed.">				for (int i = 0; i &lt; newCapletFixingTimeVectorInYears.length; i++) {</span>
-<span class="nc" id="L162">					final double[] nu = new double[n];</span>
-<span class="nc" id="L163">					double sumNuNuRho = 0.0;</span>
-<span class="nc bnc" id="L164" title="All 2 branches missed.">					for (int k = 0; k &lt; n; k++) {</span>
-<span class="nc" id="L165">						nu[k] = newTenorInMonths*(1.0 + currentTenorInMonths/12.0*forwardCurveNewTenor.getForward(analyticModel, firstLongCapletFixingTimeVectorInYears[i]))/(newTenorInMonths*(1.0 + currentTenorInMonths/12.0*forwardCurveOldTenor.getForward(analyticModel, firstLongCapletFixingTimeVectorInYears[i]+k*currentTenorInMonths/12.0)));</span>
-					}
-<span class="nc bnc" id="L167" title="All 2 branches missed.">					for (int k1 = 0; k1 &lt; n; k1++) {</span>
-<span class="nc bnc" id="L168" title="All 2 branches missed.">						for (int k2 = 0; k2 &lt; n; k2++) {</span>
-<span class="nc" id="L169">							sumNuNuRho += nu[k1]*nu[k2]*correlationProvider.getCorrelation(newTenorInMonths, firstLongCapletFixingTimeVectorInYears[i]+k1*newTenorInMonths/12.0, firstLongCapletFixingTimeVectorInYears[i]+k2*newTenorInMonths/12.0, analyticModel, indexForDiscount);</span>
-						}
-					}
-<span class="nc bnc" id="L172" title="All 2 branches missed.">					if (i &lt; n-1) {</span>
-<span class="nc" id="L173">						newCapletVolatilities[i][j] = capletVolatilitySurface.getValue(analyticModel, firstLongCapletFixingTimeVectorInYears[0], strikeVector[j], QuotingConvention.VOLATILITYLOGNORMAL)/Math.sqrt(sumNuNuRho);</span>
-					}
-					else {
-<span class="nc" id="L176">						newCapletVolatilities[i][j] = capletVolatilitySurface.getValue(analyticModel, firstLongCapletFixingTimeVectorInYears[i], strikeVector[j], QuotingConvention.VOLATILITYLOGNORMAL)/Math.sqrt(sumNuNuRho);</span>
-					}
-				}
-			}
-		}
-<span class="nc" id="L181">		return newCapletVolatilities;</span>
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double[][] convertTenorAsDouble() throws CalculationException {
+<span class="fc" id="L250">		return ScalarAdapter.toDoubleArray(convertTenor());</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

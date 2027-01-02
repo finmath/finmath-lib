@@ -53,6 +53,11 @@ import net.finmath.stochastic.RandomVariable;
  * The value \( m \) is called &lt;code&gt;numberOfFactors&lt;/code&gt; here.
  * The default for &lt;code&gt;numberOfFactors&lt;/code&gt; is 1.
  *
+ * &lt;p&gt;
+ * If simulation fails, subsequent requests for values or weights report the original failure.
+ * Use {@link #clone()} to start a fresh simulation.
+ * &lt;/p&gt;
+ *
  * @author Christian Fries
  * @see net.finmath.montecarlo.model.ProcessModel The interface definition contains more details.
  * @version 1.4
@@ -62,14 +67,14 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 	private static boolean isUseMultiThreadding;
 	static {
 		// Default value is true
-<span class="fc" id="L65">		isUseMultiThreadding = Boolean.parseBoolean(System.getProperty(&quot;net.finmath.montecarlo.process.EulerSchemeFromProcessModel.isUseMultiThreadding&quot;,&quot;true&quot;));</span>
-<span class="fc" id="L66">	}</span>
+<span class="fc" id="L70">		isUseMultiThreadding = Boolean.parseBoolean(System.getProperty(&quot;net.finmath.montecarlo.process.EulerSchemeFromProcessModel.isUseMultiThreadding&quot;,&quot;true&quot;));</span>
+<span class="fc" id="L71">	}</span>
 
-<span class="fc" id="L68">	public enum Scheme {</span>
-<span class="fc" id="L69">		EULER,</span>
-<span class="fc" id="L70">		PREDICTOR_CORRECTOR,</span>
-<span class="fc" id="L71">		EULER_FUNCTIONAL,</span>
-<span class="fc" id="L72">		PREDICTOR_CORRECTOR_FUNCTIONAL</span>
+<span class="fc" id="L73">	public enum Scheme {</span>
+<span class="fc" id="L74">		EULER,</span>
+<span class="fc" id="L75">		PREDICTOR_CORRECTOR,</span>
+<span class="fc" id="L76">		EULER_FUNCTIONAL,</span>
+<span class="fc" id="L77">		PREDICTOR_CORRECTOR_FUNCTIONAL</span>
 	}
 
 	private final IndependentIncrements stochasticDriver;
@@ -82,8 +87,9 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 	/*
 	 * The storage of the simulated stochastic process.
 	 */
-<span class="fc" id="L85">	private transient RandomVariable[][]	discreteProcess = null;</span>
+<span class="fc" id="L90">	private transient RandomVariable[][]	discreteProcess = null;</span>
 	private transient RandomVariable[]		discreteProcessWeights;
+	private transient Throwable simulationFailure;
 
 
 	/**
@@ -94,10 +100,10 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 	 * @param scheme The scheme to use. See {@link Scheme}.
 	 */
 	public EulerSchemeFromProcessModel(final ProcessModel model, final IndependentIncrements stochasticDriver, final Scheme scheme) {
-<span class="fc" id="L97">		super(stochasticDriver.getTimeDiscretization(), model);</span>
-<span class="fc" id="L98">		this.stochasticDriver = stochasticDriver;</span>
-<span class="fc" id="L99">		this.scheme = scheme;</span>
-<span class="fc" id="L100">	}</span>
+<span class="fc" id="L103">		super(stochasticDriver.getTimeDiscretization(), model);</span>
+<span class="fc" id="L104">		this.stochasticDriver = stochasticDriver;</span>
+<span class="fc" id="L105">		this.scheme = scheme;</span>
+<span class="fc" id="L106">	}</span>
 
 	/**
 	 * Create an Euler discretization scheme.
@@ -106,21 +112,21 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 	 * @param stochasticDriver The stochastic driver of the process (e.g. a Brownian motion).
 	 */
 	public EulerSchemeFromProcessModel(final ProcessModel model, final IndependentIncrements stochasticDriver) {
-<span class="fc" id="L109">		super(stochasticDriver.getTimeDiscretization(), model);</span>
-<span class="fc" id="L110">		this.stochasticDriver = stochasticDriver;</span>
+<span class="fc" id="L115">		super(stochasticDriver.getTimeDiscretization(), model);</span>
+<span class="fc" id="L116">		this.stochasticDriver = stochasticDriver;</span>
 
-<span class="fc" id="L112">		Scheme scheme = Scheme.EULER_FUNCTIONAL; // Default, unless applyStateSpaceTransformInverse is not provided</span>
+<span class="fc" id="L118">		Scheme scheme = Scheme.EULER_FUNCTIONAL; // Default, unless applyStateSpaceTransformInverse is not provided</span>
 		try {
-<span class="fc" id="L114">			model.applyStateSpaceTransformInverse(null, 0, 0, null);</span>
+<span class="fc" id="L120">			model.applyStateSpaceTransformInverse(null, 0, 0, null);</span>
 		}
-<span class="nc" id="L116">		catch(final UnsupportedOperationException e) {</span>
+<span class="nc" id="L122">		catch(final UnsupportedOperationException e) {</span>
 			// If the inverse is not specified we cannot perform the function EULER
-<span class="nc" id="L118">			scheme = Scheme.EULER;</span>
+<span class="nc" id="L124">			scheme = Scheme.EULER;</span>
 		}
-<span class="pc" id="L120">		catch(final Exception e) {}</span>
+<span class="pc" id="L126">		catch(final Exception e) {}</span>
 
-<span class="fc" id="L122">		this.scheme = scheme;</span>
-<span class="fc" id="L123">	}</span>
+<span class="fc" id="L128">		this.scheme = scheme;</span>
+<span class="fc" id="L129">	}</span>
 
 	/**
 	 * This method returns the realization of the process at a certain time index.
@@ -131,64 +137,91 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 	@Override
 	public RandomVariable getProcessValue(final int timeIndex, final int componentIndex) {
 		// Thread safe lazy initialization
-<span class="fc" id="L134">		synchronized(this) {</span>
-<span class="pc bpc" id="L135" title="1 of 4 branches missed.">			if (discreteProcess == null || discreteProcess.length == 0) {</span>
-<span class="fc" id="L136">				doPrecalculateProcess();</span>
+<span class="fc" id="L140">		synchronized(this) {</span>
+<span class="pc bpc" id="L141" title="1 of 4 branches missed.">			if (discreteProcess == null || discreteProcess.length == 0) {</span>
+<span class="fc" id="L142">				doPrecalculateProcess();</span>
 			}
-<span class="fc" id="L138">		}</span>
+<span class="fc" id="L144">		}</span>
 
-<span class="pc bpc" id="L140" title="1 of 2 branches missed.">		if(discreteProcess[timeIndex][componentIndex] == null) {</span>
-<span class="nc" id="L141">			throw new NullPointerException(&quot;Generation of process component &quot; + componentIndex + &quot; at time index &quot; + timeIndex + &quot; failed. Likely due to out of memory&quot;);</span>
+<span class="pc bpc" id="L146" title="1 of 2 branches missed.">		if(discreteProcess[timeIndex][componentIndex] == null) {</span>
+<span class="nc" id="L147">			throw new IllegalStateException(&quot;No process value for component &quot; + componentIndex + &quot; at time index &quot; + timeIndex);</span>
 		}
 
 		// Return value of process
-<span class="fc" id="L145">		return discreteProcess[timeIndex][componentIndex];</span>
+<span class="fc" id="L151">		return discreteProcess[timeIndex][componentIndex];</span>
 	}
 
 	/**
-	 * This method returns the weights of a weighted Monte Carlo method (the probability density).
+	 * Returns the equal path weights used by the Euler scheme at every time step.
 	 *
 	 * @param timeIndex Time index at which the process should be observed
-	 * @return A vector of positive weights
+	 * @return The probability mass {@code 1.0 / getNumberOfPaths()} on each path.
 	 */
 	@Override
 	public RandomVariable getMonteCarloWeights(final int timeIndex) {
 		// Thread safe lazy initialization
-<span class="fc" id="L157">		synchronized(this) {</span>
-<span class="pc bpc" id="L158" title="2 of 4 branches missed.">			if (discreteProcessWeights == null || discreteProcessWeights.length == 0) {</span>
-<span class="nc" id="L159">				doPrecalculateProcess();</span>
+<span class="fc" id="L163">		synchronized(this) {</span>
+<span class="pc bpc" id="L164" title="1 of 4 branches missed.">			if (discreteProcessWeights == null || discreteProcessWeights.length == 0) {</span>
+<span class="fc" id="L165">				doPrecalculateProcess();</span>
 			}
-<span class="fc" id="L161">		}</span>
+<span class="fc" id="L167">		}</span>
 
 		// Return value of process
-<span class="fc" id="L164">		return discreteProcessWeights[timeIndex];</span>
+<span class="fc" id="L170">		return discreteProcessWeights[timeIndex];</span>
 	}
 
 	/**
 	 * Calculates the whole (discrete) process.
 	 */
 	private void doPrecalculateProcess() {
-<span class="pc bpc" id="L171" title="3 of 4 branches missed.">		if (discreteProcess != null &amp;&amp; discreteProcess.length != 0) {</span>
-<span class="nc" id="L172">			return;</span>
+<span class="pc bpc" id="L177" title="3 of 4 branches missed.">		if (discreteProcess != null &amp;&amp; discreteProcess.length != 0) {</span>
+<span class="nc" id="L178">			return;</span>
+		}
+<span class="fc bfc" id="L180" title="All 2 branches covered.">		if(simulationFailure != null) {</span>
+<span class="fc" id="L181">			throw new IllegalStateException(&quot;Previous Euler simulation failed: &quot; + simulationFailure.getMessage(), simulationFailure);</span>
 		}
 
-<span class="fc" id="L175">		final int numberOfPaths			= this.getNumberOfPaths();</span>
-<span class="fc" id="L176">		final int numberOfFactors		= this.getNumberOfFactors();</span>
-<span class="fc" id="L177">		final int numberOfComponents	= this.getNumberOfComponents();</span>
+		try {
+<span class="fc" id="L185">			calculateProcess();</span>
+<span class="fc" id="L186">		} catch(final RuntimeException | Error failure) {</span>
+			// Invalidate both caches so later reads report the failure instead of partial results.
+<span class="fc" id="L188">			simulationFailure = failure;</span>
+<span class="fc" id="L189">			discreteProcess = null;</span>
+<span class="fc" id="L190">			discreteProcessWeights = null;</span>
+<span class="pc bpc" id="L191" title="1 of 2 branches missed.">			if(executor != null) {</span>
+				try {
+<span class="fc" id="L193">					executor.shutdownNow();</span>
+<span class="nc" id="L194">				} catch(final SecurityException cleanupFailure) {</span>
+<span class="nc" id="L195">					failure.addSuppressed(cleanupFailure);</span>
+<span class="fc" id="L196">				}</span>
+			}
+<span class="fc" id="L198">			throw failure;</span>
+<span class="fc" id="L199">		}</span>
+<span class="fc" id="L200">	}</span>
+
+	private IllegalStateException stepFailure(final int timeIndex, final int componentIndex, final Throwable cause) {
+<span class="fc" id="L203">		return new IllegalStateException(&quot;Euler step failed for component &quot; + componentIndex + &quot; at time index &quot; + timeIndex</span>
+<span class="fc" id="L204">				+ &quot; (time=&quot; + getTime(timeIndex) + &quot;): &quot; + cause, cause);</span>
+	}
+
+	private void calculateProcess() {
+<span class="fc" id="L208">		final int numberOfPaths			= this.getNumberOfPaths();</span>
+<span class="fc" id="L209">		final int numberOfFactors		= this.getNumberOfFactors();</span>
+<span class="fc" id="L210">		final int numberOfComponents	= this.getNumberOfComponents();</span>
 
 		// Allocate Memory
-<span class="fc" id="L180">		discreteProcess			= new RandomVariable[getTimeDiscretization().getNumberOfTimeSteps() + 1][getNumberOfComponents()];</span>
-<span class="fc" id="L181">		discreteProcessWeights	= new RandomVariable[getTimeDiscretization().getNumberOfTimeSteps() + 1];</span>
+<span class="fc" id="L213">		discreteProcess			= new RandomVariable[getTimeDiscretization().getNumberOfTimeSteps() + 1][getNumberOfComponents()];</span>
+<span class="fc" id="L214">		discreteProcessWeights	= new RandomVariable[getTimeDiscretization().getNumberOfTimeSteps() + 1];</span>
 
 		// Set initial Monte-Carlo weights
-<span class="fc" id="L184">		discreteProcessWeights[0] = stochasticDriver.getRandomVariableForConstant(1.0 / numberOfPaths);</span>
+<span class="fc" id="L217">		discreteProcessWeights[0] = stochasticDriver.getRandomVariableForConstant(1.0 / numberOfPaths);</span>
 
 		// Set initial value
-<span class="fc" id="L187">		final RandomVariable[] initialState = getInitialState();</span>
-<span class="fc" id="L188">		final RandomVariable[] currentState = new RandomVariable[numberOfComponents];</span>
-<span class="fc bfc" id="L189" title="All 2 branches covered.">		for (int componentIndex = 0; componentIndex &lt; numberOfComponents; componentIndex++) {</span>
-<span class="fc" id="L190">			currentState[componentIndex] = initialState[componentIndex];</span>
-<span class="fc" id="L191">			discreteProcess[0][componentIndex] = applyStateSpaceTransform(0, componentIndex, currentState[componentIndex]);</span>
+<span class="fc" id="L220">		final RandomVariable[] initialState = getInitialState();</span>
+<span class="fc" id="L221">		final RandomVariable[] currentState = new RandomVariable[numberOfComponents];</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">		for (int componentIndex = 0; componentIndex &lt; numberOfComponents; componentIndex++) {</span>
+<span class="fc" id="L223">			currentState[componentIndex] = initialState[componentIndex];</span>
+<span class="fc" id="L224">			discreteProcess[0][componentIndex] = applyStateSpaceTransform(0, componentIndex, currentState[componentIndex]);</span>
 		}
 
 		/*
@@ -196,63 +229,66 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 		 * The evolution is performed multi-threadded.
 		 * Each component of the vector runs in its own thread.
 		 */
-<span class="fc" id="L199">		executor = Executors.newCachedThreadPool();</span>
+<span class="fc" id="L232">		executor = Executors.newCachedThreadPool();</span>
 
 		// Evolve process
-<span class="fc bfc" id="L202" title="All 2 branches covered.">		for (int timeIndex2 = 1; timeIndex2 &lt; getTimeDiscretization().getNumberOfTimeSteps()+1; timeIndex2++) {</span>
-<span class="fc" id="L203">			final int timeIndex = timeIndex2;</span>
+<span class="fc bfc" id="L235" title="All 2 branches covered.">		for (int timeIndex2 = 1; timeIndex2 &lt; getTimeDiscretization().getNumberOfTimeSteps()+1; timeIndex2++) {</span>
+<span class="fc" id="L236">			final int timeIndex = timeIndex2;</span>
 			// Generate process from timeIndex-1 to timeIndex
-<span class="fc" id="L205">			final double deltaT = getTime(timeIndex) - getTime(timeIndex - 1);</span>
+<span class="fc" id="L238">			final double deltaT = getTime(timeIndex) - getTime(timeIndex - 1);</span>
 
 			// Fetch drift vector
 			final RandomVariable[] drift;
 			try {
-<span class="fc" id="L210">				drift = getDrift(timeIndex - 1, discreteProcess[timeIndex - 1], null);</span>
+<span class="fc" id="L243">				drift = getDrift(timeIndex - 1, discreteProcess[timeIndex - 1], null);</span>
 			}
-<span class="nc" id="L212">			catch(final Exception e) {</span>
-<span class="nc" id="L213">				throw new RuntimeException(e + &quot; - drift calculaton failed at time index &quot; + timeIndex + &quot; (time=&quot; + getTime(timeIndex - 1) + &quot;) . See cause of this exception for details.&quot;, e);</span>
-<span class="fc" id="L214">			}</span>
+<span class="nc" id="L245">			catch(final Exception e) {</span>
+<span class="nc" id="L246">				throw new IllegalStateException(&quot;Euler drift failed at time index &quot; + (timeIndex - 1) + &quot; (time=&quot; + getTime(timeIndex - 1) + &quot;): &quot; + e, e);</span>
+<span class="fc" id="L247">			}</span>
 
 			// Fetch brownianIncrement vector
-<span class="fc" id="L217">			final RandomVariable[] brownianIncrement	= stochasticDriver.getIncrement(timeIndex - 1);</span>
+<span class="fc" id="L250">			final RandomVariable[] brownianIncrement	= stochasticDriver.getIncrement(timeIndex - 1);</span>
+
+			// Workers may still be stopping when a failed simulation clears the cache.
+<span class="fc" id="L253">			final RandomVariable[] previousState = discreteProcess[timeIndex - 1];</span>
 
 			// Calculate new realization
-<span class="fc" id="L220">			final ArrayList&lt;Future&lt;RandomVariable&gt;&gt; discreteProcessAtCurrentTimeIndex = new ArrayList&lt;&gt;(numberOfComponents);</span>
-<span class="fc bfc" id="L221" title="All 2 branches covered.">			for (int componentIndex2 = 0; componentIndex2 &lt; numberOfComponents; componentIndex2++) {</span>
-<span class="fc" id="L222">				final int componentIndex = componentIndex2;</span>
+<span class="fc" id="L256">			final ArrayList&lt;Future&lt;RandomVariable&gt;&gt; discreteProcessAtCurrentTimeIndex = new ArrayList&lt;&gt;(numberOfComponents);</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">			for (int componentIndex2 = 0; componentIndex2 &lt; numberOfComponents; componentIndex2++) {</span>
+<span class="fc" id="L258">				final int componentIndex = componentIndex2;</span>
 
-<span class="fc" id="L224">				final RandomVariable	driftOfComponent	= drift[componentIndex];</span>
+<span class="fc" id="L260">				final RandomVariable	driftOfComponent	= drift[componentIndex];</span>
 
 				// Check if the component process has stopped to evolve
-<span class="fc bfc" id="L227" title="All 2 branches covered.">				if (driftOfComponent == null) {</span>
-<span class="fc" id="L228">					discreteProcessAtCurrentTimeIndex.add(componentIndex, null);</span>
-<span class="fc" id="L229">					continue;</span>
+<span class="fc bfc" id="L263" title="All 2 branches covered.">				if (driftOfComponent == null) {</span>
+<span class="fc" id="L264">					discreteProcessAtCurrentTimeIndex.add(componentIndex, null);</span>
+<span class="fc" id="L265">					continue;</span>
 				}
 
-<span class="fc" id="L232">				final Callable&lt;RandomVariable&gt; worker = new  Callable&lt;RandomVariable&gt;() {</span>
+<span class="fc" id="L268">				final Callable&lt;RandomVariable&gt; worker = new  Callable&lt;RandomVariable&gt;() {</span>
 					@Override
 					public RandomVariable call() {
-<span class="pc bpc" id="L235" title="1 of 4 branches missed.">						if(scheme == Scheme.EULER_FUNCTIONAL || scheme == Scheme.PREDICTOR_CORRECTOR_FUNCTIONAL) {</span>
-<span class="fc" id="L236">							currentState[componentIndex] = applyStateSpaceTransformInverse(timeIndex - 1, componentIndex, discreteProcess[timeIndex - 1][componentIndex]);</span>
+<span class="pc bpc" id="L271" title="1 of 4 branches missed.">						if(scheme == Scheme.EULER_FUNCTIONAL || scheme == Scheme.PREDICTOR_CORRECTOR_FUNCTIONAL) {</span>
+<span class="fc" id="L272">							currentState[componentIndex] = applyStateSpaceTransformInverse(timeIndex - 1, componentIndex, previousState[componentIndex]);</span>
 						}
 
-<span class="fc" id="L239">						final RandomVariable[]	factorLoadings		= getFactorLoading(timeIndex - 1, componentIndex, discreteProcess[timeIndex - 1]);</span>
+<span class="fc" id="L275">						final RandomVariable[]	factorLoadings		= getFactorLoading(timeIndex - 1, componentIndex, previousState);</span>
 
 						// Check if the component process has stopped to evolve
-<span class="pc bpc" id="L242" title="1 of 2 branches missed.">						if (factorLoadings == null) {</span>
-<span class="nc" id="L243">							return null;</span>
+<span class="pc bpc" id="L278" title="1 of 2 branches missed.">						if (factorLoadings == null) {</span>
+<span class="nc" id="L279">							return null;</span>
 						}
 
 						// Apply drift
-<span class="pc bpc" id="L247" title="1 of 2 branches missed.">						if(driftOfComponent != null) {</span>
-<span class="fc" id="L248">							currentState[componentIndex] = currentState[componentIndex].addProduct(driftOfComponent, deltaT); // mu DeltaT</span>
+<span class="pc bpc" id="L283" title="1 of 2 branches missed.">						if(driftOfComponent != null) {</span>
+<span class="fc" id="L284">							currentState[componentIndex] = currentState[componentIndex].addProduct(driftOfComponent, deltaT); // mu DeltaT</span>
 						}
 
 						// Apply diffusion
-<span class="fc" id="L252">						currentState[componentIndex] = currentState[componentIndex].addSumProduct(factorLoadings, brownianIncrement); // sigma DeltaW</span>
+<span class="fc" id="L288">						currentState[componentIndex] = currentState[componentIndex].addSumProduct(factorLoadings, brownianIncrement); // sigma DeltaW</span>
 
 						// Transform the state space to the value space and return it.
-<span class="fc" id="L255">						return applyStateSpaceTransform(timeIndex, componentIndex, currentState[componentIndex]);</span>
+<span class="fc" id="L291">						return applyStateSpaceTransform(timeIndex, componentIndex, currentState[componentIndex]);</span>
 					}
 				};
 
@@ -260,77 +296,87 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 				/*
 				 * Optional multi-threadding (asynchronous calculation of the components)
 				 */
-<span class="fc" id="L263">				Future&lt;RandomVariable&gt; result = null;</span>
+<span class="fc" id="L299">				Future&lt;RandomVariable&gt; result = null;</span>
 				try {
-<span class="pc bpc" id="L265" title="1 of 2 branches missed.">					if(isUseMultiThreadding) {</span>
-<span class="fc" id="L266">						result = executor.submit(worker);</span>
+<span class="pc bpc" id="L301" title="1 of 2 branches missed.">					if(isUseMultiThreadding) {</span>
+<span class="fc" id="L302">						result = executor.submit(worker);</span>
 					} else {
-<span class="nc" id="L268">						result = new FutureWrapper&lt;&gt;(worker.call());</span>
+<span class="nc" id="L304">						result = new FutureWrapper&lt;&gt;(worker.call());</span>
 					}
-<span class="nc" id="L270">				} catch (final Exception e) {</span>
-<span class="nc" id="L271">					throw new RuntimeException(&quot;Euler step failed at time index &quot; + timeIndex + &quot; (time=&quot; + getTime(timeIndex) + &quot;). See cause of this exception for details.&quot;, e);</span>
-<span class="fc" id="L272">				}</span>
+<span class="nc" id="L306">				} catch (final Exception e) {</span>
+<span class="nc" id="L307">					throw stepFailure(timeIndex, componentIndex, e);</span>
+<span class="fc" id="L308">				}</span>
 
 				// The following line will add the result of the calculation to the vector discreteProcessAtCurrentTimeIndex
-<span class="fc" id="L275">				discreteProcessAtCurrentTimeIndex.add(componentIndex, result);</span>
+<span class="fc" id="L311">				discreteProcessAtCurrentTimeIndex.add(componentIndex, result);</span>
 			}
 
 			// Fetch results and move to discreteProcess[timeIndex]
-<span class="fc bfc" id="L279" title="All 2 branches covered.">			for (int componentIndex = 0; componentIndex &lt; numberOfComponents; componentIndex++) {</span>
+<span class="fc bfc" id="L315" title="All 2 branches covered.">			for (int componentIndex = 0; componentIndex &lt; numberOfComponents; componentIndex++) {</span>
 				try {
-<span class="fc" id="L281">					final Future&lt;RandomVariable&gt; discreteProcessAtCurrentTimeIndexAndComponent = discreteProcessAtCurrentTimeIndex.get(componentIndex);</span>
-<span class="fc bfc" id="L282" title="All 2 branches covered.">					if(discreteProcessAtCurrentTimeIndexAndComponent != null) {</span>
-<span class="fc" id="L283">						discreteProcess[timeIndex][componentIndex] = discreteProcessAtCurrentTimeIndexAndComponent.get().cache();</span>
+<span class="fc" id="L317">					final Future&lt;RandomVariable&gt; discreteProcessAtCurrentTimeIndexAndComponent = discreteProcessAtCurrentTimeIndex.get(componentIndex);</span>
+<span class="fc bfc" id="L318" title="All 2 branches covered.">					if(discreteProcessAtCurrentTimeIndexAndComponent != null) {</span>
+<span class="fc" id="L319">						discreteProcess[timeIndex][componentIndex] = discreteProcessAtCurrentTimeIndexAndComponent.get().cache();</span>
 					} else {
-<span class="fc" id="L285">						discreteProcess[timeIndex][componentIndex] = discreteProcess[timeIndex-1][componentIndex];</span>
+<span class="fc" id="L321">						discreteProcess[timeIndex][componentIndex] = discreteProcess[timeIndex-1][componentIndex];</span>
 					}
-<span class="nc" id="L287">				} catch (final InterruptedException | ExecutionException e) {</span>
-<span class="nc" id="L288">					throw new RuntimeException(&quot;Euler step failed at time index &quot; + timeIndex + &quot; (time=&quot; + getTime(timeIndex) + &quot;). See cause of this exception for details.&quot;, e.getCause());</span>
-<span class="fc" id="L289">				}</span>
+<span class="fc" id="L323">				} catch(final InterruptedException e) {</span>
+<span class="fc" id="L324">					Thread.currentThread().interrupt();</span>
+<span class="fc" id="L325">					throw stepFailure(timeIndex, componentIndex, e);</span>
+<span class="fc" id="L326">				} catch(final ExecutionException e) {</span>
+<span class="fc" id="L327">					throw stepFailure(timeIndex, componentIndex, e.getCause());</span>
+<span class="nc" id="L328">				} catch(final RuntimeException e) {</span>
+<span class="nc" id="L329">					throw stepFailure(timeIndex, componentIndex, e);</span>
+<span class="fc" id="L330">				}</span>
 			}
 
-<span class="pc bpc" id="L292" title="1 of 4 branches missed.">			if (scheme == Scheme.PREDICTOR_CORRECTOR || scheme == Scheme.PREDICTOR_CORRECTOR_FUNCTIONAL) {</span>
+<span class="pc bpc" id="L333" title="1 of 4 branches missed.">			if (scheme == Scheme.PREDICTOR_CORRECTOR || scheme == Scheme.PREDICTOR_CORRECTOR_FUNCTIONAL) {</span>
 				// Apply corrector step to realizations at next time step
 
-<span class="fc" id="L295">				final RandomVariable[] driftWithPredictor = getDrift(timeIndex - 1, discreteProcess[timeIndex], null);</span>
+				final RandomVariable[] driftWithPredictor;
+				try {
+<span class="fc" id="L338">					driftWithPredictor = getDrift(timeIndex - 1, discreteProcess[timeIndex], null);</span>
+<span class="fc" id="L339">				} catch(final RuntimeException e) {</span>
+<span class="fc" id="L340">					throw new IllegalStateException(&quot;Euler corrector drift failed at time index &quot; + (timeIndex - 1) + &quot; (time=&quot; + getTime(timeIndex - 1) + &quot;): &quot; + e, e);</span>
+<span class="fc" id="L341">				}</span>
 
-<span class="fc bfc" id="L297" title="All 2 branches covered.">				for (int componentIndex = 0; componentIndex &lt; getNumberOfComponents(); componentIndex++) {</span>
-<span class="fc" id="L298">					final RandomVariable driftWithPredictorOfComponent		= driftWithPredictor[componentIndex];</span>
-<span class="fc" id="L299">					final RandomVariable driftWithoutPredictorOfComponent	= drift[componentIndex];</span>
+<span class="fc bfc" id="L343" title="All 2 branches covered.">				for (int componentIndex = 0; componentIndex &lt; getNumberOfComponents(); componentIndex++) {</span>
+<span class="fc" id="L344">					final RandomVariable driftWithPredictorOfComponent		= driftWithPredictor[componentIndex];</span>
+<span class="fc" id="L345">					final RandomVariable driftWithoutPredictorOfComponent	= drift[componentIndex];</span>
 
-<span class="pc bpc" id="L301" title="1 of 4 branches missed.">					if (driftWithPredictorOfComponent == null || driftWithoutPredictorOfComponent == null) {</span>
-<span class="nc" id="L302">						continue;</span>
+<span class="pc bpc" id="L347" title="1 of 4 branches missed.">					if (driftWithPredictorOfComponent == null || driftWithoutPredictorOfComponent == null) {</span>
+<span class="nc" id="L348">						continue;</span>
 					}
 
 					// Calculated the predictor corrector drift adjustment
-<span class="fc" id="L306">					final RandomVariable driftAdjustment = driftWithPredictorOfComponent.sub(driftWithoutPredictorOfComponent).div(2.0).mult(deltaT);</span>
+<span class="fc" id="L352">					final RandomVariable driftAdjustment = driftWithPredictorOfComponent.sub(driftWithoutPredictorOfComponent).div(2.0).mult(deltaT);</span>
 
 					// Add drift adjustment
-<span class="fc" id="L309">					currentState[componentIndex] = currentState[componentIndex].add(driftAdjustment);</span>
+<span class="fc" id="L355">					currentState[componentIndex] = currentState[componentIndex].add(driftAdjustment);</span>
 
 					// Re-apply state space transform
-<span class="fc" id="L312">					discreteProcess[timeIndex][componentIndex] = applyStateSpaceTransform(timeIndex, componentIndex, currentState[componentIndex]);</span>
+<span class="fc" id="L358">					discreteProcess[timeIndex][componentIndex] = applyStateSpaceTransform(timeIndex, componentIndex, currentState[componentIndex]);</span>
 				} // End for(componentIndex)
 			} // End if(scheme == Scheme.PREDICTOR_CORRECTOR)
 
 			// Set Monte-Carlo weights
-<span class="fc" id="L317">			discreteProcessWeights[timeIndex] = discreteProcessWeights[timeIndex - 1];</span>
+<span class="fc" id="L363">			discreteProcessWeights[timeIndex] = discreteProcessWeights[timeIndex - 1];</span>
 		} // End for(timeIndex)
 
 		try {
-<span class="fc" id="L321">			executor.shutdown();</span>
+<span class="fc" id="L367">			executor.shutdown();</span>
 		}
-<span class="nc" id="L323">		catch(final SecurityException e) {</span>
+<span class="nc" id="L369">		catch(final SecurityException e) {</span>
 			// @TODO Improve exception handling here
-<span class="fc" id="L325">		}</span>
-<span class="fc" id="L326">	}</span>
+<span class="fc" id="L371">		}</span>
+<span class="fc" id="L372">	}</span>
 
 	/**
 	 * @return Returns the numberOfPaths.
 	 */
 	@Override
 	public int getNumberOfPaths() {
-<span class="fc" id="L333">		return stochasticDriver.getNumberOfPaths();</span>
+<span class="fc" id="L379">		return stochasticDriver.getNumberOfPaths();</span>
 	}
 
 	/**
@@ -338,7 +384,7 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 	 */
 	@Override
 	public int getNumberOfFactors() {
-<span class="fc" id="L341">		return stochasticDriver.getNumberOfFactors();</span>
+<span class="fc" id="L387">		return stochasticDriver.getNumberOfFactors();</span>
 	}
 
 	/**
@@ -346,58 +392,58 @@ public class EulerSchemeFromProcessModel extends MonteCarloProcessFromProcessMod
 	 */
 	@Override
 	public IndependentIncrements getStochasticDriver() {
-<span class="fc" id="L349">		return stochasticDriver;</span>
+<span class="fc" id="L395">		return stochasticDriver;</span>
 	}
 
 	/**
 	 * @return Returns the scheme.
 	 */
 	public Scheme getScheme() {
-<span class="nc" id="L356">		return scheme;</span>
+<span class="nc" id="L402">		return scheme;</span>
 	}
 
 	@Override
 	public EulerSchemeFromProcessModel clone() {
-<span class="nc" id="L361">		return new EulerSchemeFromProcessModel(getModel(), getStochasticDriver(), scheme);</span>
+<span class="fc" id="L407">		return new EulerSchemeFromProcessModel(getModel(), getStochasticDriver(), scheme);</span>
 	}
 
 	@Override
 	public MonteCarloProcess getCloneWithModifiedModel(ProcessModel model) {
-<span class="nc" id="L366">		return new EulerSchemeFromProcessModel(model, getStochasticDriver(), scheme);</span>
+<span class="nc" id="L412">		return new EulerSchemeFromProcessModel(model, getStochasticDriver(), scheme);</span>
 	}
 
 	@Override
 	public MonteCarloProcess getCloneWithModifiedData(final Map&lt;String, Object&gt; dataModified) {
-<span class="fc" id="L371">		final ProcessModel newModel = (ProcessModel) dataModified.getOrDefault(&quot;model&quot;, getModel());</span>
+<span class="fc" id="L417">		final ProcessModel newModel = (ProcessModel) dataModified.getOrDefault(&quot;model&quot;, getModel());</span>
 
-<span class="pc bpc" id="L373" title="1 of 4 branches missed.">		if(dataModified.containsKey(&quot;seed&quot;) &amp;&amp; dataModified.containsKey(&quot;stochasticDriver&quot;)) {</span>
-<span class="nc" id="L374">			throw new IllegalArgumentException(&quot;Simultaneous specification of stochasticDriver and seed.&quot;);</span>
+<span class="pc bpc" id="L419" title="1 of 4 branches missed.">		if(dataModified.containsKey(&quot;seed&quot;) &amp;&amp; dataModified.containsKey(&quot;stochasticDriver&quot;)) {</span>
+<span class="nc" id="L420">			throw new IllegalArgumentException(&quot;Simultaneous specification of stochasticDriver and seed.&quot;);</span>
 		}
 
 		final IndependentIncrements newStochasticDriver;
-<span class="fc bfc" id="L378" title="All 2 branches covered.">		if(dataModified.containsKey(&quot;seed&quot;)) {</span>
-<span class="fc" id="L379">			newStochasticDriver = getStochasticDriver().getCloneWithModifiedSeed((int)dataModified.get(&quot;seed&quot;));</span>
+<span class="fc bfc" id="L424" title="All 2 branches covered.">		if(dataModified.containsKey(&quot;seed&quot;)) {</span>
+<span class="fc" id="L425">			newStochasticDriver = getStochasticDriver().getCloneWithModifiedSeed((int)dataModified.get(&quot;seed&quot;));</span>
 		}
-<span class="pc bpc" id="L381" title="1 of 2 branches missed.">		else if(dataModified.containsKey(&quot;stochasticDriver&quot;)) {</span>
-<span class="nc" id="L382">			newStochasticDriver = (IndependentIncrements) dataModified.getOrDefault(&quot;stochasticDriver&quot;, stochasticDriver);</span>
+<span class="pc bpc" id="L427" title="1 of 2 branches missed.">		else if(dataModified.containsKey(&quot;stochasticDriver&quot;)) {</span>
+<span class="nc" id="L428">			newStochasticDriver = (IndependentIncrements) dataModified.getOrDefault(&quot;stochasticDriver&quot;, stochasticDriver);</span>
 		}
 		else {
-<span class="fc" id="L385">			newStochasticDriver = stochasticDriver;</span>
+<span class="fc" id="L431">			newStochasticDriver = stochasticDriver;</span>
 		}
 
-<span class="fc" id="L388">		final Scheme newScheme = (Scheme) dataModified.getOrDefault(&quot;scheme&quot;, scheme);</span>
+<span class="fc" id="L434">		final Scheme newScheme = (Scheme) dataModified.getOrDefault(&quot;scheme&quot;, scheme);</span>
 
-<span class="fc" id="L390">		return new EulerSchemeFromProcessModel(newModel, newStochasticDriver, newScheme);</span>
+<span class="fc" id="L436">		return new EulerSchemeFromProcessModel(newModel, newStochasticDriver, newScheme);</span>
 	}
 
 	@Override
 	public Object getCloneWithModifiedSeed(final int seed) {
-<span class="nc" id="L395">		return new EulerSchemeFromProcessModel(getModel(), getStochasticDriver().getCloneWithModifiedSeed(seed));</span>
+<span class="nc" id="L441">		return new EulerSchemeFromProcessModel(getModel(), getStochasticDriver().getCloneWithModifiedSeed(seed));</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="nc" id="L400">		return &quot;EulerSchemeFromProcessModel [stochasticDriver=&quot; + stochasticDriver + &quot;, scheme=&quot; + scheme + &quot;, executor=&quot;</span>
+<span class="nc" id="L446">		return &quot;EulerSchemeFromProcessModel [stochasticDriver=&quot; + stochasticDriver + &quot;, scheme=&quot; + scheme + &quot;, executor=&quot;</span>
 				+ executor + &quot;]&quot;;
 	}
 }

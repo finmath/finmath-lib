@@ -6,12 +6,14 @@
 package net.finmath.marketdata.calibration;
 
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
 import net.finmath.marketdata.model.curves.Curve;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.marketdata.internal.ScalarAdapter;
 
 /**
  * Combine a set of parameter vectors to a single parameter vector.
@@ -36,9 +38,9 @@ public class ParameterAggregation&lt;E extends ParameterObject&gt; implements Pa
 	/**
 	 * Create a collection of parametrized objects.
 	 */
-<span class="nc" id="L39">	public ParameterAggregation() {</span>
-<span class="nc" id="L40">		this.parameters = new LinkedHashSet&lt;&gt;();</span>
-<span class="nc" id="L41">	}</span>
+<span class="nc" id="L41">	public ParameterAggregation() {</span>
+<span class="nc" id="L42">		this.parameters = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc" id="L43">	}</span>
 
 	/**
 	 * Create a collection of parametrized objects. The constructor will internally create a
@@ -46,9 +48,9 @@ public class ParameterAggregation&lt;E extends ParameterObject&gt; implements Pa
 	 *
 	 * @param parameters A set of objects implementing ParameterObjectInterface to be combined to a single object.
 	 */
-<span class="fc" id="L49">	public ParameterAggregation(final Set&lt;E&gt; parameters) {</span>
-<span class="fc" id="L50">		this.parameters = new LinkedHashSet&lt;&gt;(parameters);</span>
-<span class="fc" id="L51">	}</span>
+<span class="fc" id="L51">	public ParameterAggregation(final Set&lt;E&gt; parameters) {</span>
+<span class="fc" id="L52">		this.parameters = new LinkedHashSet&lt;&gt;(parameters);</span>
+<span class="fc" id="L53">	}</span>
 
 	/**
 	 * Create a collection of parametrized objects. The constructor will internally create a
@@ -56,9 +58,9 @@ public class ParameterAggregation&lt;E extends ParameterObject&gt; implements Pa
 	 *
 	 * @param parameters A set of objects implementing ParameterObjectInterface to be combined to a single object.
 	 */
-<span class="nc" id="L59">	public ParameterAggregation(final E[] parameters) {</span>
-<span class="nc" id="L60">		this.parameters = new LinkedHashSet&lt;&gt;(Arrays.asList(parameters));</span>
-<span class="nc" id="L61">	}</span>
+<span class="fc" id="L61">	public ParameterAggregation(final E[] parameters) {</span>
+<span class="fc" id="L62">		this.parameters = new LinkedHashSet&lt;&gt;(Arrays.asList(parameters));</span>
+<span class="fc" id="L63">	}</span>
 
 	/**
 	 * Add an object this parameterization.
@@ -66,8 +68,8 @@ public class ParameterAggregation&lt;E extends ParameterObject&gt; implements Pa
 	 * @param parameterObject The parameter object to add to this parameterization
 	 */
 	public void add(final E parameterObject) {
-<span class="nc" id="L69">		parameters.add(parameterObject);</span>
-<span class="nc" id="L70">	}</span>
+<span class="fc" id="L71">		parameters.add(parameterObject);</span>
+<span class="fc" id="L72">	}</span>
 
 	/**
 	 * Remove an object from this parameterization.
@@ -75,66 +77,98 @@ public class ParameterAggregation&lt;E extends ParameterObject&gt; implements Pa
 	 * @param parameterObject The parameter object to remove.
 	 */
 	public void remove(final E parameterObject) {
-<span class="nc" id="L78">		parameters.remove(parameterObject);</span>
-<span class="nc" id="L79">	}</span>
+<span class="fc" id="L80">		parameters.remove(parameterObject);</span>
+<span class="fc" id="L81">	}</span>
 
 	@Override
-	public double[] getParameter() {
+	public RandomVariable[] getParameter() {
 		// Calculate the size of the total parameter vector
-<span class="fc" id="L84">		int parameterArraySize = 0;</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">		for(final ParameterObject parameterVector : parameters) {</span>
-<span class="pc bpc" id="L86" title="1 of 2 branches missed.">			if(parameterVector.getParameter() != null) {</span>
-<span class="fc" id="L87">				parameterArraySize += parameterVector.getParameter().length;</span>
+<span class="fc" id="L86">		int parameterArraySize = 0;</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">		for(final ParameterObject parameterVector : parameters) {</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">			if(parameterVector.getParameter() != null) {</span>
+<span class="fc" id="L89">				parameterArraySize += parameterVector.getParameter().length;</span>
 			}
-<span class="fc" id="L89">		}</span>
+<span class="fc" id="L91">		}</span>
 
-<span class="fc" id="L91">		final double[] parameterArray = new double[parameterArraySize];</span>
+<span class="fc" id="L93">		final RandomVariable[] parameterArray = new RandomVariable[parameterArraySize];</span>
 
 		// Copy parameter object parameters to aggregated parameter vector
-<span class="fc" id="L94">		int parameterIndex = 0;</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">		for(final ParameterObject parameterVector : parameters) {</span>
-<span class="fc" id="L96">			final double[] parameterVectorOfDouble = parameterVector.getParameter();</span>
-<span class="pc bpc" id="L97" title="1 of 2 branches missed.">			if(parameterVectorOfDouble != null) {</span>
-<span class="fc" id="L98">				System.arraycopy(parameterVectorOfDouble, 0, parameterArray, parameterIndex, parameterVectorOfDouble.length);</span>
-<span class="fc" id="L99">				parameterIndex += parameterVectorOfDouble.length;</span>
+<span class="fc" id="L96">		int parameterIndex = 0;</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">		for(final ParameterObject parameterVector : parameters) {</span>
+<span class="fc" id="L98">			final RandomVariable[] parameterVectorOfDouble = parameterVector.getParameter();</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">			if(parameterVectorOfDouble != null) {</span>
+<span class="fc" id="L100">				System.arraycopy(parameterVectorOfDouble, 0, parameterArray, parameterIndex, parameterVectorOfDouble.length);</span>
+<span class="fc" id="L101">				parameterIndex += parameterVectorOfDouble.length;</span>
 			}
-<span class="fc" id="L101">		}</span>
+<span class="fc" id="L103">		}</span>
 
-<span class="fc" id="L103">		return parameterArray;</span>
+<span class="fc" id="L105">		return parameterArray;</span>
+	}
+
+	@Override
+	public void setParameter(final RandomVariable[] parameter) {
+<span class="fc" id="L110">		validateParameterLength(parameter);</span>
+<span class="fc" id="L111">		int parameterIndex = 0;</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">		for(final ParameterObject parametrizedObject : parameters) {</span>
+<span class="fc" id="L113">			final RandomVariable[] objectParameters = parametrizedObject.getParameter();</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">			final RandomVariable[] parameterVectorOfDouble = objectParameters == null ? null : objectParameters.clone();</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">			if(parameterVectorOfDouble != null) {</span>
+				// Copy parameter starting from parameterIndex to parameterVectorOfDouble
+<span class="fc" id="L117">				System.arraycopy(parameter, parameterIndex, parameterVectorOfDouble, 0, parameterVectorOfDouble.length);</span>
+<span class="fc" id="L118">				parameterIndex += parameterVectorOfDouble.length;</span>
+<span class="fc" id="L119">				parametrizedObject.setParameter(parameterVectorOfDouble);</span>
+			}
+<span class="fc" id="L121">		}</span>
+<span class="fc" id="L122">	}</span>
+
+	public Map&lt;E, RandomVariable[]&gt; getObjectsToModifyForParameter(final RandomVariable[] parameter) {
+<span class="fc" id="L125">		validateParameterLength(parameter);</span>
+<span class="fc" id="L126">		final Map&lt;E, RandomVariable[]&gt; result = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L127">		int parameterIndex = 0;</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">		for(final ParameterObject parametrizedObject : parameters) {</span>
+<span class="fc" id="L129">			final RandomVariable[] objectParameters = parametrizedObject.getParameter();</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">			final RandomVariable[] parameterVectorOfDouble = objectParameters == null ? null : objectParameters.clone();</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">			if(parameterVectorOfDouble != null) {</span>
+				// Copy parameter starting from parameterIndex to parameterVectorOfDouble
+<span class="fc" id="L133">				System.arraycopy(parameter, parameterIndex, parameterVectorOfDouble, 0, parameterVectorOfDouble.length);</span>
+<span class="fc" id="L134">				parameterIndex += parameterVectorOfDouble.length;</span>
+<span class="fc" id="L135">				result.put((E)parametrizedObject, parameterVectorOfDouble);</span>
+			}
+<span class="fc" id="L137">		}</span>
+<span class="fc" id="L138">		return result;</span>
+	}
+
+	private void validateParameterLength(final RandomVariable[] parameter) {
+<span class="fc bfc" id="L142" title="All 4 branches covered.">		if(parameter == null || parameter.length != getParameter().length) { throw new IllegalArgumentException(&quot;Parameter length does not match aggregate.&quot;); }</span>
+<span class="fc" id="L143">	}</span>
+
+	@Override
+	public Curve getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException {
+<span class="nc" id="L147">		throw new UnsupportedOperationException(&quot;Method getCloneForParameter not supported on an aggregate.&quot;);</span>
+	}
+
+	@Override
+	public double[] getParameterAsDouble() {
+<span class="nc" id="L152">		return ScalarAdapter.toDoubleArray(getParameter());</span>
 	}
 
 	@Override
 	public void setParameter(final double[] parameter) {
-<span class="nc" id="L108">		int parameterIndex = 0;</span>
-<span class="nc bnc" id="L109" title="All 2 branches missed.">		for(final ParameterObject parametrizedObject : parameters) {</span>
-<span class="nc" id="L110">			final double[] parameterVectorOfDouble = parametrizedObject.getParameter();</span>
-<span class="nc bnc" id="L111" title="All 2 branches missed.">			if(parameterVectorOfDouble != null) {</span>
-				// Copy parameter starting from parameterIndex to parameterVectorOfDouble
-<span class="nc" id="L113">				System.arraycopy(parameter, parameterIndex, parameterVectorOfDouble, 0, parameterVectorOfDouble.length);</span>
-<span class="nc" id="L114">				parameterIndex += parameterVectorOfDouble.length;</span>
-<span class="nc" id="L115">				parametrizedObject.setParameter(parameterVectorOfDouble);</span>
-			}
-<span class="nc" id="L117">		}</span>
-<span class="nc" id="L118">	}</span>
+<span class="nc" id="L157">		setParameter(ScalarAdapter.toRandomVariableArray(parameter));</span>
+<span class="nc" id="L158">	}</span>
 
+	/** @param parameter Aggregate parameters. @return Ordered objects and their parameter slices. */
 	public Map&lt;E, double[]&gt; getObjectsToModifyForParameter(final double[] parameter) {
-<span class="fc" id="L121">		final Map&lt;E, double[]&gt; result = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L122">		int parameterIndex = 0;</span>
-<span class="fc bfc" id="L123" title="All 2 branches covered.">		for(final ParameterObject parametrizedObject : parameters) {</span>
-<span class="fc" id="L124">			final double[] parameterVectorOfDouble = parametrizedObject.getParameter().clone();</span>
-<span class="pc bpc" id="L125" title="1 of 2 branches missed.">			if(parameterVectorOfDouble != null) {</span>
-				// Copy parameter starting from parameterIndex to parameterVectorOfDouble
-<span class="fc" id="L127">				System.arraycopy(parameter, parameterIndex, parameterVectorOfDouble, 0, parameterVectorOfDouble.length);</span>
-<span class="fc" id="L128">				parameterIndex += parameterVectorOfDouble.length;</span>
-<span class="fc" id="L129">				result.put((E)parametrizedObject, parameterVectorOfDouble);</span>
-			}
-<span class="fc" id="L131">		}</span>
-<span class="fc" id="L132">		return result;</span>
+<span class="nc" id="L162">		final Map&lt;E, double[]&gt; result = new LinkedHashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L163" title="All 2 branches missed.">		for(final Map.Entry&lt;E, RandomVariable[]&gt; entry : getObjectsToModifyForParameter(ScalarAdapter.toRandomVariableArray(parameter)).entrySet()) {</span>
+<span class="nc" id="L164">			result.put(entry.getKey(), ScalarAdapter.toDoubleArray(entry.getValue()));</span>
+<span class="nc" id="L165">		}</span>
+<span class="nc" id="L166">		return result;</span>
 	}
 
 	@Override
 	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException {
-<span class="nc" id="L137">		throw new UnsupportedOperationException(&quot;Method getCloneForParameter not supported on an aggregate.&quot;);</span>
+<span class="nc" id="L171">		return getCloneForParameter(ScalarAdapter.toRandomVariableArray(value));</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

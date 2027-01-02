@@ -5,14 +5,17 @@
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 import net.finmath.time.FloatingpointDate;
+import net.finmath.time.daycount.DayCountConvention;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendar;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendarExcludingWeekends;
-import net.finmath.time.daycount.DayCountConvention;
 
 /**
  * A forward curve derived from a given discount curve.
@@ -33,40 +36,40 @@ import net.finmath.time.daycount.DayCountConvention;
 public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implements Serializable {
 
 	private static final long serialVersionUID = -4126228588123963885L;
-
 	private final String referenceDiscountCurveForForwardsName; // The (pseudo-)discount curve that the forwards are calculated from. Note that this is in general different from the discount curve associated with the forwards
 
 	private final DayCountConvention daycountConvention;
 	private final double daycountScaling;
-
 	private final double periodOffset;
 
-
 	/**
-	 * Create a forward curve using a given referenceDiscountCurveForForwards.
-	 *
-	 * @param name The name under which the forward curve can be referenced.
-	 * @param referenceDiscountCurveName The (pseudo-)discount curve that the forwards are calculated from.
-	 * @param discountCurveName The name of the discount curve associated with this forward curve (usually OIS).
-	 * @param referenceDate The reference date used in the interpretation of times (i.e., the referenceDate where t=0).
-	 * @param paymentOffsetCode The payment offset. If null, the parameter p has to be provided to the getForward method.
-	 * @param paymentOffsetBusinessdayCalendar The calendar used to generate the payment date from the paymentOffetCode.
-	 * @param paymentOffsetDateRollConvention The date roll convention used to generate the payment date from the paymentOffsetCode.
-	 * @param daycountConvention The daycount convention \( dcf(t,t+d) \) use the time-scale the performance ratio derived from the discount factors.
-	 * @param periodOffset An offset in ACT/365 applied to the fixing to construct the period start (the negative of the fixingOffset of the period).
+	 * Creates a forward curve using the specified calendar daycount convention.
+	 * The daycount is evaluated between fixingTime and fixingTime + paymentOffset,
+	 * matching the primitive API; periodOffset shifts the discount-factor dates.
+	 * @param name Forward-curve name.
+	 * @param referenceDiscountCurveName Projection discount-curve name.
+	 * @param discountCurveName Associated collateral discount-curve name.
+	 * @param referenceDate Date represented by time zero.
+	 * @param paymentOffsetCode Calendar tenor, or null for explicit payment offsets.
+	 * @param paymentOffsetBusinessdayCalendar Calendar for tenor adjustment.
+	 * @param paymentOffsetDateRollConvention Payment date roll convention.
+	 * @param daycountConvention Accrual daycount, or null for unscaled ACT/365 time.
+	 * @param periodOffset Offset from fixing to projection period start in ACT/365.
 	 */
 	public ForwardCurveFromDiscountCurve(final String name, final String referenceDiscountCurveName,
 			final String discountCurveName, final LocalDate referenceDate, final String paymentOffsetCode,
 			final BusinessdayCalendar paymentOffsetBusinessdayCalendar,
 			final BusinessdayCalendar.DateRollConvention paymentOffsetDateRollConvention,
 			final DayCountConvention daycountConvention, final double periodOffset) {
-<span class="nc" id="L63">		super(name, referenceDate, paymentOffsetCode, paymentOffsetBusinessdayCalendar, paymentOffsetDateRollConvention, discountCurveName);</span>
-
-<span class="nc" id="L65">		referenceDiscountCurveForForwardsName = referenceDiscountCurveName;</span>
-<span class="nc" id="L66">		this.daycountConvention = daycountConvention;</span>
-<span class="nc" id="L67">		daycountScaling = 1.0;</span>
-<span class="nc" id="L68">		this.periodOffset = periodOffset;</span>
-<span class="nc" id="L69">	}</span>
+<span class="fc" id="L64">		super(name, referenceDate, paymentOffsetCode, paymentOffsetBusinessdayCalendar, paymentOffsetDateRollConvention, discountCurveName);</span>
+<span class="pc bpc" id="L65" title="1 of 4 branches missed.">		if(daycountConvention != null &amp;&amp; referenceDate == null) {</span>
+<span class="fc" id="L66">			throw new IllegalArgumentException(&quot;Calendar daycount requires a reference date.&quot;);</span>
+		}
+<span class="fc" id="L68">		referenceDiscountCurveForForwardsName = referenceDiscountCurveName;</span>
+<span class="fc" id="L69">		this.daycountConvention = daycountConvention;</span>
+<span class="fc" id="L70">		daycountScaling = 1.0;</span>
+<span class="fc" id="L71">		this.periodOffset = periodOffset;</span>
+<span class="fc" id="L72">	}</span>
 
 	/**
 	 * Create a forward curve using a given referenceDiscountCurveForForwards.
@@ -82,13 +85,13 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 	 * @param periodOffset An offset in ACT/365 applied to the fixing to construct the period start (the negative of the fixingOffset of the period).
 	 */
 	public ForwardCurveFromDiscountCurve(final String name, final String referenceDiscountCurveName, final String discountCurveName, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentOffsetBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentOffsetDateRollConvention, final double daycountScaling, final double periodOffset) {
-<span class="fc" id="L85">		super(name, referenceDate, paymentOffsetCode, paymentOffsetBusinessdayCalendar, paymentOffsetDateRollConvention, discountCurveName);</span>
+<span class="fc" id="L88">		super(name, referenceDate, paymentOffsetCode, paymentOffsetBusinessdayCalendar, paymentOffsetDateRollConvention, discountCurveName);</span>
 
-<span class="fc" id="L87">		referenceDiscountCurveForForwardsName = referenceDiscountCurveName;</span>
-<span class="fc" id="L88">		daycountConvention = null;</span>
-<span class="fc" id="L89">		this.daycountScaling = daycountScaling;</span>
-<span class="fc" id="L90">		this.periodOffset = periodOffset;</span>
-<span class="fc" id="L91">	}</span>
+<span class="fc" id="L90">		referenceDiscountCurveForForwardsName = referenceDiscountCurveName;</span>
+<span class="fc" id="L91">		daycountConvention = null;</span>
+<span class="fc" id="L92">		this.daycountScaling = daycountScaling;</span>
+<span class="fc" id="L93">		this.periodOffset = periodOffset;</span>
+<span class="fc" id="L94">	}</span>
 
 	/**
 	 * Create a forward curve using a given referenceDiscountCurveForForwards.
@@ -104,8 +107,8 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 	 * @param periodOffset An offset in ACT/365 applied to the fixing to construct the period start (the negative of the fixingOffset of the period).
 	 */
 	public ForwardCurveFromDiscountCurve(final String name, final String referenceDiscountCurveName, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentOffsetBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentOffsetDateRollConvention, final double daycountScaling, final double periodOffset) {
-<span class="fc" id="L107">		this(name, referenceDiscountCurveName, referenceDiscountCurveName, referenceDate, paymentOffsetCode, paymentOffsetBusinessdayCalendar, paymentOffsetDateRollConvention, daycountScaling, periodOffset);</span>
-<span class="fc" id="L108">	}</span>
+<span class="fc" id="L110">		this(name, referenceDiscountCurveName, referenceDiscountCurveName, referenceDate, paymentOffsetCode, paymentOffsetBusinessdayCalendar, paymentOffsetDateRollConvention, daycountScaling, periodOffset);</span>
+<span class="fc" id="L111">	}</span>
 
 	/**
 	 * Create a forward curve using a given referenceDiscountCurveForForwards.
@@ -119,8 +122,8 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 	 * @param paymentOffsetDateRollConvention The date roll convention used to generate the payment date from the paymentOffsetCode.
 	 */
 	public ForwardCurveFromDiscountCurve(final String name, final String referenceDiscountCurveName, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentOffsetBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentOffsetDateRollConvention) {
-<span class="fc" id="L122">		this(name, referenceDiscountCurveName, referenceDate, paymentOffsetCode, paymentOffsetBusinessdayCalendar, paymentOffsetDateRollConvention, 1.0, 0.0);</span>
-<span class="fc" id="L123">	}</span>
+<span class="fc" id="L125">		this(name, referenceDiscountCurveName, referenceDate, paymentOffsetCode, paymentOffsetBusinessdayCalendar, paymentOffsetDateRollConvention, 1.0, 0.0);</span>
+<span class="fc" id="L126">	}</span>
 
 	/**
 	 * Create a forward curve using a given referenceDiscountCurveForForwards.
@@ -132,8 +135,8 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 	 * @param paymentOffsetCode The payment offset. If null, the parameter p has to be provided to the getForward method.
 	 */
 	public ForwardCurveFromDiscountCurve(final String name, final String referenceDiscountCurveName, final LocalDate referenceDate, final String paymentOffsetCode) {
-<span class="fc" id="L135">		this(name, referenceDiscountCurveName, referenceDate, paymentOffsetCode, new BusinessdayCalendarExcludingWeekends(), BusinessdayCalendar.DateRollConvention.FOLLOWING);</span>
-<span class="fc" id="L136">	}</span>
+<span class="fc" id="L138">		this(name, referenceDiscountCurveName, referenceDate, paymentOffsetCode, new BusinessdayCalendarExcludingWeekends(), BusinessdayCalendar.DateRollConvention.FOLLOWING);</span>
+<span class="fc" id="L139">	}</span>
 
 	/**
 	 * Create a forward curve using a given referenceDiscountCurveForForwards.
@@ -150,48 +153,45 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 	 * @param paymentOffsetCode The payment offset. If null, the parameter p has to be provided to the getForward method.
 	 */
 	public ForwardCurveFromDiscountCurve(final String referenceDiscountCurveName, final LocalDate referenceDate, final String paymentOffsetCode) {
-<span class="fc" id="L153">		this(&quot;ForwardCurveFromDiscountCurve(&quot; +  referenceDiscountCurveName + &quot;,&quot; + paymentOffsetCode + &quot;)&quot;, referenceDiscountCurveName, referenceDate, paymentOffsetCode);</span>
-<span class="fc" id="L154">	}</span>
+<span class="fc" id="L156">		this(&quot;ForwardCurveFromDiscountCurve(&quot; +  referenceDiscountCurveName + &quot;,&quot; + paymentOffsetCode + &quot;)&quot;, referenceDiscountCurveName, referenceDate, paymentOffsetCode);</span>
+<span class="fc" id="L157">	}</span>
 
 	@Override
-	public double getForward(final AnalyticModel model, final double fixingTime)
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime)
 	{
-<span class="fc" id="L159">		final double paymentOffset = getPaymentOffset(fixingTime+periodOffset);</span>
-<span class="fc" id="L160">		return getForward(model, fixingTime, paymentOffset);</span>
+<span class="fc" id="L162">		final double paymentOffset = getPaymentOffset(fixingTime+periodOffset);</span>
+<span class="fc" id="L163">		return getForward(model, fixingTime, paymentOffset);</span>
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.ForwardCurveInterface#getForward(double)
+	 * @see net.finmath.marketdata.ForwardCurve#getForward(double)
 	 */
 	@Override
-	public double getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset)
+	public RandomVariable getForward(final AnalyticModel model, final double fixingTime, final double paymentOffset)
 	{
-<span class="pc bpc" id="L169" title="1 of 2 branches missed.">		if(model == null) {</span>
-<span class="nc" id="L170">			throw new IllegalArgumentException(this.getName() + &quot;: model==null&quot;);</span>
+<span class="pc bpc" id="L172" title="1 of 2 branches missed.">		if(model==null) {</span>
+<span class="nc" id="L173">			throw new IllegalArgumentException(this.getName() + &quot;: model==null&quot;);</span>
 		}
-<span class="fc" id="L172">		final DiscountCurve referenceDiscountCurveForForwards = model.getDiscountCurve(referenceDiscountCurveForForwardsName); // do not use discountCurveName here (usually this is an OIS curve)</span>
-<span class="pc bpc" id="L173" title="1 of 2 branches missed.">		if(referenceDiscountCurveForForwards == null) {</span>
-<span class="nc" id="L174">			throw new IllegalArgumentException(this.getName() + &quot;: referenceDiscountCurveForForwards &quot; + referenceDiscountCurveForForwardsName + &quot; not found in the model:\n&quot; + model.toString());</span>
+<span class="fc" id="L175">		final DiscountCurve referenceDiscountCurveForForwards = model.getDiscountCurve(referenceDiscountCurveForForwardsName); // do not use discountCurveName here (usually this is an OIS curve)</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">		if(referenceDiscountCurveForForwards==null) {</span>
+<span class="nc" id="L177">			throw new IllegalArgumentException(this.getName() + &quot;: referenceDiscountCurveForForwards &quot; + referenceDiscountCurveForForwardsName + &quot; not found in the model:\n&quot; + model.toString());</span>
 		}
-<span class="pc bpc" id="L176" title="2 of 4 branches missed.">		if(Double.isNaN(paymentOffset) || paymentOffset&lt;=0.0) {</span>
-<span class="nc" id="L177">			throw new IllegalArgumentException(this.getName() + &quot;: Requesting forward with paymentOffset &quot; + paymentOffset + &quot; not allowed.&quot;);</span>
+<span class="pc bpc" id="L179" title="2 of 4 branches missed.">		if(Double.isNaN(paymentOffset) || paymentOffset&lt;=0.0) {</span>
+<span class="nc" id="L180">			throw new IllegalArgumentException(this.getName() + &quot;: Requesting forward with paymentOffset &quot; + paymentOffset + &quot; not allowed.&quot;);</span>
 		}
 
-<span class="pc bpc" id="L180" title="1 of 2 branches missed.">		final double daycount = (daycountConvention != null ?</span>
-<span class="nc" id="L181">				daycountConvention.getDaycountFraction(</span>
-<span class="nc" id="L182">						FloatingpointDate.getDateFromFloatingPointDate(getReferenceDate(), fixingTime),</span>
-<span class="nc" id="L183">						FloatingpointDate.getDateFromFloatingPointDate(getReferenceDate(), fixingTime+paymentOffset)</span>
-						)
-<span class="fc" id="L185">				: paymentOffset) * daycountScaling;</span>
-
-<span class="fc" id="L187">		return (referenceDiscountCurveForForwards.getDiscountFactor(model, fixingTime+periodOffset) / referenceDiscountCurveForForwards.getDiscountFactor(model, fixingTime+paymentOffset+periodOffset) - 1.0) / daycount;</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">		final double daycount = (daycountConvention == null ? paymentOffset : daycountConvention.getDaycountFraction(</span>
+<span class="fc" id="L184">				FloatingpointDate.getDateFromFloatingPointDate(getReferenceDate(), fixingTime),</span>
+<span class="fc" id="L185">				FloatingpointDate.getDateFromFloatingPointDate(getReferenceDate(), fixingTime+paymentOffset))) * daycountScaling;</span>
+<span class="pc bpc" id="L186" title="2 of 4 branches missed.">		if(!Double.isFinite(daycount) || daycount &lt;= 0) { throw new IllegalArgumentException(&quot;Positive finite accrual daycount required.&quot;); }</span>
+<span class="fc" id="L187">		return referenceDiscountCurveForForwards.getDiscountFactor(model, fixingTime+periodOffset).div(referenceDiscountCurveForForwards.getDiscountFactor(model, fixingTime+paymentOffset+periodOffset)).sub(1.0).div(daycount);</span>
 	}
 
 	/* (non-Javadoc)
 	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValue(double)
 	 */
 	@Override
-	public double getValue(final double time) {
+	public RandomVariable getValue(final double time) {
 <span class="nc" id="L195">		return getValue(null, time);</span>
 	}
 
@@ -199,12 +199,12 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValue(double)
 	 */
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
 <span class="nc" id="L203">		return getForward(model, time);</span>
 	}
 
 	@Override
-	public double[] getParameter() {
+	public RandomVariable[] getParameter() {
 		// TODO Auto-generated method stub
 <span class="nc" id="L209">		return null;</span>
 	}
@@ -213,5 +213,20 @@ public class ForwardCurveFromDiscountCurve extends AbstractForwardCurve implemen
 	public String toString() {
 <span class="nc" id="L214">		return &quot;ForwardCurveFromDiscountCurve [&quot; + super.toString() + &quot;, referenceDiscountCurveForForwardsName=&quot; + referenceDiscountCurveForForwardsName + &quot;, daycountScaling=&quot; + daycountScaling + &quot;, periodOffset=&quot; + periodOffset + &quot;]&quot;;</span>
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L218">	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime) { return ScalarAdapter.toDouble(getForward(model, fixingTime)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L221">	public double getForwardAsDouble(final AnalyticModel model, final double fixingTime, final double paymentOffset) { return ScalarAdapter.toDouble(getForward(model, fixingTime, paymentOffset)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L224">	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L227">	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L230">	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

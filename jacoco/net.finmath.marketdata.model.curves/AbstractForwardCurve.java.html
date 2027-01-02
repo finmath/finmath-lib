@@ -6,11 +6,14 @@
 
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
 import net.finmath.time.FloatingpointDate;
 import net.finmath.time.businessdaycalendar.BusinessdayCalendar;
 
@@ -27,7 +30,7 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 	private static final long serialVersionUID = 3735595267579329042L;
 
 	private final String discountCurveName; // The name of the discount curve associated with this forward curve (e.g. OIS for collateralized forwards)
-<span class="fc" id="L30">	private final Map&lt;Double, Double&gt; paymentOffsets = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L33">	private final Map&lt;Double, Double&gt; paymentOffsets = new ConcurrentHashMap&lt;&gt;();</span>
 
 	private final String paymentOffsetCode;
 	private final BusinessdayCalendar paymentBusinessdayCalendar;
@@ -48,20 +51,25 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 	 * @param interpolationEntity The entity interpolated/extrapolated.
 	 * @param discountCurveName The name of the discount curve associated with this forward curve (e.g. OIS for collateralized forwards).
 	 */
-	public AbstractForwardCurve(final String name, final LocalDate referenceDate, final String paymentOffsetCode,
+	public AbstractForwardCurve(final String name,
+			final LocalDate referenceDate,
+			final String paymentOffsetCode,
 			final BusinessdayCalendar paymentBusinessdayCalendar,
 			final BusinessdayCalendar.DateRollConvention paymentDateRollConvention,
-			final InterpolationMethod interpolationMethod, final ExtrapolationMethod extrapolationMethod,
-			final InterpolationEntity interpolationEntity, final String discountCurveName) {
-<span class="fc" id="L56">		super(name, referenceDate, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
-<span class="fc" id="L57">		this.paymentOffsetCode = paymentOffsetCode;</span>
-<span class="fc" id="L58">		this.paymentBusinessdayCalendar = paymentBusinessdayCalendar;</span>
-<span class="fc" id="L59">		this.paymentDateRollConvention = paymentDateRollConvention;</span>
+			final InterpolationMethod interpolationMethod,
+			final ExtrapolationMethod extrapolationMethod,
+			final InterpolationEntity interpolationEntity,
+			final String discountCurveName) {
 
-<span class="fc" id="L61">		paymentOffset = Double.NaN;</span>
+<span class="fc" id="L64">		super(name, referenceDate, interpolationMethod, extrapolationMethod, interpolationEntity);</span>
+<span class="fc" id="L65">		this.paymentOffsetCode = paymentOffsetCode;</span>
+<span class="fc" id="L66">		this.paymentBusinessdayCalendar = paymentBusinessdayCalendar;</span>
+<span class="fc" id="L67">		this.paymentDateRollConvention = paymentDateRollConvention;</span>
 
-<span class="fc" id="L63">		this.discountCurveName = discountCurveName;</span>
-<span class="fc" id="L64">	}</span>
+<span class="fc" id="L69">		paymentOffset = Double.NaN;</span>
+
+<span class="fc" id="L71">		this.discountCurveName = discountCurveName;</span>
+<span class="fc" id="L72">	}</span>
 
 	/**
 	 * Construct a base forward curve with a reference date and a payment offset.
@@ -73,9 +81,14 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 	 * @param paymentDateRollConvention The date roll convention used for adjusting the payment date.
 	 * @param discountCurveName The name of the discount curve associated with this forward curve (e.g. OIS for collateralized forwards).
 	 */
-	public AbstractForwardCurve(final String name, final LocalDate referenceDate, final String paymentOffsetCode, final BusinessdayCalendar paymentBusinessdayCalendar, final BusinessdayCalendar.DateRollConvention paymentDateRollConvention, final String discountCurveName) {
-<span class="fc" id="L77">		this(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE, discountCurveName);</span>
-<span class="fc" id="L78">	}</span>
+	public AbstractForwardCurve(final String name,
+			final LocalDate referenceDate,
+			final String paymentOffsetCode,
+			final BusinessdayCalendar paymentBusinessdayCalendar,
+			final BusinessdayCalendar.DateRollConvention paymentDateRollConvention,
+			final String discountCurveName) {
+<span class="fc" id="L90">		this(name, referenceDate, paymentOffsetCode, paymentBusinessdayCalendar, paymentDateRollConvention, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE, discountCurveName);</span>
+<span class="fc" id="L91">	}</span>
 
 	/**
 	 * Construct a base forward curve with a reference date and a payment offset.
@@ -86,28 +99,34 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 	 * @param discountCurveName The name of the discount curve associated with this forward curve (e.g. OIS for collateralized forwards).
 	 */
 	public AbstractForwardCurve(final String name, final LocalDate referenceDate, final double paymentOffset, final String discountCurveName) {
-<span class="fc" id="L89">		super(name, referenceDate, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE);</span>
-<span class="fc" id="L90">		this.paymentOffset = paymentOffset;</span>
-<span class="fc" id="L91">		this.discountCurveName = discountCurveName;</span>
+<span class="fc" id="L102">		super(name, referenceDate, InterpolationMethod.LINEAR, ExtrapolationMethod.CONSTANT, InterpolationEntity.VALUE);</span>
+<span class="fc" id="L103">		this.paymentOffset = paymentOffset;</span>
+<span class="fc" id="L104">		this.discountCurveName = discountCurveName;</span>
 
-<span class="fc" id="L93">		paymentOffsetCode = null;</span>
-<span class="fc" id="L94">		paymentBusinessdayCalendar = null;</span>
-<span class="fc" id="L95">		paymentDateRollConvention = null;</span>
-<span class="fc" id="L96">	}</span>
+<span class="fc" id="L106">		paymentOffsetCode = null;</span>
+<span class="fc" id="L107">		paymentBusinessdayCalendar = null;</span>
+<span class="fc" id="L108">		paymentDateRollConvention = null;</span>
+<span class="fc" id="L109">	}</span>
 
+	/* (non-Javadoc)
+	 * @see net.finmath.marketdata.model.curves.ForwardCurve#getDiscountCurveName()
+	 */
 	@Override
 	public String getDiscountCurveName() {
-<span class="fc" id="L100">		return discountCurveName;</span>
+<span class="fc" id="L116">		return discountCurveName;</span>
 	}
 
+	/* (non-Javadoc)
+	 * @see net.finmath.marketdata.model.curves.ForwardCurve#getPaymentOffset(double)
+	 */
 	@Override
 	public double getPaymentOffset(final double fixingTime) {
-<span class="fc bfc" id="L105" title="All 2 branches covered.">		if(getPaymentOffsetCode() == null) {</span>
-<span class="fc" id="L106">			return paymentOffset;</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">		if(getPaymentOffsetCode() == null) {</span>
+<span class="fc" id="L125">			return paymentOffset;</span>
 		}
 
-<span class="fc bfc" id="L109" title="All 2 branches covered.">		if(paymentOffsets.containsKey(fixingTime)) {</span>
-<span class="fc" id="L110">			return paymentOffsets.get(fixingTime);</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">		if(paymentOffsets.containsKey(fixingTime)) {</span>
+<span class="fc" id="L129">			return paymentOffsets.get(fixingTime);</span>
 		}
 		else {
 			/*
@@ -115,12 +134,12 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 			 * if the following derivation of paymentDate is accurate (e.g. wo we have a fixingOffset).
 			 * In such a case, this method may be overridden.
 			 */
-<span class="fc" id="L118">			final LocalDate referenceDate = getReferenceDate();</span>
-<span class="fc" id="L119">			final LocalDate fixingDate = FloatingpointDate.getDateFromFloatingPointDate(referenceDate, fixingTime);</span>
-<span class="fc" id="L120">			final LocalDate paymentDate = getPaymentBusinessdayCalendar().getAdjustedDate(fixingDate, getPaymentOffsetCode(), getPaymentDateRollConvention());</span>
-<span class="fc" id="L121">			final double paymentTime = FloatingpointDate.getFloatingPointDateFromDate(referenceDate, paymentDate);</span>
-<span class="fc" id="L122">			paymentOffsets.put(fixingTime, paymentTime-fixingTime);</span>
-<span class="fc" id="L123">			return paymentTime-fixingTime;</span>
+<span class="fc" id="L137">			final LocalDate referenceDate = getReferenceDate();</span>
+<span class="fc" id="L138">			final LocalDate fixingDate = FloatingpointDate.getDateFromFloatingPointDate(referenceDate, fixingTime);</span>
+<span class="fc" id="L139">			final LocalDate paymentDate = getPaymentBusinessdayCalendar().getAdjustedDate(fixingDate, getPaymentOffsetCode(), getPaymentDateRollConvention());</span>
+<span class="fc" id="L140">			final double paymentTime = FloatingpointDate.getFloatingPointDateFromDate(referenceDate, paymentDate);</span>
+<span class="fc" id="L141">			paymentOffsets.put(fixingTime, paymentTime-fixingTime);</span>
+<span class="fc" id="L142">			return paymentTime-fixingTime;</span>
 		}
 	}
 
@@ -131,32 +150,35 @@ public abstract class AbstractForwardCurve extends CurveInterpolation implements
 	 * @param fixingTimes The given fixing times.
 	 * @return The forward rates.
 	 */
-	public double[] getForwards(final AnalyticModel model, final double[] fixingTimes)
+	public RandomVariable[] getForwards(final AnalyticModel model, final double[] fixingTimes)
 	{
-<span class="nc" id="L136">		final double[] values = new double[fixingTimes.length];</span>
+<span class="nc" id="L155">		final RandomVariable[] values = new RandomVariable[fixingTimes.length];</span>
 
-<span class="nc bnc" id="L138" title="All 2 branches missed.">		for(int i=0; i&lt;fixingTimes.length; i++) {</span>
-<span class="nc" id="L139">			values[i] = getForward(model, fixingTimes[i]);</span>
+<span class="nc bnc" id="L157" title="All 2 branches missed.">		for(int i=0; i&lt;fixingTimes.length; i++) {</span>
+<span class="nc" id="L158">			values[i] = getForward(model, fixingTimes[i]);</span>
 		}
 
-<span class="nc" id="L142">		return values;</span>
+<span class="nc" id="L161">		return values;</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="fc" id="L147">		return &quot;AbstractForwardCurve [&quot; + super.toString() + &quot;, discountCurveName=&quot; + getDiscountCurveName() + &quot;, paymentOffsetCode=&quot; + getPaymentOffsetCode() + &quot;, paymentBusinessdayCalendar=&quot; + getPaymentBusinessdayCalendar() + &quot;, paymentDateRollConvention=&quot; + getPaymentDateRollConvention() + &quot;]&quot;;</span>
+<span class="fc" id="L166">		return &quot;AbstractForwardCurve [&quot; + super.toString() + &quot;, discountCurveName=&quot; + getDiscountCurveName() + &quot;, paymentOffsetCode=&quot; + getPaymentOffsetCode() + &quot;, paymentBusinessdayCalendar=&quot; + getPaymentBusinessdayCalendar() + &quot;, paymentDateRollConvention=&quot; + getPaymentDateRollConvention() + &quot;]&quot;;</span>
 	}
 
 	public String getPaymentOffsetCode() {
-<span class="fc" id="L151">		return paymentOffsetCode;</span>
+<span class="fc" id="L170">		return paymentOffsetCode;</span>
 	}
 
 	public BusinessdayCalendar getPaymentBusinessdayCalendar() {
-<span class="fc" id="L155">		return paymentBusinessdayCalendar;</span>
+<span class="fc" id="L174">		return paymentBusinessdayCalendar;</span>
 	}
 
 	public BusinessdayCalendar.DateRollConvention getPaymentDateRollConvention() {
-<span class="fc" id="L159">		return paymentDateRollConvention;</span>
+<span class="fc" id="L178">		return paymentDateRollConvention;</span>
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L182">	public double[] getForwardsAsDouble(final AnalyticModel model, final double[] fixingTimes) { return ScalarAdapter.toDoubleArray(getForwards(model, fixingTimes)); }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

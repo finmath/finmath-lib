@@ -361,10 +361,10 @@ public class FDMBlackScholesModel implements FiniteDifferenceEquityModel {
 
 <span class="fc" id="L362">		final double[] result = new double[1];</span>
 
-<span class="fc" id="L364">		final double rF = getRiskFreeCurve().getDiscountFactor(effectiveTime);</span>
+<span class="fc" id="L364">		final double rF = getRiskFreeCurve().getDiscountFactorAsDouble(effectiveTime);</span>
 <span class="fc" id="L365">		final double riskFreeRate = -Math.log(rF) / effectiveTime;</span>
 
-<span class="fc" id="L367">		final double dY = getDividendYieldCurve().getDiscountFactor(effectiveTime);</span>
+<span class="fc" id="L367">		final double dY = getDividendYieldCurve().getDiscountFactorAsDouble(effectiveTime);</span>
 <span class="fc" id="L368">		final double dividendYieldRate = -Math.log(dY) / effectiveTime;</span>
 
 <span class="fc" id="L370">		result[0] = (riskFreeRate - dividendYieldRate) * stateVariables[0];</span>
@@ -376,7 +376,7 @@ public class FDMBlackScholesModel implements FiniteDifferenceEquityModel {
 <span class="fc" id="L376">		final double[][] result = new double[1][1];</span>
 
 <span class="fc" id="L378">		final double assetValue = stateVariables[0];</span>
-<span class="fc" id="L379">		result[0][0] = volatility.getValue(time, assetValue) * assetValue;</span>
+<span class="fc" id="L379">		result[0][0] = volatility.getValueAsDouble(time, assetValue) * assetValue;</span>
 
 <span class="fc" id="L381">		return result;</span>
 	}
@@ -398,7 +398,7 @@ public class FDMBlackScholesModel implements FiniteDifferenceEquityModel {
 	 */
 	public double getConstantVolatility() {
 <span class="nc bnc" id="L400" title="All 2 branches missed.">		if (volatility instanceof ConstantLocalVolatility) {</span>
-<span class="nc" id="L401">			return ((ConstantLocalVolatility) volatility).getVolatility();</span>
+<span class="nc" id="L401">			return ((ConstantLocalVolatility) volatility).getVolatilityAsDouble();</span>
 		}
 
 <span class="nc" id="L404">		throw new IllegalStateException(&quot;The model is not using a constant volatility.&quot;);</span>

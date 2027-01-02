@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MarketDataInputs.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.sensitivity</a> &gt; <span class="el_source">MarketDataInputs.java</span></div><h1>MarketDataInputs.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.sensitivity;
+
+import java.util.Objects;
+
+import net.finmath.marketdata.model.MarketInput;
+import net.finmath.montecarlo.AbstractRandomVariableFactory;
+import net.finmath.montecarlo.RandomVariableFactory;
+import net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiable;
+import net.finmath.montecarlo.automaticdifferentiation.RandomVariableDifferentiableFactory;
+import net.finmath.stochastic.RandomVariable;
+
+/**
+ * Explicit active-input seeding and passive constants using a selected RV backend.
+ * An input is owned by one calculation and retains its graph until released. Its
+ * economic identifier and unit, not its AAD node ID, belong in persistent reports.
+ */
+public final class MarketDataInputs {
+	private MarketDataInputs() { }
+
+	/**
+	 * Creates a new independent active leaf, even for an equal numerical value.
+	 * @param factory Selected differentiable backend.
+	 * @param identifier Stable economic coordinate (curve/index, maturity, quote type).
+	 * @param unit Unit of the input, e.g. decimal-rate, discount-factor or volatility.
+	 * @param value Deterministic input value.
+	 * @return Labelled active input.
+	 */
+	public static Input active(final RandomVariableDifferentiableFactory factory, final String identifier, final String unit, final double value) {
+<span class="fc" id="L29">		return new Input(identifier, unit, activeValue(factory, value));</span>
+	}
+
+	/**
+	 * Seed an independent input using a typed market coordinate. The coordinate's
+	 * collision-safe display label is preserved, including its unit.
+	 * @param factory Selected differentiable backend.
+	 * @param input Graph-free economic identity and unit.
+	 * @param value Deterministic input value.
+	 * @return Labelled active input matching canonical market/operator coordinates.
+	 */
+	public static Input active(final RandomVariableDifferentiableFactory factory, final MarketInput input, final double value) {
+<span class="fc" id="L41">		Objects.requireNonNull(input, &quot;input&quot;);</span>
+<span class="fc" id="L42">		return new Input(input.getIdentifier(), input.getUnit(), activeValue(factory, value), input.getCoordinate());</span>
+	}
+
+	private static RandomVariableDifferentiable activeValue(final RandomVariableDifferentiableFactory factory, final double value) {
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">		if(!Double.isFinite(value)) {</span>
+<span class="nc" id="L47">			throw new IllegalArgumentException(&quot;An economic input must be finite.&quot;);</span>
+		}
+<span class="fc" id="L49">		return factory.createRandomVariable(value);</span>
+	}
+
+	/**
+	 * Label an already selected independent input without changing its dependency
+	 * identity or numeric backend. No new leaf is seeded and no scalar extraction
+	 * is performed; scenario-valued inputs retain their original path semantics.
+	 * @param identifier Stable economic coordinate.
+	 * @param unit Unit of the selected input.
+	 * @param value Existing independent differentiable input.
+	 * @return Labelled input sharing exactly the supplied variable.
+	 */
+	public static Input of(final String identifier, final String unit, final RandomVariableDifferentiable value) {
+<span class="fc" id="L62">		return new Input(identifier, unit, Objects.requireNonNull(value, &quot;value&quot;));</span>
+	}
+
+	/**
+	 * Label an existing selected variable using the typed coordinate's collision-safe
+	 * display label. No leaf is reseeded and scenario semantics are preserved.
+	 * @param input Graph-free economic identity and unit.
+	 * @param value Existing independent differentiable input.
+	 * @return Labelled input sharing exactly the supplied variable.
+	 */
+	public static Input of(final MarketInput input, final RandomVariableDifferentiable value) {
+<span class="fc" id="L73">		Objects.requireNonNull(input, &quot;input&quot;);</span>
+<span class="fc" id="L74">		return new Input(input.getIdentifier(), input.getUnit(), Objects.requireNonNull(value, &quot;value&quot;), input.getCoordinate());</span>
+	}
+
+	/**
+	 * Supplies model constants without seeding AAD leaves. For a differentiable
+	 * factory this delegates to its own non-differentiable backend; otherwise the
+	 * factory is returned unchanged. Cloning models preserves this factory instance.
+	 * @param factory Selected value or differentiable backend.
+	 * @return A factory suitable for passive model constants.
+	 */
+	public static RandomVariableFactory passiveFactory(final RandomVariableFactory factory) {
+<span class="fc" id="L85">		Objects.requireNonNull(factory, &quot;factory&quot;);</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">		if(!(factory instanceof RandomVariableDifferentiableFactory)) {</span>
+<span class="nc" id="L87">			return factory;</span>
+		}
+<span class="fc" id="L89">		final RandomVariableDifferentiableFactory differentiable = (RandomVariableDifferentiableFactory)factory;</span>
+<span class="fc" id="L90">		return new AbstractRandomVariableFactory() {</span>
+			private static final long serialVersionUID = 1L;
+			@Override
+			public RandomVariable createRandomVariable(final double time, final double value) {
+<span class="fc" id="L94">				return differentiable.createRandomVariableNonDifferentiable(time, value);</span>
+			}
+			@Override
+			public RandomVariable createRandomVariable(final double time, final double[] values) {
+<span class="nc" id="L98">				return differentiable.createRandomVariableNonDifferentiable(time, values);</span>
+			}
+		};
+	}
+
+	/** An immutable labelled input retaining a calculation-local active leaf. */
+	public static final class Input {
+		private final String identifier;
+		private final String unit;
+		private final String coordinate;
+		private final RandomVariableDifferentiable value;
+
+		private Input(final String identifier, final String unit, final RandomVariableDifferentiable value) {
+<span class="fc" id="L111">			this(identifier, unit, value, identifier + &quot;/&quot; + unit);</span>
+<span class="fc" id="L112">		}</span>
+
+<span class="fc" id="L114">		private Input(final String identifier, final String unit, final RandomVariableDifferentiable value, final String coordinate) {</span>
+<span class="pc bpc" id="L115" title="4 of 8 branches missed.">			if(identifier == null || identifier.trim().isEmpty() || unit == null || unit.trim().isEmpty()) {</span>
+<span class="nc" id="L116">				throw new IllegalArgumentException(&quot;Economic identifier and unit are required.&quot;);</span>
+			}
+<span class="fc" id="L118">			this.identifier = identifier;</span>
+<span class="fc" id="L119">			this.unit = unit;</span>
+<span class="fc" id="L120">			this.coordinate = coordinate;</span>
+<span class="fc" id="L121">			this.value = value;</span>
+<span class="fc" id="L122">		}</span>
+<span class="fc" id="L123">		public String getIdentifier() { return identifier; }</span>
+<span class="nc" id="L124">		public String getUnit() { return unit; }</span>
+<span class="fc" id="L125">		public RandomVariableDifferentiable getValue() { return value; }</span>
+		/** @return A display coordinate including the derivative's input unit. */
+<span class="fc" id="L127">		public String getCoordinate() { return coordinate; }</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

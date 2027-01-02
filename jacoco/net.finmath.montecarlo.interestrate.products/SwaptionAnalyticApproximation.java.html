@@ -161,8 +161,8 @@ public class SwaptionAnalyticApproximation extends AbstractTermStructureMonteCar
 		}
 <span class="pc bpc" id="L162" title="1 of 2 branches missed.">		else if(valueUnit == ValueUnit.VALUE) {</span>
 			// Use black formula for swaption to calculate the price
-<span class="fc" id="L164">			final double parSwaprate		= net.finmath.marketdata.products.Swap.getForwardSwapRate(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), model.getForwardRateCurve(), model.getDiscountCurve());</span>
-<span class="fc" id="L165">			final double swapAnnuity      = net.finmath.marketdata.products.SwapAnnuity.getSwapAnnuity(new TimeDiscretizationFromArray(swapTenor), model.getDiscountCurve());</span>
+<span class="fc" id="L164">			final double parSwaprate		= net.finmath.marketdata.products.Swap.getForwardSwapRateAsDouble(new TimeDiscretizationFromArray(swapTenor), new TimeDiscretizationFromArray(swapTenor), model.getForwardRateCurve(), model.getDiscountCurve());</span>
+<span class="fc" id="L165">			final double swapAnnuity      = net.finmath.marketdata.products.SwapAnnuity.getSwapAnnuityAsDouble(new TimeDiscretizationFromArray(swapTenor), model.getDiscountCurve());</span>
 
 <span class="fc" id="L167">			final double optionMaturity	= swapStart;</span>
 
@@ -224,14 +224,14 @@ public class SwaptionAnalyticApproximation extends AbstractTermStructureMonteCar
 <span class="fc" id="L224">			final double[] discountFactors    = new double[swapEndIndex-swapStartIndex+1];</span>
 
 			// Calculate discount factor at swap start
-<span class="fc" id="L227">			discountFactors[0] = discountCurve.getDiscountFactor(model, swapStart);</span>
+<span class="fc" id="L227">			discountFactors[0] = discountCurve.getDiscountFactorAsDouble(model, swapStart);</span>
 
 			// Calculate discount factors for swap period ends (used for swap annuity)
 <span class="fc bfc" id="L230" title="All 2 branches covered.">			for(int liborPeriodIndex = swapStartIndex; liborPeriodIndex &lt; swapEndIndex; liborPeriodIndex++) {</span>
-<span class="fc" id="L231">				final double libor = forwardCurve.getForward(model, liborPeriodDiscretization.getTime(liborPeriodIndex));</span>
+<span class="fc" id="L231">				final double libor = forwardCurve.getForwardAsDouble(model, liborPeriodDiscretization.getTime(liborPeriodIndex));</span>
 
 <span class="fc" id="L233">				forwardRates[liborPeriodIndex-swapStartIndex]       = libor;</span>
-<span class="fc" id="L234">				discountFactors[liborPeriodIndex-swapStartIndex+1]  = discountCurve.getDiscountFactor(model, liborPeriodDiscretization.getTime(liborPeriodIndex+1));</span>
+<span class="fc" id="L234">				discountFactors[liborPeriodIndex-swapStartIndex+1]  = discountCurve.getDiscountFactorAsDouble(model, liborPeriodDiscretization.getTime(liborPeriodIndex+1));</span>
 			}
 
 			// Precalculate swap annuities
@@ -264,7 +264,7 @@ public class SwaptionAnalyticApproximation extends AbstractTermStructureMonteCar
 
 <span class="fc" id="L265">				valueFloatLegUpToSwapStart += forwardRates[liborPeriodIndex-swapStartIndex] * discountFactors[liborPeriodIndex-swapStartIndex+1] * liborPeriodLength;</span>
 
-<span class="fc" id="L267">				final double discountFactorAtPeriodEnd = discountCurve.getDiscountFactor(model, liborPeriodDiscretization.getTime(liborPeriodIndex+1));</span>
+<span class="fc" id="L267">				final double discountFactorAtPeriodEnd = discountCurve.getDiscountFactorAsDouble(model, liborPeriodDiscretization.getTime(liborPeriodIndex+1));</span>
 <span class="fc" id="L268">				final double derivativeFloatLeg	= (discountFactorAtPeriodEnd + valueFloatLegUpToSwapStart - valueFloatLeg) * liborPeriodLength / (1.0 + libor * liborPeriodLength) / valueFloatLeg;</span>
 <span class="fc" id="L269">				final double derivativeFixLeg		= - swapAnnuities[swapPeriodIndex] / swapAnnuity * liborPeriodLength / (1.0 + libor * liborPeriodLength);</span>
 

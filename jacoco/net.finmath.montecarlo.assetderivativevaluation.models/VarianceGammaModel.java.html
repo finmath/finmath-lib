@@ -212,7 +212,7 @@ public class VarianceGammaModel extends AbstractProcessModel {
 	@Override
 	public RandomVariable getNumeraire(MonteCarloProcess process, final double time) {
 <span class="fc bfc" id="L214" title="All 2 branches covered.">		if(discountCurveForDiscountRate != null) {</span>
-<span class="fc" id="L215">			return getRandomVariableForConstant(1.0/discountCurveForDiscountRate.getDiscountFactor(time));</span>
+<span class="fc" id="L215">			return getRandomVariableForConstant(1.0/discountCurveForDiscountRate.getDiscountFactorAsDouble(time));</span>
 		}
 		else {
 <span class="fc" id="L218">			return discountRate.mult(time).exp();</span>
@@ -227,7 +227,7 @@ public class VarianceGammaModel extends AbstractProcessModel {
 <span class="fc" id="L227">			final double time		= process.getTime(timeIndex);</span>
 <span class="fc" id="L228">			final double timeNext	= process.getTime(timeIndex+1);</span>
 
-<span class="fc" id="L230">			riskFreeRateAtTimeStep = getRandomVariableForConstant(Math.log(discountCurveForForwardRate.getDiscountFactor(time) / discountCurveForForwardRate.getDiscountFactor(timeNext)) / (timeNext-time));</span>
+<span class="fc" id="L230">			riskFreeRateAtTimeStep = getRandomVariableForConstant(Math.log(discountCurveForForwardRate.getDiscountFactorAsDouble(time) / discountCurveForForwardRate.getDiscountFactorAsDouble(timeNext)) / (timeNext-time));</span>
 <span class="fc" id="L231">		}</span>
 		else {
 <span class="fc" id="L233">			riskFreeRateAtTimeStep = riskFreeRate;</span>

@@ -1,13 +1,16 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DiscountCurveFromForwardCurve.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.curves</a> &gt; <span class="el_source">DiscountCurveFromForwardCurve.java</span></div><h1>DiscountCurveFromForwardCurve.java</h1><pre class="source lang-java linenums">/*
- * (c) Copyright Christian P. Fries, Germany. Contact: email@christian-fries.de.
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DiscountCurveFromForwardCurve.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.curves</a> &gt; <span class="el_source">DiscountCurveFromForwardCurve.java</span></div><h1>DiscountCurveFromForwardCurve.java</h1><pre class="source lang-java linenums">/* (c) Copyright Christian P. Fries, Germany. Contact: email@christian-fries.de.
  *
  * Created on 20.05.2005
  */
 package net.finmath.marketdata.model.curves;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.io.Serializable;
 
 import net.finmath.marketdata.model.AnalyticModel;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
  * A discount curve derived from a given forward curve.
@@ -34,7 +37,7 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 
 	private static final long serialVersionUID = -4126228588123963885L;
 
-	private String					forwardCurveName;
+	private String					        forwardCurveName;
 	private ForwardCurve	forwardCurve;
 
 	private final double			timeScaling;
@@ -51,11 +54,11 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 	 * @param periodLengthTimeScaling A scaling factor applied to d, adjusting for the internal double time to the period length daycount fraction (note that this may only be an approximate solution to capture daycount effects).
 	 */
 	public DiscountCurveFromForwardCurve(final String forwardCurveName, final double periodLengthTimeScaling) {
-<span class="fc" id="L54">		super(&quot;DiscountCurveFromForwardCurve(&quot; + forwardCurveName + &quot;)&quot;, null);</span>
+<span class="fc" id="L57">		super(&quot;DiscountCurveFromForwardCurve(&quot; + forwardCurveName + &quot;)&quot;, null);</span>
 
-<span class="fc" id="L56">		this.forwardCurveName	= forwardCurveName;</span>
-<span class="fc" id="L57">		timeScaling		= periodLengthTimeScaling;</span>
-<span class="fc" id="L58">	}</span>
+<span class="fc" id="L59">		this.forwardCurveName	= forwardCurveName;</span>
+<span class="fc" id="L60">		timeScaling		= periodLengthTimeScaling;</span>
+<span class="fc" id="L61">	}</span>
 
 	/**
 	 * Create a discount curve using a given forward curve.
@@ -69,11 +72,11 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 	 * @param periodLengthTimeScaling A scaling factor applied to d, adjusting for the internal double time to the period length daycount fraction (note that this may only be an approximate solution to capture daycount effects).
 	 */
 	public DiscountCurveFromForwardCurve(final ForwardCurve forwardCurve, final double periodLengthTimeScaling) {
-<span class="fc" id="L72">		super(&quot;DiscountCurveFromForwardCurve&quot; + forwardCurve.getName() + &quot;)&quot;, forwardCurve.getReferenceDate());</span>
+<span class="fc" id="L75">		super(&quot;DiscountCurveFromForwardCurve&quot; + forwardCurve.getName() + &quot;)&quot;, null);</span>
 
-<span class="fc" id="L74">		this.forwardCurve	= forwardCurve;</span>
-<span class="fc" id="L75">		timeScaling	= periodLengthTimeScaling;</span>
-<span class="fc" id="L76">	}</span>
+<span class="fc" id="L77">		this.forwardCurve	= forwardCurve;</span>
+<span class="fc" id="L78">		timeScaling	= periodLengthTimeScaling;</span>
+<span class="fc" id="L79">	}</span>
 
 	/**
 	 * Create a discount curve using a given forward curve.
@@ -86,8 +89,8 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 	 * @param forwardCurveName The name of the forward curve used for calculation of the discount factors.
 	 */
 	public DiscountCurveFromForwardCurve(final String forwardCurveName) {
-<span class="fc" id="L89">		this(forwardCurveName, 1.0);</span>
-<span class="fc" id="L90">	}</span>
+<span class="fc" id="L92">		this(forwardCurveName, 1.0);</span>
+<span class="fc" id="L93">	}</span>
 
 	/**
 	 * Create a discount curve using a given forward curve.
@@ -100,68 +103,67 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 	 * @param forwardCurve The forward curve used for calculation of the discount factors.
 	 */
 	public DiscountCurveFromForwardCurve(final ForwardCurve forwardCurve) {
-<span class="fc" id="L103">		this(forwardCurve, 1.0);</span>
-<span class="fc" id="L104">	}</span>
+<span class="fc" id="L106">		this(forwardCurve, 1.0);</span>
+<span class="fc" id="L107">	}</span>
 
+	/* (non-Javadoc)
+	 * @see net.finmath.marketdata.DiscountCurve#getDiscountFactor(double)
+	 */
 	@Override
-	public double getDiscountFactor(final double maturity) {
-<span class="fc" id="L108">		return getDiscountFactor(null, maturity);</span>
+	public RandomVariable getDiscountFactor(final double maturity) {
+<span class="fc" id="L114">		return getDiscountFactor(null, maturity);</span>
 	}
 
 	/* (non-Javadoc)
-	 * @see net.finmath.marketdata.DiscountCurveInterface#getDiscountFactor(double)
+	 * @see net.finmath.marketdata.DiscountCurve#getDiscountFactor(double)
 	 */
 	@Override
-	public double getDiscountFactor(final AnalyticModel model, final double maturity) {
+	public RandomVariable getDiscountFactor(final AnalyticModel model, final double maturity) {
 		ForwardCurve	forwardCurve;
-<span class="fc bfc" id="L117" title="All 2 branches covered.">		if(this.forwardCurve != null) {</span>
-<span class="fc" id="L118">			forwardCurve = this.forwardCurve;</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">		if(this.forwardCurve != null) {</span>
+<span class="fc" id="L124">			forwardCurve = this.forwardCurve;</span>
 		} else {
-<span class="pc bpc" id="L120" title="1 of 2 branches missed.">			if(model == null) {</span>
-<span class="nc" id="L121">				throw new IllegalArgumentException(&quot;The curve &quot; + getName() + &quot; requires an &quot; + AnalyticModel.class.getSimpleName() + &quot; but none was provided.&quot;);</span>
+<span class="fc" id="L126">			forwardCurve = model.getForwardCurve(forwardCurveName);</span>
+		}
+
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">		if(forwardCurve == null) {</span>
+<span class="nc" id="L130">			throw new IllegalArgumentException(&quot;No forward curve given and no forward curve found in the model under the name &quot; + forwardCurveName + &quot;.&quot;);</span>
+		}
+<span class="fc" id="L132">		RandomVariable discountFactor = new Scalar(1.0);</span>
+<span class="fc" id="L133">		double	time			= 0;</span>
+<span class="fc" id="L134">		double paymentOffset = 0;</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">		while(time &lt; maturity) {</span>
+<span class="fc" id="L136">			paymentOffset	= forwardCurve.getPaymentOffset(time);</span>
+<span class="pc bpc" id="L137" title="1 of 2 branches missed.">			if(paymentOffset &lt;= 0) {</span>
+<span class="nc" id="L138">				throw new RuntimeException(&quot;Trying to calculate a discount curve from a forward curve with non-positive payment offset.&quot;);</span>
 			}
-<span class="fc" id="L123">			forwardCurve = model.getForwardCurve(forwardCurveName);</span>
+<span class="fc" id="L140">			discountFactor = forwardCurve.getForward(model, time).mult(Math.min(paymentOffset, maturity-time) * timeScaling).add(1.0).pow(-1.0).mult(discountFactor);</span>
+<span class="fc" id="L141">			time += paymentOffset;</span>
 		}
 
-<span class="pc bpc" id="L126" title="1 of 2 branches missed.">		if(forwardCurve == null) {</span>
-<span class="nc" id="L127">			throw new IllegalArgumentException(&quot;No forward curve given and no forward curve found in the model under the name &quot; + forwardCurveName + &quot;.&quot;);</span>
-		}
-
-<span class="fc" id="L130">		double	time			= 0;</span>
-<span class="fc" id="L131">		double	discountFactor	= 1.0;</span>
-<span class="fc" id="L132">		double paymentOffset = 0;</span>
-<span class="fc bfc" id="L133" title="All 2 branches covered.">		while(time &lt; maturity) {</span>
-<span class="fc" id="L134">			paymentOffset	= forwardCurve.getPaymentOffset(time);</span>
-<span class="pc bpc" id="L135" title="1 of 2 branches missed.">			if(paymentOffset &lt;= 0) {</span>
-<span class="nc" id="L136">				throw new RuntimeException(&quot;Trying to calculate a discount curve from a forward curve with non-positive payment offset.&quot;);</span>
-			}
-<span class="fc" id="L138">			discountFactor /= 1.0 + forwardCurve.getForward(model, time) * Math.min(paymentOffset, maturity-time) * timeScaling;</span>
-<span class="fc" id="L139">			time += paymentOffset;</span>
-		}
-
-<span class="fc" id="L142">		return discountFactor;</span>
+<span class="fc" id="L144">		return discountFactor;</span>
 	}
 
 	/* (non-Javadoc)
 	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValue(double)
 	 */
 	@Override
-	public double getValue(final AnalyticModel model, final double time) {
-<span class="nc" id="L150">		return getDiscountFactor(model, time);</span>
+	public RandomVariable getValue(final AnalyticModel model, final double time) {
+<span class="nc" id="L152">		return getDiscountFactor(model, time);</span>
 	}
 
 	@Override
-	public double[] getParameter() {
-<span class="nc" id="L155">		return null;</span>
+	public RandomVariable[] getParameter() {
+<span class="nc" id="L157">		return null;</span>
 	}
 
 	@Override
-	public void setParameter(final double[] parameter) {
-<span class="nc" id="L160">	}</span>
+	public void setParameter(final RandomVariable[] parameter) {
+<span class="nc" id="L162">	}</span>
 
 	@Override
 	public CurveBuilder getCloneBuilder() throws CloneNotSupportedException {
-<span class="nc" id="L164">		throw new CloneNotSupportedException();</span>
+<span class="nc" id="L166">		throw new CloneNotSupportedException();</span>
 	}
 
 	/* (non-Javadoc)
@@ -169,14 +171,14 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 	 */
 	@Override
 	public int hashCode() {
-<span class="nc" id="L172">		final int prime = 31;</span>
-<span class="nc" id="L173">		int result = 1;</span>
-<span class="nc bnc" id="L174" title="All 2 branches missed.">		result = prime * result + ((forwardCurve == null) ? 0 : forwardCurve.hashCode());</span>
-<span class="nc bnc" id="L175" title="All 2 branches missed.">		result = prime * result + ((forwardCurveName == null) ? 0 : forwardCurveName.hashCode());</span>
+<span class="nc" id="L174">		final int prime = 31;</span>
+<span class="nc" id="L175">		int result = 1;</span>
+<span class="nc bnc" id="L176" title="All 2 branches missed.">		result = prime * result + ((forwardCurve == null) ? 0 : forwardCurve.hashCode());</span>
+<span class="nc bnc" id="L177" title="All 2 branches missed.">		result = prime * result + ((forwardCurveName == null) ? 0 : forwardCurveName.hashCode());</span>
 		long temp;
-<span class="nc" id="L177">		temp = Double.doubleToLongBits(timeScaling);</span>
-<span class="nc" id="L178">		result = prime * result + (int) (temp ^ (temp &gt;&gt;&gt; 32));</span>
-<span class="nc" id="L179">		return result;</span>
+<span class="nc" id="L179">		temp = Double.doubleToLongBits(timeScaling);</span>
+<span class="nc" id="L180">		result = prime * result + (int) (temp ^ (temp &gt;&gt;&gt; 32));</span>
+<span class="nc" id="L181">		return result;</span>
 	}
 
 	/* (non-Javadoc)
@@ -184,29 +186,44 @@ public class DiscountCurveFromForwardCurve extends AbstractCurve implements Seri
 	 */
 	@Override
 	public boolean equals(final Object obj) {
-<span class="nc bnc" id="L187" title="All 2 branches missed.">		if (this == obj) {</span>
-<span class="nc" id="L188">			return true;</span>
+<span class="nc bnc" id="L189" title="All 2 branches missed.">		if (this == obj) {</span>
+<span class="nc" id="L190">			return true;</span>
 		}
-<span class="nc bnc" id="L190" title="All 4 branches missed.">		if ((obj == null) || (getClass() != obj.getClass())) {</span>
-<span class="nc" id="L191">			return false;</span>
+<span class="nc bnc" id="L192" title="All 4 branches missed.">		if ((obj == null) || (getClass() != obj.getClass())) {</span>
+<span class="nc" id="L193">			return false;</span>
 		}
-<span class="nc" id="L193">		final DiscountCurveFromForwardCurve other = (DiscountCurveFromForwardCurve) obj;</span>
-<span class="nc bnc" id="L194" title="All 2 branches missed.">		if (forwardCurve == null) {</span>
-<span class="nc bnc" id="L195" title="All 2 branches missed.">			if (other.forwardCurve != null) {</span>
-<span class="nc" id="L196">				return false;</span>
+<span class="nc" id="L195">		final DiscountCurveFromForwardCurve other = (DiscountCurveFromForwardCurve) obj;</span>
+<span class="nc bnc" id="L196" title="All 2 branches missed.">		if (forwardCurve == null) {</span>
+<span class="nc bnc" id="L197" title="All 2 branches missed.">			if (other.forwardCurve != null) {</span>
+<span class="nc" id="L198">				return false;</span>
 			}
-<span class="nc bnc" id="L198" title="All 2 branches missed.">		} else if (!forwardCurve.equals(other.forwardCurve)) {</span>
-<span class="nc" id="L199">			return false;</span>
+<span class="nc bnc" id="L200" title="All 2 branches missed.">		} else if (!forwardCurve.equals(other.forwardCurve)) {</span>
+<span class="nc" id="L201">			return false;</span>
 		}
-<span class="nc bnc" id="L201" title="All 2 branches missed.">		if (forwardCurveName == null) {</span>
-<span class="nc bnc" id="L202" title="All 2 branches missed.">			if (other.forwardCurveName != null) {</span>
-<span class="nc" id="L203">				return false;</span>
+<span class="nc bnc" id="L203" title="All 2 branches missed.">		if (forwardCurveName == null) {</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">			if (other.forwardCurveName != null) {</span>
+<span class="nc" id="L205">				return false;</span>
 			}
-<span class="nc bnc" id="L205" title="All 2 branches missed.">		} else if (!forwardCurveName.equals(other.forwardCurveName)) {</span>
-<span class="nc" id="L206">			return false;</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">		} else if (!forwardCurveName.equals(other.forwardCurveName)) {</span>
+<span class="nc" id="L208">			return false;</span>
 		}
-<span class="nc" id="L208">		return Double.doubleToLongBits(timeScaling) == Double</span>
-<span class="nc bnc" id="L209" title="All 2 branches missed.">				.doubleToLongBits(other.timeScaling);</span>
+<span class="nc" id="L210">		return Double.doubleToLongBits(timeScaling) == Double</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">				.doubleToLongBits(other.timeScaling);</span>
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L215">	public double getDiscountFactorAsDouble(final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(maturity)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L218">	public double getDiscountFactorAsDouble(final AnalyticModel model, final double maturity) { return ScalarAdapter.toDouble(getDiscountFactor(model, maturity)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L221">	public double getValueAsDouble(final AnalyticModel model, final double time) { return ScalarAdapter.toDouble(getValue(model, time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L224">	public double[] getParameterAsDouble() { return ScalarAdapter.toDoubleArray(getParameter()); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L227">	public void setParameter(final double[] parameter) { setParameter(ScalarAdapter.toRandomVariableArray(parameter)); }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

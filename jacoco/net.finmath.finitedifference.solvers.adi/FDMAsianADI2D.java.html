@@ -119,7 +119,7 @@ public class FDMAsianADI2D extends AbstractADI2D {
 <span class="nc" id="L119">		final double[] out = new double[getN()];</span>
 
 <span class="nc" id="L121">		final double tSafe = Math.max(time, 1E-10);</span>
-<span class="nc" id="L122">		final double discountFactor = getModel().getRiskFreeCurve().getDiscountFactor(tSafe);</span>
+<span class="nc" id="L122">		final double discountFactor = getModel().getRiskFreeCurve().getDiscountFactorAsDouble(tSafe);</span>
 <span class="nc" id="L123">		final double r = -Math.log(discountFactor) / tSafe;</span>
 
 <span class="nc bnc" id="L125" title="All 2 branches missed.">		for (int j = 0; j &lt; getN1(); j++) {</span>

@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OptionData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.volatilities</a> &gt; <span class="el_source">OptionData.java</span></div><h1>OptionData.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.volatilities;
 
+import net.finmath.marketdata.internal.ScalarAdapter;
+
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
+
 import java.time.LocalDate;
 
 import net.finmath.marketdata.model.volatilities.VolatilitySurface.QuotingConvention;
 
 /**
  * An Equity option quote is a function of strike and maturity. The quote can be represented in terms of prices or volatilities.
- * Concerning the strike: being a double, one might decide to store there a moneyness instead of a price, i.e. a relative strike where ATM = 0.
+ * A strike may be a selected deterministic RV input. Its primitive snapshot key
+ * is only for lookup/reporting; economic quote conversions use the retained RV.
  *
  * @author Alessandro Gnoatto
  */
@@ -14,49 +20,81 @@ public class OptionData {
 
 	private final String underlying;
 	private final LocalDate referenceDate;
-	private final double strike;
+	private final RandomVariable strike;
+	private final double strikeKey;
 	private final double maturity;
-	private final double value;
+	private final RandomVariable value;
 	private final QuotingConvention convention;
 
-	public OptionData(final String underlying, final LocalDate referenceDate, final double strike, final double maturity, final double value, final QuotingConvention convention) {
-<span class="fc" id="L23">		super();</span>
-<span class="fc" id="L24">		this.underlying = underlying;</span>
-<span class="fc" id="L25">		this.referenceDate = referenceDate;</span>
-<span class="fc" id="L26">		this.strike = strike;</span>
-<span class="fc" id="L27">		this.maturity = maturity;</span>
-<span class="fc" id="L28">		this.value = value;</span>
-<span class="fc" id="L29">		this.convention = convention;</span>
-<span class="fc" id="L30">	}</span>
+	public OptionData(final String underlying, final LocalDate referenceDate, final double strike, final double maturity, final RandomVariable value, final QuotingConvention convention) {
+<span class="fc" id="L30">		this(underlying, referenceDate, new Scalar(strike), maturity, value, convention);</span>
+<span class="fc" id="L31">	}</span>
+
+	/**
+	 * Store a selected deterministic strike without losing its graph identity.
+	 * The numerical strike at construction is the immutable map key. Scenario-valued
+	 * moving grids have no single key and are explicitly unsupported by this container.
+	 * @param underlying Underlying identity.
+	 * @param referenceDate Time origin.
+	 * @param strike Deterministic passive or selected active strike.
+	 * @param maturity Passive expiry.
+	 * @param value Selected quote value.
+	 * @param convention Quote units.
+	 */
+	public OptionData(final String underlying, final LocalDate referenceDate, final RandomVariable strike, final double maturity, final RandomVariable value, final QuotingConvention convention) {
+<span class="fc" id="L45">		super();</span>
+<span class="pc bpc" id="L46" title="2 of 6 branches missed.">		if(strike == null || !strike.isDeterministic() || !Double.isFinite(strike.doubleValue())) {</span>
+<span class="fc" id="L47">			throw new IllegalArgumentException(&quot;Stored option strike requires a finite deterministic snapshot key; scenario-valued node geometry is unsupported.&quot;);</span>
+		}
+<span class="fc" id="L49">		this.underlying = underlying;</span>
+<span class="fc" id="L50">		this.referenceDate = referenceDate;</span>
+<span class="fc" id="L51">		this.strike = strike;</span>
+<span class="fc" id="L52">		this.strikeKey = strike.doubleValue();</span>
+<span class="fc" id="L53">		this.maturity = maturity;</span>
+<span class="fc" id="L54">		this.value = value;</span>
+<span class="fc" id="L55">		this.convention = convention;</span>
+<span class="fc" id="L56">	}</span>
 
 	public String getUnderlying() {
-<span class="nc" id="L33">		return underlying;</span>
+<span class="fc" id="L59">		return underlying;</span>
 	}
 
 	public LocalDate getReferenceDate() {
-<span class="nc" id="L37">		return referenceDate;</span>
+<span class="fc" id="L63">		return referenceDate;</span>
 	}
 
-	public double getStrike() {
-<span class="nc" id="L41">		return strike;</span>
-	}
+	/** @return Passive snapshot lookup/reporting key; use the RV getter in economic calculations. */
+<span class="fc" id="L67">	public double getStrikeAsDouble() { return strikeKey; }</span>
+
+	/** @return The original selected strike, preserving input identity and dependencies. */
+<span class="fc" id="L70">	public RandomVariable getStrike() { return strike; }</span>
 
 	public double getMaturity() {
-<span class="nc" id="L45">		return maturity;</span>
+<span class="fc" id="L73">		return maturity;</span>
 	}
 
-	public double getValue() {
-<span class="fc" id="L49">		return value;</span>
+	public RandomVariable getValue() {
+<span class="fc" id="L77">		return value;</span>
 	}
 
 	public QuotingConvention getConvention() {
-<span class="fc" id="L53">		return convention;</span>
+<span class="fc" id="L81">		return convention;</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="nc" id="L58">		return &quot;EquityOptionQuote [underlying=&quot; + underlying + &quot;, referenceDate=&quot; + referenceDate + &quot;, strike=&quot;</span>
+<span class="nc" id="L86">		return &quot;EquityOptionQuote [underlying=&quot; + underlying + &quot;, referenceDate=&quot; + referenceDate + &quot;, strike=&quot;</span>
 				+ strike + &quot;, maturity=&quot; + maturity + &quot;, value=&quot; + value + &quot;, convention=&quot; + convention + &quot;]&quot;;
+	}
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public OptionData(final String underlying, final LocalDate referenceDate, final double strike, final double maturity, final double value, final QuotingConvention convention) {
+<span class="fc" id="L92">		this(underlying, referenceDate, strike, maturity, ScalarAdapter.toRandomVariable(value), convention);</span>
+<span class="fc" id="L93">	}</span>
+
+	/** Compatibility adapter delegating to the random-variable implementation. */
+	public double getValueAsDouble() {
+<span class="fc" id="L97">		return ScalarAdapter.toDouble(getValue());</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

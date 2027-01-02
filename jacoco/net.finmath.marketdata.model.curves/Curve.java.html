@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Curve.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.curves</a> &gt; <span class="el_source">Curve.java</span></div><h1>Curve.java</h1><pre class="source lang-java linenums">/*
+ * (c) Copyright Christian P. Fries, Germany. Contact: email@christian-fries.de.
+ *
+ * Created on 30.11.2012
+ */
+package net.finmath.marketdata.model.curves;
+
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
+import java.io.Serializable;
+import java.time.LocalDate;
+
+import net.finmath.marketdata.calibration.ParameterObject;
+import net.finmath.marketdata.model.AnalyticModel;
+
+/**
+ * The interface which is implemented by a general curve.
+ *
+ * @author Christian Fries
+ * @version 1.0
+ */
+public interface Curve extends ParameterObject, Serializable, Cloneable {
+
+	/**
+	 * Get the name of the curve.
+	 *
+	 * @return The name of this curve
+	 */
+	String getName();
+
+	/**
+	 * Return the reference date of this curve, i.e. the date
+	 * associated with t=0.
+	 *
+	 * May be null in case the curve is not associated with a fixed date (e.g. a time homogenous model).
+	 *
+	 * @return The date identified as t=0.
+	 */
+	LocalDate getReferenceDate();
+
+	/**
+	 * Returns the value for the time using the interpolation method associated with this curve.
+	 *
+	 * @param time Time for which the value should be returned.
+	 * @return The value at the give time.
+	 */
+	default RandomVariable getValue(double time) {
+<span class="nc" id="L49">		return getValue(null, time);</span>
+	}
+
+	/**
+	 * Returns the value for the time using the interpolation method associated with this curve
+	 * within a given context, i.e., a model. The model (context) is needed only if the curve
+	 * relies on another curve. Examples are a forward curve which relies on a discount curve or
+	 * a discount curve which is defined via a spread over another curve.
+	 *
+	 * @param model An analytic model providing a context.
+	 * @param time Time for which the value should be returned.
+	 *
+	 * @return The value at the give time.
+	 */
+	RandomVariable getValue(AnalyticModel model, double time);
+
+	/**
+	 * Create a deep copied clone.
+	 *
+	 * @return A clone (deep copied).
+	 * @throws CloneNotSupportedException Thrown, when the curve could not be cloned.
+	 */
+	Object clone() throws CloneNotSupportedException;
+
+	/**
+	 * Returns a curve builder bases on a clone of this curve. Using that curve
+	 * builder you may create a new curve from this curve by adding points or
+	 * changing properties.
+	 * Note: The clone has the same name than this one.
+	 *
+	 * @return An object implementing the CurveBuilderInterface where the underlying curve is a clone of this curve.
+	 * @throws CloneNotSupportedException Thrown, when this curve could not be cloned.
+	 */
+	CurveBuilder getCloneBuilder() throws CloneNotSupportedException;
+
+	@Override
+	Curve getCloneForParameter(double[] value) throws CloneNotSupportedException;
+
+	/** Convenience method for passive deterministic values. */
+	default double getValueAsDouble(double time) {
+<span class="nc" id="L89">		return ScalarAdapter.toDouble(getValue(time));</span>
+	}
+
+	/** Convenience method for passive deterministic values. */
+	default double getValueAsDouble(AnalyticModel model, double time) {
+<span class="nc" id="L94">		return ScalarAdapter.toDouble(getValue(model, time));</span>
+	}
+	/** Selected RV replacement is supported by RV implementations; legacy implementations accept only passive deterministic values. */
+	@Override
+<span class="nc" id="L98">	default Curve getCloneForParameter(final RandomVariable[] value) throws CloneNotSupportedException { return getCloneForParameter(ScalarAdapter.toDoubleArray(value)); }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

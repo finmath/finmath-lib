@@ -202,7 +202,7 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @param weights Weights applied to the error.
 	 * @param parameterSteps Step used for finite difference approximation.
 	 * @param maxIteration Maximum number of iterations.
-	 * @param errorTolerance Error tolerance / accuracy.
+	 * @param errorTolerance Tolerance on the improvement in pathwise root mean squared residual, not an absolute residual bound. All paths must meet the stopping criterion.
 	 * @param executorService Executor to be used for concurrent valuation of the derivatives. This is only performed if setDerivative is not overwritten. &lt;i&gt;Warning&lt;/i&gt;: The implementation of setValues has to be thread safe!
 	 */
 	public StochasticPathwiseLevenbergMarquardt(final RandomVariable[] initialParameters, final RandomVariable[] targetValues, final RandomVariable[] weights, final RandomVariable[] parameterSteps, final int maxIteration, final RandomVariable errorTolerance, final ExecutorService executorService) {
@@ -212,7 +212,7 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 <span class="fc" id="L212">		this.weights			= weights;</span>
 <span class="fc" id="L213">		this.parameterSteps		= parameterSteps;</span>
 <span class="fc" id="L214">		this.maxIteration		= maxIteration;</span>
-<span class="pc bpc" id="L215" title="1 of 2 branches missed.">		this.errorTolerance		= errorTolerance != null ? errorTolerance : new RandomVariableFromDoubleArray(0.0);</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">		this.errorTolerance		= errorTolerance != null ? errorTolerance : new RandomVariableFromDoubleArray(0.0);</span>
 
 <span class="fc bfc" id="L217" title="All 2 branches covered.">		if(weights == null) {</span>
 <span class="fc" id="L218">			this.weights = new RandomVariable[targetValues.length];</span>
@@ -222,8 +222,25 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 		}
 
 <span class="fc" id="L224">		executor = executorService;</span>
-<span class="pc bpc" id="L225" title="1 of 2 branches missed.">		executorShutdownWhenDone = (executorService == null);</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">		executorShutdownWhenDone = (executorService == null);</span>
 <span class="fc" id="L226">	}</span>
+
+	/**
+	 * Creates a pathwise solver owning any threads used for finite-difference derivatives.
+	 * Internally created threads are shut down when {@link #run()} completes or fails.
+	 *
+	 * @param initialParameters Initial solver parameters.
+	 * @param targetValues Values to achieve independently on each path.
+	 * @param weights Weights applied to the squared residuals, or null for unit weights.
+	 * @param parameterSteps Finite-difference parameter steps, or null for adaptive steps.
+	 * @param maxIteration Maximum iteration count.
+	 * @param errorTolerance Tolerance on improvement of each path's root mean squared residual, or null for zero.
+	 * @param numberOfThreads Maximum derivative-evaluation threads; values at most one use the calling thread. The objective must be thread safe when greater than one.
+	 */
+	public StochasticPathwiseLevenbergMarquardt(final RandomVariable[] initialParameters, final RandomVariable[] targetValues, final RandomVariable[] weights, final RandomVariable[] parameterSteps, final int maxIteration, final RandomVariable errorTolerance, final int numberOfThreads) {
+<span class="fc bfc" id="L241" title="All 2 branches covered.">		this(initialParameters, targetValues, weights, parameterSteps, maxIteration, errorTolerance, numberOfThreads &gt; 1 ? Executors.newFixedThreadPool(numberOfThreads) : null);</span>
+<span class="fc" id="L242">		executorShutdownWhenDone = true;</span>
+<span class="fc" id="L243">	}</span>
 
 	/**
 	 * Create a Levenberg-Marquardt solver.
@@ -234,8 +251,8 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @param numberOfThreads Maximum number of threads. &lt;i&gt;Warning&lt;/i&gt;: If this number is larger than one, the implementation of setValues has to be thread safe!
 	 */
 	public StochasticPathwiseLevenbergMarquardt(final RandomVariable[] initialParameters, final RandomVariable[] targetValues, final int maxIteration, final int numberOfThreads) {
-<span class="nc bnc" id="L237" title="All 2 branches missed.">		this(initialParameters, targetValues, null, null, maxIteration, null, numberOfThreads &gt; 1 ? Executors.newFixedThreadPool(numberOfThreads) : null);</span>
-<span class="nc" id="L238">	}</span>
+<span class="nc" id="L254">		this(initialParameters, targetValues, null, null, maxIteration, null, numberOfThreads);</span>
+<span class="nc" id="L255">	}</span>
 
 	/**
 	 * Create a Levenberg-Marquardt solver.
@@ -246,8 +263,8 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @param executorService Executor to be used for concurrent valuation of the derivatives. This is only performed if setDerivative is not overwritten. &lt;i&gt;Warning&lt;/i&gt;: The implementation of setValues has to be thread safe!
 	 */
 	public StochasticPathwiseLevenbergMarquardt(final List&lt;RandomVariable&gt; initialParameters, final List&lt;RandomVariable&gt; targetValues, final int maxIteration, final ExecutorService executorService) {
-<span class="nc" id="L249">		this(numberListToDoubleArray(initialParameters), numberListToDoubleArray(targetValues), null, null, maxIteration, null, executorService);</span>
-<span class="nc" id="L250">	}</span>
+<span class="nc" id="L266">		this(numberListToDoubleArray(initialParameters), numberListToDoubleArray(targetValues), null, null, maxIteration, null, executorService);</span>
+<span class="nc" id="L267">	}</span>
 
 	/**
 	 * Create a Levenberg-Marquardt solver.
@@ -258,8 +275,8 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @param numberOfThreads Maximum number of threads. &lt;i&gt;Warning&lt;/i&gt;: If this number is larger than one, the implementation of setValues has to be thread safe!
 	 */
 	public StochasticPathwiseLevenbergMarquardt(final List&lt;RandomVariable&gt; initialParameters, final List&lt;RandomVariable&gt; targetValues, final int maxIteration, final int numberOfThreads) {
-<span class="nc" id="L261">		this(numberListToDoubleArray(initialParameters), numberListToDoubleArray(targetValues), maxIteration, numberOfThreads);</span>
-<span class="nc" id="L262">	}</span>
+<span class="nc" id="L278">		this(numberListToDoubleArray(initialParameters), numberListToDoubleArray(targetValues), maxIteration, numberOfThreads);</span>
+<span class="nc" id="L279">	}</span>
 
 	/**
 	 * Convert a list of numbers to an array of doubles.
@@ -268,11 +285,11 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @return A corresponding array of doubles executing &lt;code&gt;doubleValue()&lt;/code&gt; on each element.
 	 */
 	private static RandomVariable[] numberListToDoubleArray(final List&lt;RandomVariable&gt; listOfNumbers) {
-<span class="nc" id="L271">		final RandomVariable[] array	= new RandomVariable[listOfNumbers.size()];</span>
-<span class="nc bnc" id="L272" title="All 2 branches missed.">		for(int i=0; i&lt;array.length; i++) {</span>
-<span class="nc" id="L273">			array[i] = listOfNumbers.get(i);</span>
+<span class="nc" id="L288">		final RandomVariable[] array	= new RandomVariable[listOfNumbers.size()];</span>
+<span class="nc bnc" id="L289" title="All 2 branches missed.">		for(int i=0; i&lt;array.length; i++) {</span>
+<span class="nc" id="L290">			array[i] = listOfNumbers.get(i);</span>
 		}
-<span class="nc" id="L275">		return array;</span>
+<span class="nc" id="L292">		return array;</span>
 	}
 
 	/**
@@ -282,7 +299,7 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @return the parameter \( \lambda \).
 	 */
 	public double[] getLambda() {
-<span class="nc" id="L285">		return lambda;</span>
+<span class="nc" id="L302">		return lambda;</span>
 	}
 
 	/**
@@ -292,8 +309,8 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @param lambda the lambda to set
 	 */
 	public void setLambda(final double[] lambda) {
-<span class="nc" id="L295">		this.lambda = lambda;</span>
-<span class="nc" id="L296">	}</span>
+<span class="nc" id="L312">		this.lambda = lambda;</span>
+<span class="nc" id="L313">	}</span>
 
 	/**
 	 * Get the multiplicator applied to lambda if the inversion of regularized
@@ -302,7 +319,7 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @return the lambdaMultiplicator
 	 */
 	public double getLambdaMultiplicator() {
-<span class="nc" id="L305">		return lambdaMultiplicator;</span>
+<span class="nc" id="L322">		return lambdaMultiplicator;</span>
 	}
 
 	/**
@@ -314,11 +331,11 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @param lambdaMultiplicator the lambdaMultiplicator to set. Should be &amp;gt; 1.
 	 */
 	public void setLambdaMultiplicator(final double lambdaMultiplicator) {
-<span class="nc bnc" id="L317" title="All 2 branches missed.">		if(lambdaMultiplicator &lt;= 1.0) {</span>
-<span class="nc" id="L318">			throw new IllegalArgumentException(&quot;Parameter lambdaMultiplicator is required to be &gt; 1.&quot;);</span>
+<span class="nc bnc" id="L334" title="All 2 branches missed.">		if(lambdaMultiplicator &lt;= 1.0) {</span>
+<span class="nc" id="L335">			throw new IllegalArgumentException(&quot;Parameter lambdaMultiplicator is required to be &gt; 1.&quot;);</span>
 		}
-<span class="nc" id="L320">		this.lambdaMultiplicator = lambdaMultiplicator;</span>
-<span class="nc" id="L321">	}</span>
+<span class="nc" id="L337">		this.lambdaMultiplicator = lambdaMultiplicator;</span>
+<span class="nc" id="L338">	}</span>
 
 	/**
 	 * Get the divisor applied to lambda (for the next iteration) if the inversion of regularized
@@ -327,7 +344,7 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @return the lambdaDivisor
 	 */
 	public double getLambdaDivisor() {
-<span class="nc" id="L330">		return lambdaDivisor;</span>
+<span class="nc" id="L347">		return lambdaDivisor;</span>
 	}
 
 	/**
@@ -339,41 +356,41 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @param lambdaDivisor the lambdaDivisor to set. Should be &amp;gt; 1.
 	 */
 	public void setLambdaDivisor(final double lambdaDivisor) {
-<span class="nc bnc" id="L342" title="All 2 branches missed.">		if(lambdaDivisor &lt;= 1.0) {</span>
-<span class="nc" id="L343">			throw new IllegalArgumentException(&quot;Parameter lambdaDivisor is required to be &gt; 1.&quot;);</span>
+<span class="nc bnc" id="L359" title="All 2 branches missed.">		if(lambdaDivisor &lt;= 1.0) {</span>
+<span class="nc" id="L360">			throw new IllegalArgumentException(&quot;Parameter lambdaDivisor is required to be &gt; 1.&quot;);</span>
 		}
-<span class="nc" id="L345">		this.lambdaDivisor = lambdaDivisor;</span>
-<span class="nc" id="L346">	}</span>
+<span class="nc" id="L362">		this.lambdaDivisor = lambdaDivisor;</span>
+<span class="nc" id="L363">	}</span>
 
 	@Override
 	public RandomVariable[] getBestFitParameters() {
-<span class="fc" id="L350">		return parameterCurrent;</span>
+<span class="fc" id="L367">		return parameterCurrent;</span>
 	}
 
 	@Override
 	public double getRootMeanSquaredError() {
-<span class="fc" id="L355">		return errorMeanSquaredCurrent.average().sqrt().doubleValue();</span>
+<span class="fc" id="L372">		return errorMeanSquaredCurrent.average().sqrt().doubleValue();</span>
 	}
 
 	/**
 	 * @param errorMeanSquaredCurrent the errorMeanSquaredCurrent to set
 	 */
 	public void setErrorMeanSquaredCurrent(final RandomVariable errorMeanSquaredCurrent) {
-<span class="nc" id="L362">		this.errorMeanSquaredCurrent = errorMeanSquaredCurrent;</span>
-<span class="nc" id="L363">	}</span>
+<span class="nc" id="L379">		this.errorMeanSquaredCurrent = errorMeanSquaredCurrent;</span>
+<span class="nc" id="L380">	}</span>
 
 	@Override
 	public int getIterations() {
-<span class="fc" id="L367">		return iteration;</span>
+<span class="fc" id="L384">		return iteration;</span>
 	}
 
 	protected void prepareAndSetValues(final RandomVariable[] parameters, final RandomVariable[] values) throws SolverException {
-<span class="fc" id="L371">		setValues(parameters, values);</span>
-<span class="fc" id="L372">	}</span>
+<span class="fc" id="L388">		setValues(parameters, values);</span>
+<span class="fc" id="L389">	}</span>
 
 	protected void prepareAndSetDerivatives(final RandomVariable[] parameters, final RandomVariable[] values, final RandomVariable[][] derivatives) throws SolverException {
-<span class="fc" id="L375">		setDerivatives(parameters, derivatives);</span>
-<span class="fc" id="L376">	}</span>
+<span class="fc" id="L392">		setDerivatives(parameters, derivatives);</span>
+<span class="fc" id="L393">	}</span>
 
 	/**
 	 * The objective function. Override this method to implement your custom
@@ -397,19 +414,19 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 		// Calculate new derivatives. Note that this method is called only with
 		// parameters = parameterTest, so we may use valueTest.
 
-<span class="fc" id="L400">		parameters = parameterCurrent;</span>
-<span class="fc" id="L401">		final Vector&lt;Future&lt;RandomVariable[]&gt;&gt; valueFutures = new Vector&lt;&gt;(parameterCurrent.length);</span>
-<span class="fc bfc" id="L402" title="All 2 branches covered.">		for (int parameterIndex = 0; parameterIndex &lt; parameterCurrent.length; parameterIndex++) {</span>
-<span class="fc" id="L403">			final RandomVariable[] parametersNew	= parameters.clone();</span>
-<span class="fc" id="L404">			final RandomVariable[] derivative		= derivatives[parameterIndex];</span>
+<span class="fc" id="L417">		parameters = parameterCurrent;</span>
+<span class="fc" id="L418">		final Vector&lt;Future&lt;RandomVariable[]&gt;&gt; valueFutures = new Vector&lt;&gt;(parameterCurrent.length);</span>
+<span class="fc bfc" id="L419" title="All 2 branches covered.">		for (int parameterIndex = 0; parameterIndex &lt; parameterCurrent.length; parameterIndex++) {</span>
+<span class="fc" id="L420">			final RandomVariable[] parametersNew	= parameters.clone();</span>
+<span class="fc" id="L421">			final RandomVariable[] derivative		= derivatives[parameterIndex];</span>
 
-<span class="fc" id="L406">			final int workerParameterIndex = parameterIndex;</span>
-<span class="fc" id="L407">			final Callable&lt;RandomVariable[]&gt; worker = new  Callable&lt;RandomVariable[]&gt;() {</span>
+<span class="fc" id="L423">			final int workerParameterIndex = parameterIndex;</span>
+<span class="fc" id="L424">			final Callable&lt;RandomVariable[]&gt; worker = new  Callable&lt;RandomVariable[]&gt;() {</span>
 				@Override
 				public RandomVariable[] call() {
 					RandomVariable parameterFiniteDifference;
-<span class="fc bfc" id="L411" title="All 2 branches covered.">					if(parameterSteps != null) {</span>
-<span class="fc" id="L412">						parameterFiniteDifference = parameterSteps[workerParameterIndex];</span>
+<span class="fc bfc" id="L428" title="All 2 branches covered.">					if(parameterSteps != null) {</span>
+<span class="fc" id="L429">						parameterFiniteDifference = parameterSteps[workerParameterIndex];</span>
 					}
 					else {
 						/*
@@ -417,46 +434,46 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 						 * applications it may be important to set parameterSteps.
 						 * appropriately.
 						 */
-<span class="fc" id="L420">						parameterFiniteDifference = parametersNew[workerParameterIndex].abs().add(1.0).mult(1E-8);</span>
+<span class="fc" id="L437">						parameterFiniteDifference = parametersNew[workerParameterIndex].abs().add(1.0).mult(1E-8);</span>
 					}
 
 					// Shift parameter value
-<span class="fc" id="L424">					parametersNew[workerParameterIndex] = parametersNew[workerParameterIndex].add(parameterFiniteDifference);</span>
+<span class="fc" id="L441">					parametersNew[workerParameterIndex] = parametersNew[workerParameterIndex].add(parameterFiniteDifference);</span>
 
 					// Calculate derivative as (valueUpShift - valueCurrent) / parameterFiniteDifference
 					try {
-<span class="fc" id="L428">						prepareAndSetValues(parametersNew, derivative);</span>
-<span class="nc" id="L429">					} catch (final Exception e) {</span>
+<span class="fc" id="L445">						prepareAndSetValues(parametersNew, derivative);</span>
+<span class="nc" id="L446">					} catch (final Exception e) {</span>
 						// We signal an exception to calculate the derivative as NaN
-<span class="nc" id="L431">						Arrays.fill(derivative, new RandomVariableFromDoubleArray(Double.NaN));</span>
-<span class="fc" id="L432">					}</span>
-<span class="fc bfc" id="L433" title="All 2 branches covered.">					for (int valueIndex = 0; valueIndex &lt; valueCurrent.length; valueIndex++) {</span>
-<span class="fc" id="L434">						derivative[valueIndex] = derivative[valueIndex].sub(valueCurrent[valueIndex]).div(parameterFiniteDifference);</span>
-<span class="fc" id="L435">						derivative[valueIndex] = derivative[valueIndex].isNaN().sub(0.5).mult(-1).choose(derivative[valueIndex], new Scalar(0.0));</span>
+<span class="nc" id="L448">						Arrays.fill(derivative, new RandomVariableFromDoubleArray(Double.NaN));</span>
+<span class="fc" id="L449">					}</span>
+<span class="fc bfc" id="L450" title="All 2 branches covered.">					for (int valueIndex = 0; valueIndex &lt; valueCurrent.length; valueIndex++) {</span>
+<span class="fc" id="L451">						derivative[valueIndex] = derivative[valueIndex].sub(valueCurrent[valueIndex]).div(parameterFiniteDifference);</span>
+<span class="fc" id="L452">						derivative[valueIndex] = derivative[valueIndex].isNaN().sub(0.5).mult(-1).choose(derivative[valueIndex], new Scalar(0.0));</span>
 					}
-<span class="fc" id="L437">					return derivative;</span>
+<span class="fc" id="L454">					return derivative;</span>
 				}
 			};
-<span class="pc bpc" id="L440" title="1 of 2 branches missed.">			if(executor != null) {</span>
-<span class="nc" id="L441">				final Future&lt;RandomVariable[]&gt; valueFuture = executor.submit(worker);</span>
-<span class="nc" id="L442">				valueFutures.add(parameterIndex, valueFuture);</span>
-<span class="nc" id="L443">			}</span>
+<span class="fc bfc" id="L457" title="All 2 branches covered.">			if(executor != null) {</span>
+<span class="fc" id="L458">				final Future&lt;RandomVariable[]&gt; valueFuture = executor.submit(worker);</span>
+<span class="fc" id="L459">				valueFutures.add(parameterIndex, valueFuture);</span>
+<span class="fc" id="L460">			}</span>
 			else {
-<span class="fc" id="L445">				final FutureTask&lt;RandomVariable[]&gt; valueFutureTask = new FutureTask&lt;&gt;(worker);</span>
-<span class="fc" id="L446">				valueFutureTask.run();</span>
-<span class="fc" id="L447">				valueFutures.add(parameterIndex, valueFutureTask);</span>
+<span class="fc" id="L462">				final FutureTask&lt;RandomVariable[]&gt; valueFutureTask = new FutureTask&lt;&gt;(worker);</span>
+<span class="fc" id="L463">				valueFutureTask.run();</span>
+<span class="fc" id="L464">				valueFutures.add(parameterIndex, valueFutureTask);</span>
 			}
 		}
 
-<span class="fc bfc" id="L451" title="All 2 branches covered.">		for (int parameterIndex = 0; parameterIndex &lt; parameterCurrent.length; parameterIndex++) {</span>
+<span class="fc bfc" id="L468" title="All 2 branches covered.">		for (int parameterIndex = 0; parameterIndex &lt; parameterCurrent.length; parameterIndex++) {</span>
 			try {
-<span class="fc" id="L453">				derivatives[parameterIndex] = valueFutures.get(parameterIndex).get();</span>
+<span class="fc" id="L470">				derivatives[parameterIndex] = valueFutures.get(parameterIndex).get();</span>
 			}
-<span class="nc" id="L455">			catch (final InterruptedException | ExecutionException e) {</span>
-<span class="nc" id="L456">				throw new SolverException(e);</span>
-<span class="fc" id="L457">			}</span>
+<span class="nc" id="L472">			catch (final InterruptedException | ExecutionException e) {</span>
+<span class="nc" id="L473">				throw new SolverException(e);</span>
+<span class="fc" id="L474">			}</span>
 		}
-<span class="fc" id="L459">	}</span>
+<span class="fc" id="L476">	}</span>
 
 	/**
 	 * You may override this method to implement a custom stop condition.
@@ -465,12 +482,12 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 */
 	boolean done() {
 		// The solver terminates if...
-<span class="pc bpc" id="L468" title="1 of 2 branches missed.">		return</span>
+<span class="pc bpc" id="L485" title="1 of 2 branches missed.">		return</span>
 				// Maximum number of iterations is reached
 				(iteration &gt; maxIteration)
 				||
 				// Error does not improve by more that the given error tolerance
-<span class="fc bfc" id="L473" title="All 2 branches covered.">				(errorRootMeanSquaredChange.sub(errorTolerance).getMax() &lt;= 0);</span>
+<span class="fc bfc" id="L490" title="All 2 branches covered.">				(errorRootMeanSquaredChange.sub(errorTolerance).getMax() &lt;= 0);</span>
 	}
 
 	@Override
@@ -478,168 +495,168 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 		try {
 
 			// Allocate memory
-<span class="fc" id="L481">			final int numberOfParameters	= initialParameters.length;</span>
-<span class="fc" id="L482">			final int numberOfValues		= targetValues.length;</span>
+<span class="fc" id="L498">			final int numberOfParameters	= initialParameters.length;</span>
+<span class="fc" id="L499">			final int numberOfValues		= targetValues.length;</span>
 
-<span class="fc" id="L484">			parameterTest		= initialParameters.clone();</span>
-<span class="fc" id="L485">			parameterCurrent	= initialParameters.clone();</span>
+<span class="fc" id="L501">			parameterTest		= initialParameters.clone();</span>
+<span class="fc" id="L502">			parameterCurrent	= initialParameters.clone();</span>
 
-<span class="fc" id="L487">			valueTest		= new RandomVariable[numberOfValues];</span>
-<span class="fc" id="L488">			valueCurrent		= new RandomVariable[numberOfValues];</span>
-<span class="fc" id="L489">			Arrays.fill(valueCurrent, new RandomVariableFromDoubleArray(Double.NaN));</span>
-<span class="fc" id="L490">			derivativeCurrent	= new RandomVariable[numberOfParameters][numberOfValues];</span>
+<span class="fc" id="L504">			valueTest		= new RandomVariable[numberOfValues];</span>
+<span class="fc" id="L505">			valueCurrent		= new RandomVariable[numberOfValues];</span>
+<span class="fc" id="L506">			Arrays.fill(valueCurrent, new RandomVariableFromDoubleArray(Double.NaN));</span>
+<span class="fc" id="L507">			derivativeCurrent	= new RandomVariable[numberOfParameters][numberOfValues];</span>
 
-<span class="fc" id="L492">			iteration = 0;</span>
+<span class="fc" id="L509">			iteration = 0;</span>
 
 			while(true) {
 				// Count iterations
-<span class="fc" id="L496">				iteration++;</span>
+<span class="fc" id="L513">				iteration++;</span>
 
 				// Calculate values for test parameters
-<span class="fc" id="L499">				prepareAndSetValues(parameterTest, valueTest);</span>
+<span class="fc" id="L516">				prepareAndSetValues(parameterTest, valueTest);</span>
 
 				// Calculate error
-<span class="fc" id="L502">				final RandomVariable errorMeanSquaredTest = getMeanSquaredError(valueTest);</span>
+<span class="fc" id="L519">				final RandomVariable errorMeanSquaredTest = getMeanSquaredError(valueTest);</span>
 
 				/*
 				 * Note: The following test will be false if errorMeanSquaredTest is NaN.
 				 * That is: NaN is consider as a rejected point.
 				 */
-<span class="fc" id="L508">				final RandomVariable isPointAccepted = errorMeanSquaredCurrent.sub(errorMeanSquaredTest);</span>
+<span class="fc" id="L525">				final RandomVariable isPointAccepted = errorMeanSquaredCurrent.sub(errorMeanSquaredTest);</span>
 
-<span class="fc bfc" id="L510" title="All 2 branches covered.">				for(int parameterIndex = 0; parameterIndex&lt;parameterCurrent.length; parameterIndex++) {</span>
-<span class="fc" id="L511">					parameterCurrent[parameterIndex] = isPointAccepted.choose(parameterTest[parameterIndex], parameterCurrent[parameterIndex]);</span>
+<span class="fc bfc" id="L527" title="All 2 branches covered.">				for(int parameterIndex = 0; parameterIndex&lt;parameterCurrent.length; parameterIndex++) {</span>
+<span class="fc" id="L528">					parameterCurrent[parameterIndex] = isPointAccepted.choose(parameterTest[parameterIndex], parameterCurrent[parameterIndex]);</span>
 				}
-<span class="fc bfc" id="L513" title="All 2 branches covered.">				for(int valueIndex = 0; valueIndex&lt;valueCurrent.length; valueIndex++) {</span>
-<span class="fc" id="L514">					valueCurrent[valueIndex] = isPointAccepted.choose(valueTest[valueIndex], valueCurrent[valueIndex]);</span>
+<span class="fc bfc" id="L530" title="All 2 branches covered.">				for(int valueIndex = 0; valueIndex&lt;valueCurrent.length; valueIndex++) {</span>
+<span class="fc" id="L531">					valueCurrent[valueIndex] = isPointAccepted.choose(valueTest[valueIndex], valueCurrent[valueIndex]);</span>
 				}
 
 				// @TODO Always update change? - maybe improve?
-<span class="fc" id="L518">				errorRootMeanSquaredChange = isPointAccepted.choose(errorMeanSquaredCurrent.sqrt().sub(errorMeanSquaredTest.sqrt()), errorRootMeanSquaredChange);</span>
-<span class="fc" id="L519">				errorMeanSquaredCurrent = errorMeanSquaredTest.cap(errorMeanSquaredCurrent);</span>
+<span class="fc" id="L535">				errorRootMeanSquaredChange = isPointAccepted.choose(errorMeanSquaredCurrent.sqrt().sub(errorMeanSquaredTest.sqrt()), errorRootMeanSquaredChange);</span>
+<span class="fc" id="L536">				errorMeanSquaredCurrent = errorMeanSquaredTest.cap(errorMeanSquaredCurrent);</span>
 
 				// Check if we are done
-<span class="fc bfc" id="L522" title="All 2 branches covered.">				if (done()) {</span>
-<span class="fc" id="L523">					break;</span>
+<span class="fc bfc" id="L539" title="All 2 branches covered.">				if (done()) {</span>
+<span class="fc" id="L540">					break;</span>
 				}
 
 
 				// Lazy init of lambda and isParameterCurrentDerivativeValid
-<span class="fc" id="L528">				numberOfPaths = isPointAccepted.size();		// @TODO check for parameter and target value sizes!</span>
-<span class="fc bfc" id="L529" title="All 2 branches covered.">				if(lambda == null) {</span>
-<span class="fc" id="L530">					lambda = new double[numberOfPaths];</span>
-<span class="fc" id="L531">					Arrays.fill(lambda, lambdaInitialValue);</span>
+<span class="fc" id="L545">				numberOfPaths = isPointAccepted.size();		// @TODO check for parameter and target value sizes!</span>
+<span class="fc bfc" id="L546" title="All 2 branches covered.">				if(lambda == null) {</span>
+<span class="fc" id="L547">					lambda = new double[numberOfPaths];</span>
+<span class="fc" id="L548">					Arrays.fill(lambda, lambdaInitialValue);</span>
 				}
-<span class="fc bfc" id="L533" title="All 2 branches covered.">				if(isParameterCurrentDerivativeValid == null) {</span>
-<span class="fc" id="L534">					isParameterCurrentDerivativeValid = new boolean[numberOfPaths];</span>
-<span class="fc" id="L535">					Arrays.fill(isParameterCurrentDerivativeValid, false);</span>
+<span class="fc bfc" id="L550" title="All 2 branches covered.">				if(isParameterCurrentDerivativeValid == null) {</span>
+<span class="fc" id="L551">					isParameterCurrentDerivativeValid = new boolean[numberOfPaths];</span>
+<span class="fc" id="L552">					Arrays.fill(isParameterCurrentDerivativeValid, false);</span>
 				}
 
 				/*
 				 * Update lambda
 				 */
-<span class="fc bfc" id="L541" title="All 2 branches covered.">				for(int pathIndex=0; pathIndex&lt;isPointAccepted.size(); pathIndex++) {</span>
-<span class="fc bfc" id="L542" title="All 2 branches covered.">					isParameterCurrentDerivativeValid[pathIndex] = isPointAccepted.get(pathIndex) &lt;= 0;</span>
-<span class="fc bfc" id="L543" title="All 2 branches covered.">					lambda[pathIndex] = isPointAccepted.get(pathIndex) &gt;= 0 ? lambda[pathIndex] / lambdaDivisor : lambda[pathIndex] * lambdaMultiplicator;</span>
+<span class="fc bfc" id="L558" title="All 2 branches covered.">				for(int pathIndex=0; pathIndex&lt;isPointAccepted.size(); pathIndex++) {</span>
+<span class="fc bfc" id="L559" title="All 2 branches covered.">					isParameterCurrentDerivativeValid[pathIndex] = isPointAccepted.get(pathIndex) &lt;= 0;</span>
+<span class="fc bfc" id="L560" title="All 2 branches covered.">					lambda[pathIndex] = isPointAccepted.get(pathIndex) &gt;= 0 ? lambda[pathIndex] / lambdaDivisor : lambda[pathIndex] * lambdaMultiplicator;</span>
 				}
 
 				/*
 				 * Calculate new derivative at parameterTest (where point is accepted).
 				 * Note: the first argument should be parameterTest to use shortest operator tree.
 				 */
-<span class="fc" id="L550">				prepareAndSetDerivatives(parameterTest, valueTest, derivativeCurrent);</span>
+<span class="fc" id="L567">				prepareAndSetDerivatives(parameterTest, valueTest, derivativeCurrent);</span>
 
 				/*
 				 * Calculate new parameterTest
 				 */
-<span class="fc" id="L555">				final double[][]	parameterIncrement = new double[parameterCurrent.length][numberOfPaths];</span>
-<span class="fc bfc" id="L556" title="All 2 branches covered.">				for(int pathIndex=0; pathIndex&lt;numberOfPaths; pathIndex++) {</span>
+<span class="fc" id="L572">				final double[][]	parameterIncrement = new double[parameterCurrent.length][numberOfPaths];</span>
+<span class="fc bfc" id="L573" title="All 2 branches covered.">				for(int pathIndex=0; pathIndex&lt;numberOfPaths; pathIndex++) {</span>
 					// These members will be updated in each iteration. These are members to prevent repeated memory allocation.
-<span class="fc" id="L558">					final double[][]	hessianMatrix = new double[parameterCurrent.length][parameterCurrent.length];</span>
-<span class="fc" id="L559">					final double[]	beta = new double[parameterCurrent.length];</span>
+<span class="fc" id="L575">					final double[][]	hessianMatrix = new double[parameterCurrent.length][parameterCurrent.length];</span>
+<span class="fc" id="L576">					final double[]	beta = new double[parameterCurrent.length];</span>
 
-<span class="fc" id="L561">					boolean hessianInvalid = true;</span>
-<span class="fc bfc" id="L562" title="All 2 branches covered.">					while (hessianInvalid) {</span>
+<span class="fc" id="L578">					boolean hessianInvalid = true;</span>
+<span class="fc bfc" id="L579" title="All 2 branches covered.">					while (hessianInvalid) {</span>
 						// Build matrix H (hessian approximation)
-<span class="fc bfc" id="L564" title="All 2 branches covered.">						for (int i = 0; i &lt; parameterCurrent.length; i++) {</span>
-<span class="fc bfc" id="L565" title="All 2 branches covered.">							for (int j = i; j &lt; parameterCurrent.length; j++) {</span>
-<span class="fc" id="L566">								double alphaElement = 0.0;</span>
-<span class="fc bfc" id="L567" title="All 2 branches covered.">								for (int valueIndex = 0; valueIndex &lt; valueCurrent.length; valueIndex++) {</span>
-<span class="fc" id="L568">									alphaElement += weights[valueIndex].get(pathIndex) * derivativeCurrent[i][valueIndex].get(pathIndex) * derivativeCurrent[j][valueIndex].get(pathIndex);</span>
+<span class="fc bfc" id="L581" title="All 2 branches covered.">						for (int i = 0; i &lt; parameterCurrent.length; i++) {</span>
+<span class="fc bfc" id="L582" title="All 2 branches covered.">							for (int j = i; j &lt; parameterCurrent.length; j++) {</span>
+<span class="fc" id="L583">								double alphaElement = 0.0;</span>
+<span class="fc bfc" id="L584" title="All 2 branches covered.">								for (int valueIndex = 0; valueIndex &lt; valueCurrent.length; valueIndex++) {</span>
+<span class="fc" id="L585">									alphaElement += weights[valueIndex].get(pathIndex) * derivativeCurrent[i][valueIndex].get(pathIndex) * derivativeCurrent[j][valueIndex].get(pathIndex);</span>
 								}
-<span class="fc bfc" id="L570" title="All 2 branches covered.">								if (i == j) {</span>
-<span class="pc bpc" id="L571" title="1 of 2 branches missed.">									if (alphaElement == 0.0) {</span>
-<span class="nc" id="L572">										alphaElement = 1.0;</span>
+<span class="fc bfc" id="L587" title="All 2 branches covered.">								if (i == j) {</span>
+<span class="pc bpc" id="L588" title="1 of 2 branches missed.">									if (alphaElement == 0.0) {</span>
+<span class="nc" id="L589">										alphaElement = 1.0;</span>
 									} else {
-<span class="fc" id="L574">										alphaElement *= 1 + lambda[pathIndex];</span>
+<span class="fc" id="L591">										alphaElement *= 1 + lambda[pathIndex];</span>
 									}
 								}
 
-<span class="fc" id="L578">								hessianMatrix[i][j] = alphaElement;</span>
-<span class="fc" id="L579">								hessianMatrix[j][i] = alphaElement;</span>
+<span class="fc" id="L595">								hessianMatrix[i][j] = alphaElement;</span>
+<span class="fc" id="L596">								hessianMatrix[j][i] = alphaElement;</span>
 							}
 						}
 
 						// Build beta (Newton step)
-<span class="fc bfc" id="L584" title="All 2 branches covered.">						for (int i = 0; i &lt; parameterCurrent.length; i++) {</span>
-<span class="fc" id="L585">							double betaElement = 0.0;</span>
-<span class="fc bfc" id="L586" title="All 2 branches covered.">							for (int k = 0; k &lt; valueCurrent.length; k++) {</span>
-<span class="fc" id="L587">								betaElement += weights[k].get(pathIndex) * (targetValues[k].get(pathIndex) - valueCurrent[k].get(pathIndex)) * derivativeCurrent[i][k].get(pathIndex);</span>
+<span class="fc bfc" id="L601" title="All 2 branches covered.">						for (int i = 0; i &lt; parameterCurrent.length; i++) {</span>
+<span class="fc" id="L602">							double betaElement = 0.0;</span>
+<span class="fc bfc" id="L603" title="All 2 branches covered.">							for (int k = 0; k &lt; valueCurrent.length; k++) {</span>
+<span class="fc" id="L604">								betaElement += weights[k].get(pathIndex) * (targetValues[k].get(pathIndex) - valueCurrent[k].get(pathIndex)) * derivativeCurrent[i][k].get(pathIndex);</span>
 							}
-<span class="fc" id="L589">							beta[i] = betaElement;</span>
+<span class="fc" id="L606">							beta[i] = betaElement;</span>
 						}
 
 						try {
 							// Calculate new increment
-<span class="fc" id="L594">							final double[] parameterIncrementOnPath = LinearAlgebra.solveLinearEquationSymmetric(hessianMatrix, beta);</span>
-<span class="fc bfc" id="L595" title="All 2 branches covered.">							for(int i=0; i&lt;parameterIncrementOnPath.length; i++) {</span>
-<span class="fc" id="L596">								parameterIncrement[i][pathIndex] = parameterIncrementOnPath[i];</span>
+<span class="fc" id="L611">							final double[] parameterIncrementOnPath = LinearAlgebra.solveLinearEquationSymmetric(hessianMatrix, beta);</span>
+<span class="fc bfc" id="L612" title="All 2 branches covered.">							for(int i=0; i&lt;parameterIncrementOnPath.length; i++) {</span>
+<span class="fc" id="L613">								parameterIncrement[i][pathIndex] = parameterIncrementOnPath[i];</span>
 							}
-<span class="fc" id="L598">							hessianInvalid = false;</span>
-<span class="fc" id="L599">						} catch (final Exception e) {</span>
-<span class="fc" id="L600">							hessianInvalid	= true;</span>
-<span class="fc" id="L601">							lambda[pathIndex] *= 16;</span>
-<span class="fc" id="L602">						}</span>
+<span class="fc" id="L615">							hessianInvalid = false;</span>
+<span class="fc" id="L616">						} catch (final Exception e) {</span>
+<span class="fc" id="L617">							hessianInvalid	= true;</span>
+<span class="fc" id="L618">							lambda[pathIndex] *= 16;</span>
+<span class="fc" id="L619">						}</span>
 					}
 				}
 
 				// Calculate new parameter
-<span class="fc bfc" id="L607" title="All 2 branches covered.">				for (int i = 0; i &lt; parameterCurrent.length; i++) {</span>
-<span class="pc bpc" id="L608" title="1 of 2 branches missed.">					parameterTest[i] = parameterCurrent[i].add(numberOfPaths == 1 ? new Scalar(parameterIncrement[i][0]) : new RandomVariableFromDoubleArray(0.0, parameterIncrement[i]));</span>
+<span class="fc bfc" id="L624" title="All 2 branches covered.">				for (int i = 0; i &lt; parameterCurrent.length; i++) {</span>
+<span class="fc bfc" id="L625" title="All 2 branches covered.">					parameterTest[i] = parameterCurrent[i].add(numberOfPaths == 1 ? new Scalar(parameterIncrement[i][0]) : new RandomVariableFromDoubleArray(0.0, parameterIncrement[i]));</span>
 				}
 
 				// Log iteration
-<span class="pc bpc" id="L612" title="1 of 2 branches missed.">				if (logger.isLoggable(Level.FINE))</span>
+<span class="pc bpc" id="L629" title="1 of 2 branches missed.">				if (logger.isLoggable(Level.FINE))</span>
 				{
-<span class="nc" id="L614">					String logString = &quot;Iteration: &quot; + iteration + &quot;\tLambda=&quot;</span>
+<span class="nc" id="L631">					String logString = &quot;Iteration: &quot; + iteration + &quot;\tLambda=&quot;</span>
 							+ lambda + &quot;\tError Current:&quot; + errorMeanSquaredCurrent
 							+ &quot;\tError Change:&quot; + errorRootMeanSquaredChange + &quot;\t&quot;;
-<span class="nc bnc" id="L617" title="All 2 branches missed.">					for (int i = 0; i &lt; parameterCurrent.length; i++) {</span>
-<span class="nc" id="L618">						logString += &quot;[&quot; + i + &quot;] = &quot; + parameterCurrent[i] + &quot;\t&quot;;</span>
+<span class="nc bnc" id="L634" title="All 2 branches missed.">					for (int i = 0; i &lt; parameterCurrent.length; i++) {</span>
+<span class="nc" id="L635">						logString += &quot;[&quot; + i + &quot;] = &quot; + parameterCurrent[i] + &quot;\t&quot;;</span>
 					}
-<span class="nc" id="L620">					logger.fine(logString);</span>
+<span class="nc" id="L637">					logger.fine(logString);</span>
 				}
-<span class="fc" id="L622">			}</span>
+<span class="fc" id="L639">			}</span>
 		}
 		finally {
 			// Shutdown executor if present.
-<span class="pc bpc" id="L626" title="3 of 4 branches missed.">			if(executor != null &amp;&amp; executorShutdownWhenDone) {</span>
-<span class="nc" id="L627">				executor.shutdown();</span>
-<span class="nc" id="L628">				executor = null;</span>
+<span class="fc bfc" id="L643" title="All 4 branches covered.">			if(executor != null &amp;&amp; executorShutdownWhenDone) {</span>
+<span class="fc" id="L644">				executor.shutdown();</span>
+<span class="fc" id="L645">				executor = null;</span>
 			}
 		}
-<span class="fc" id="L631">	}</span>
+<span class="fc" id="L648">	}</span>
 
 	public RandomVariable getMeanSquaredError(final RandomVariable[] value) {
 		// Note: it is intentional to use a specific RandomVariableFromDoubleArray implementation here.
-<span class="fc" id="L635">		RandomVariable error = new RandomVariableFromDoubleArray(0.0);</span>
+<span class="fc" id="L652">		RandomVariable error = new RandomVariableFromDoubleArray(0.0);</span>
 
-<span class="fc bfc" id="L637" title="All 2 branches covered.">		for (int valueIndex = 0; valueIndex &lt; value.length; valueIndex++) {</span>
-<span class="fc" id="L638">			final RandomVariable deviation = value[valueIndex].sub(targetValues[valueIndex]);</span>
-<span class="fc" id="L639">			error = error.addProduct(weights[valueIndex], deviation.squared());</span>
+<span class="fc bfc" id="L654" title="All 2 branches covered.">		for (int valueIndex = 0; valueIndex &lt; value.length; valueIndex++) {</span>
+<span class="fc" id="L655">			final RandomVariable deviation = value[valueIndex].sub(targetValues[valueIndex]);</span>
+<span class="fc" id="L656">			error = error.addProduct(weights[valueIndex], deviation.squared());</span>
 		}
 
-<span class="fc" id="L642">		return error.div(value.length);</span>
+<span class="fc" id="L659">		return error.div(value.length);</span>
 	}
 
 	/**
@@ -660,7 +677,7 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 		return clonedOptimizer;
 		 */
 		// @TODO add clone
-<span class="nc" id="L663">		return null;</span>
+<span class="nc" id="L680">		return null;</span>
 	}
 
 	/**
@@ -682,15 +699,15 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @throws CloneNotSupportedException Thrown if this optimizer cannot be cloned.
 	 */
 	public StochasticPathwiseLevenbergMarquardt getCloneWithModifiedTargetValues(final RandomVariable[] newTargetVaues, final RandomVariable[] newWeights, final boolean isUseBestParametersAsInitialParameters) throws CloneNotSupportedException {
-<span class="nc" id="L685">		final StochasticPathwiseLevenbergMarquardt clonedOptimizer = clone();</span>
-<span class="nc" id="L686">		clonedOptimizer.targetValues = newTargetVaues.clone();		// Defensive copy</span>
-<span class="nc" id="L687">		clonedOptimizer.weights = newWeights.clone();				// Defensive copy</span>
+<span class="nc" id="L702">		final StochasticPathwiseLevenbergMarquardt clonedOptimizer = clone();</span>
+<span class="nc" id="L703">		clonedOptimizer.targetValues = newTargetVaues.clone();		// Defensive copy</span>
+<span class="nc" id="L704">		clonedOptimizer.weights = newWeights.clone();				// Defensive copy</span>
 
-<span class="nc bnc" id="L689" title="All 4 branches missed.">		if(isUseBestParametersAsInitialParameters &amp;&amp; this.done()) {</span>
-<span class="nc" id="L690">			clonedOptimizer.initialParameters = this.getBestFitParameters();</span>
+<span class="nc bnc" id="L706" title="All 4 branches missed.">		if(isUseBestParametersAsInitialParameters &amp;&amp; this.done()) {</span>
+<span class="nc" id="L707">			clonedOptimizer.initialParameters = this.getBestFitParameters();</span>
 		}
 
-<span class="nc" id="L693">		return clonedOptimizer;</span>
+<span class="nc" id="L710">		return clonedOptimizer;</span>
 	}
 
 	/**
@@ -712,15 +729,15 @@ public abstract class StochasticPathwiseLevenbergMarquardt implements Serializab
 	 * @throws CloneNotSupportedException Thrown if this optimizer cannot be cloned.
 	 */
 	public StochasticPathwiseLevenbergMarquardt getCloneWithModifiedTargetValues(final List&lt;RandomVariable&gt; newTargetVaues, final List&lt;RandomVariable&gt; newWeights, final boolean isUseBestParametersAsInitialParameters) throws CloneNotSupportedException {
-<span class="nc" id="L715">		final StochasticPathwiseLevenbergMarquardt clonedOptimizer = clone();</span>
-<span class="nc" id="L716">		clonedOptimizer.targetValues = numberListToDoubleArray(newTargetVaues);</span>
-<span class="nc" id="L717">		clonedOptimizer.weights = numberListToDoubleArray(newWeights);</span>
+<span class="nc" id="L732">		final StochasticPathwiseLevenbergMarquardt clonedOptimizer = clone();</span>
+<span class="nc" id="L733">		clonedOptimizer.targetValues = numberListToDoubleArray(newTargetVaues);</span>
+<span class="nc" id="L734">		clonedOptimizer.weights = numberListToDoubleArray(newWeights);</span>
 
-<span class="nc bnc" id="L719" title="All 4 branches missed.">		if(isUseBestParametersAsInitialParameters &amp;&amp; this.done()) {</span>
-<span class="nc" id="L720">			clonedOptimizer.initialParameters = this.getBestFitParameters();</span>
+<span class="nc bnc" id="L736" title="All 4 branches missed.">		if(isUseBestParametersAsInitialParameters &amp;&amp; this.done()) {</span>
+<span class="nc" id="L737">			clonedOptimizer.initialParameters = this.getBestFitParameters();</span>
 		}
 
-<span class="nc" id="L723">		return clonedOptimizer;</span>
+<span class="nc" id="L740">		return clonedOptimizer;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

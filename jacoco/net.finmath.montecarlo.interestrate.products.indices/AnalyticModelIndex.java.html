@@ -54,7 +54,7 @@ public class AnalyticModelIndex extends AbstractIndex {
 <span class="nc" id="L54">			throw new IllegalArgumentException(&quot;Associated analytic model does not carry a curve of the name &quot; +  curveName + &quot;.&quot;);</span>
 		}
 
-<span class="nc" id="L57">		final double index = curve.getValue(analyticModel, evaluationTime + fixingOffet);</span>
+<span class="nc" id="L57">		final double index = curve.getValueAsDouble(analyticModel, evaluationTime + fixingOffet);</span>
 
 <span class="nc" id="L59">		return model.getRandomVariableForConstant(index);</span>
 	}

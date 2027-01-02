@@ -98,7 +98,7 @@ public class BarrierOptionBlackScholesModelBoundary implements FiniteDifferenceB
 <span class="nc" id="L98">			time = Math.max(time, EPSILON);</span>
 
 <span class="nc" id="L100">			final double discountFactorRiskFree =</span>
-<span class="nc" id="L101">					model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L101">					model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L102">			final double riskFreeRate =</span>
 <span class="nc" id="L103">					-Math.log(discountFactorRiskFree) / time;</span>
 
@@ -145,12 +145,12 @@ public class BarrierOptionBlackScholesModelBoundary implements FiniteDifferenceB
 <span class="nc" id="L145">			time = Math.max(time, EPSILON);</span>
 
 <span class="nc" id="L147">			final double discountFactorRiskFree =</span>
-<span class="nc" id="L148">					model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L148">					model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L149">			final double riskFreeRate =</span>
 <span class="nc" id="L150">					-Math.log(discountFactorRiskFree) / time;</span>
 
 <span class="nc" id="L152">			final double discountFactorDividend =</span>
-<span class="nc" id="L153">					model.getDividendYieldCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L153">					model.getDividendYieldCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L154">			final double dividendYieldRate =</span>
 <span class="nc" id="L155">					-Math.log(discountFactorDividend) / time;</span>
 

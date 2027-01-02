@@ -5,8 +5,11 @@
  */
 package net.finmath.marketdata.model.curves;
 
-import java.io.Serializable;
+import net.finmath.marketdata.internal.ScalarAdapter;
+
 import java.time.LocalDate;
+
+import net.finmath.stochastic.RandomVariable;
 
 /**
  * Abstract base class for a curve. It stores the name of the curve and
@@ -15,8 +18,7 @@ import java.time.LocalDate;
  * @author Christian Fries
  * @version 1.0
  */
-public abstract class AbstractCurve implements Curve, Serializable, Cloneable {
-
+public abstract class AbstractCurve implements Curve, Cloneable {
 	private static final long serialVersionUID = 584342257323693502L;
 
 	private	final	LocalDate	referenceDate;
@@ -27,24 +29,30 @@ public abstract class AbstractCurve implements Curve, Serializable, Cloneable {
 	 * @param referenceDate The reference date of this curve.
 	 */
 	public AbstractCurve(final String name, final LocalDate referenceDate) {
-<span class="fc" id="L30">		super();</span>
-<span class="fc" id="L31">		this.name = name;</span>
-<span class="fc" id="L32">		this.referenceDate = referenceDate;</span>
-<span class="fc" id="L33">	}</span>
+<span class="fc" id="L32">		super();</span>
+<span class="fc" id="L33">		this.name = name;</span>
+<span class="fc" id="L34">		this.referenceDate = referenceDate;</span>
+<span class="fc" id="L35">	}</span>
 
+	/* (non-Javadoc)
+	 * @see net.finmath.marketdata.model.curves.CurveInterface#getName()
+	 */
 	@Override
 	public String getName() {
-<span class="fc" id="L37">		return name;</span>
+<span class="fc" id="L42">		return name;</span>
 	}
 
 	@Override
 	public LocalDate getReferenceDate() {
-<span class="fc" id="L42">		return referenceDate;</span>
+<span class="fc" id="L47">		return referenceDate;</span>
 	}
 
+	/* (non-Javadoc)
+	 * @see net.finmath.marketdata.model.curves.CurveInterface#getValue(double)
+	 */
 	@Override
-	public double getValue(final double time) {
-<span class="fc" id="L47">		return getValue(null, time);</span>
+	public RandomVariable getValue(final double time) {
+<span class="fc" id="L55">		return getValue(null, time);</span>
 	}
 
 	/**
@@ -52,29 +60,37 @@ public abstract class AbstractCurve implements Curve, Serializable, Cloneable {
 	 * @param times A given vector of times.
 	 * @return A vector of values corresponding to the given vector of times.
 	 */
-	public double[] getValues(final double[] times) {
-<span class="nc" id="L56">		final double[] values = new double[times.length];</span>
+	public RandomVariable[] getValues(final double[] times) {
+<span class="nc" id="L64">		final RandomVariable[] values = new RandomVariable[times.length];</span>
 
-<span class="nc bnc" id="L58" title="All 2 branches missed.">		for(int i=0; i&lt;times.length; i++) {</span>
-<span class="nc" id="L59">			values[i] = getValue(null, times[i]);</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">		for(int i=0; i&lt;times.length; i++) {</span>
+<span class="nc" id="L67">			values[i] = getValue(null, times[i]);</span>
 		}
 
-<span class="nc" id="L62">		return values;</span>
+<span class="nc" id="L70">		return values;</span>
 	}
 
 	@Override
 	public AbstractCurve clone() throws CloneNotSupportedException {
-<span class="fc" id="L67">		return (AbstractCurve)super.clone();</span>
+<span class="fc" id="L75">		return (AbstractCurve)super.clone();</span>
 	}
+
 
 	@Override
 	public Curve getCloneForParameter(final double[] value) throws CloneNotSupportedException {
-<span class="nc" id="L72">		throw new CloneNotSupportedException();</span>
+<span class="nc" id="L81">		throw new CloneNotSupportedException();</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="fc" id="L77">		return &quot;AbstractCurve [name=&quot; + name + &quot;, referenceDate=&quot; + referenceDate + &quot;]&quot;;</span>
+<span class="fc" id="L86">		return &quot;AbstractCurve [name=&quot; + name + &quot;, referenceDate=&quot; + referenceDate + &quot;]&quot;;</span>
 	}
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="fc" id="L90">	public double getValueAsDouble(final double time) { return ScalarAdapter.toDouble(getValue(time)); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L93">	public double[] getValuesAsDouble(final double[] times) { return ScalarAdapter.toDoubleArray(getValues(times)); }</span>
+
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

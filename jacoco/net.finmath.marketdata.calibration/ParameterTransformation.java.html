@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ParameterTransformation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.calibration</a> &gt; <span class="el_source">ParameterTransformation.java</span></div><h1>ParameterTransformation.java</h1><pre class="source lang-java linenums">/*
+ * (c) Copyright Christian P. Fries, Germany. Contact: email@christian-fries.de.
+ *
+ * Created on 13.09.2014
+ */
+
+package net.finmath.marketdata.calibration;
+
+import net.finmath.marketdata.internal.ScalarAdapter;
+import net.finmath.stochastic.RandomVariable;
+
+/**
+ * Interface for parameter transformation. A parameter transformation can be used
+ * to implement constrains.
+ *
+ * Example: The solver/optimizer assumes that its parameters are unbounded, i.e.
+ * admissible values are searched in the range of {@link java.lang.Double#NEGATIVE_INFINITY} to {@link java.lang.Double#POSITIVE_INFINITY}.
+ * If you like to constrain the first parameter to be &amp;gt; 0, then you might use the parameter transformation where
+ * getParameter is just Math:exp and getSolverParameter is Math:log.
+ * Implement either the double pair (legacy passive transformations) or the RV
+ * pair (including AAD/scenarios). The other pair supplies boundary adapters.
+ *
+ * @author Christian Fries
+ * @version 1.0
+ */
+public interface ParameterTransformation {
+
+	/**
+	 * Return the original parameter for the given (unbounded) solver parameter.
+	 *
+	 * @param solverParameter The given solver parameter (unbounded).
+	 * @return The (possibly bounded) parameter.
+	 */
+	default double[] getParameter(final double[] solverParameter) {
+<span class="nc" id="L35">		return ScalarAdapter.toDoubleArray(getParameter(ScalarAdapter.toRandomVariableArray(solverParameter)));</span>
+	}
+
+	/**
+	 * Return the (unbounded) solver parameter for the given original parameter.
+	 *
+	 * @param parameter The parameter.
+	 * @return The corresponding unbounded solver parameter.
+	 */
+	default double[] getSolverParameter(final double[] parameter) {
+<span class="nc" id="L45">		return ScalarAdapter.toDoubleArray(getSolverParameter(ScalarAdapter.toRandomVariableArray(parameter)));</span>
+	}
+
+	/**
+	 * Transforms RV solver coordinates into model parameters. Override this method
+	 * to preserve active dependencies or scenarios; the legacy fallback is passive.
+	 * @param solverParameter Solver coordinates.
+	 * @return Model parameters.
+	 */
+	default RandomVariable[] getParameter(final RandomVariable[] solverParameter) {
+<span class="fc" id="L55">		return ScalarAdapter.toRandomVariableArray(getParameter(ScalarAdapter.toDoubleArray(solverParameter)));</span>
+	}
+
+	/**
+	 * Transforms RV model parameters into solver coordinates.
+	 * @param parameter Model parameters.
+	 * @return Solver coordinates.
+	 */
+	default RandomVariable[] getSolverParameter(final RandomVariable[] parameter) {
+<span class="fc" id="L64">		return ScalarAdapter.toRandomVariableArray(getSolverParameter(ScalarAdapter.toDoubleArray(parameter)));</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

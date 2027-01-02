@@ -108,9 +108,9 @@ public class DoubleBarrierOptionHestonModelBoundary implements FiniteDifferenceB
 <span class="nc" id="L108">		final double tau = Math.max(maturity - evaluationTime, 0.0);</span>
 
 <span class="nc" id="L110">		final double discountFactorRiskFree =</span>
-<span class="nc" id="L111">				model.getRiskFreeCurve().getDiscountFactor(tau);</span>
+<span class="nc" id="L111">				model.getRiskFreeCurve().getDiscountFactorAsDouble(tau);</span>
 <span class="nc" id="L112">		final double discountFactorDividend =</span>
-<span class="nc" id="L113">				model.getDividendYieldCurve().getDiscountFactor(tau);</span>
+<span class="nc" id="L113">				model.getDividendYieldCurve().getDiscountFactorAsDouble(tau);</span>
 
 <span class="nc" id="L115">		final double discountedForwardLikeSpot = stock * discountFactorDividend;</span>
 <span class="nc" id="L116">		final double discountedStrike = option.getStrike() * discountFactorRiskFree;</span>

@@ -80,8 +80,8 @@ public class TouchOptionCevModelBoundary implements FiniteDifferenceBoundary {
 <span class="nc" id="L80">			return option.getPayoffAmount();</span>
 		}
 
-<span class="nc" id="L83">		final double dfTime = model.getRiskFreeCurve().getDiscountFactor(time);</span>
-<span class="nc" id="L84">		final double dfMat = model.getRiskFreeCurve().getDiscountFactor(option.getMaturity());</span>
+<span class="nc" id="L83">		final double dfTime = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
+<span class="nc" id="L84">		final double dfMat = model.getRiskFreeCurve().getDiscountFactorAsDouble(option.getMaturity());</span>
 
 <span class="nc" id="L86">		return option.getPayoffAmount() * dfMat / dfTime;</span>
 	}

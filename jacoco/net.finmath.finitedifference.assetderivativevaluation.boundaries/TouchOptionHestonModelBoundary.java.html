@@ -123,8 +123,8 @@ public class TouchOptionHestonModelBoundary implements FiniteDifferenceBoundary 
 <span class="nc" id="L123">			return option.getPayoffAmount();</span>
 		}
 
-<span class="nc" id="L126">		final double dfTime = model.getRiskFreeCurve().getDiscountFactor(evaluationTime);</span>
-<span class="nc" id="L127">		final double dfMat = model.getRiskFreeCurve().getDiscountFactor(option.getMaturity());</span>
+<span class="nc" id="L126">		final double dfTime = model.getRiskFreeCurve().getDiscountFactorAsDouble(evaluationTime);</span>
+<span class="nc" id="L127">		final double dfMat = model.getRiskFreeCurve().getDiscountFactorAsDouble(option.getMaturity());</span>
 
 <span class="nc" id="L129">		return option.getPayoffAmount() * dfMat / dfTime;</span>
 	}

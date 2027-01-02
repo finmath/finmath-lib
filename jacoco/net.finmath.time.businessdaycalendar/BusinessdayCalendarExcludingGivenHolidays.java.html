@@ -53,16 +53,14 @@ public abstract class BusinessdayCalendarExcludingGivenHolidays extends Abstract
 	@Override
 	public boolean isBusinessday(final LocalDate date) {
 <span class="fc bfc" id="L55" title="All 4 branches covered.">		return	(baseCalendar == null || baseCalendar.isBusinessday(date))</span>
-<span class="pc bpc" id="L56" title="1 of 2 branches missed.">				&amp;&amp; (isExcludingWeekends()</span>
-<span class="fc bfc" id="L57" title="All 2 branches covered.">						&amp;&amp; date.getDayOfWeek() != DayOfWeek.SATURDAY</span>
-<span class="pc bpc" id="L58" title="1 of 2 branches missed.">						&amp;&amp; date.getDayOfWeek() != DayOfWeek.SUNDAY</span>
-						)
-<span class="fc bfc" id="L60" title="All 2 branches covered.">				&amp;&amp; !getHolidays().contains(date);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">				&amp;&amp; (!isExcludingWeekends()</span>
+<span class="fc bfc" id="L57" title="All 4 branches covered.">						|| (date.getDayOfWeek() != DayOfWeek.SATURDAY &amp;&amp; date.getDayOfWeek() != DayOfWeek.SUNDAY))</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">				&amp;&amp; !getHolidays().contains(date);</span>
 	}
 
 	@Override
 	public String toString() {
-<span class="nc" id="L65">		return getClass().getSimpleName() + &quot; [baseCalendar=&quot; + getBaseCalendar() + &quot;]&quot;;</span>
+<span class="nc" id="L63">		return getClass().getSimpleName() + &quot; [baseCalendar=&quot; + getBaseCalendar() + &quot;]&quot;;</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

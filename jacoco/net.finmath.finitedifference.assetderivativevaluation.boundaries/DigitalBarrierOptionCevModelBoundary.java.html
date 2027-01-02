@@ -103,7 +103,7 @@ public class DigitalBarrierOptionCevModelBoundary implements FiniteDifferenceBou
 	}
 
 	private double getDiscountedCashValue(final DigitalBarrierOption option, final double time) {
-<span class="nc" id="L106">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L106">		final double discountFactorRiskFree = model.getRiskFreeCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L107">		final double riskFreeRate = -Math.log(discountFactorRiskFree) / time;</span>
 <span class="nc" id="L108">		final double maturity = option.getMaturity();</span>
 <span class="nc" id="L109">		return option.getCashPayoff() * Math.exp(-riskFreeRate * (maturity - time));</span>
@@ -114,7 +114,7 @@ public class DigitalBarrierOptionCevModelBoundary implements FiniteDifferenceBou
 			final DigitalBarrierOption option,
 			final double time) {
 
-<span class="nc" id="L117">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactor(time);</span>
+<span class="nc" id="L117">		final double discountFactorDividend = model.getDividendYieldCurve().getDiscountFactorAsDouble(time);</span>
 <span class="nc" id="L118">		final double dividendYieldRate = -Math.log(discountFactorDividend) / time;</span>
 <span class="nc" id="L119">		final double maturity = option.getMaturity();</span>
 <span class="nc" id="L120">		return stateVariable * Math.exp(-dividendYieldRate * (maturity - time));</span>

@@ -1,230 +1,164 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CurveEstimation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.curves.locallinearregression</a> &gt; <span class="el_source">CurveEstimation.java</span></div><h1>CurveEstimation.java</h1><pre class="source lang-java linenums">/*
- * (c) Copyright finmath.net, Germany. Contact: info@finmath.net.
- *
- * Created on 01.06.2018
- */
-package net.finmath.marketdata.model.curves.locallinearregression;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CurveEstimation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">finmath lib</a> &gt; <a href="index.source.html" class="el_package">net.finmath.marketdata.model.curves.locallinearregression</a> &gt; <span class="el_source">CurveEstimation.java</span></div><h1>CurveEstimation.java</h1><pre class="source lang-java linenums">package net.finmath.marketdata.model.curves.locallinearregression;
+
+import net.finmath.marketdata.internal.ScalarAdapter;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 
 import org.apache.commons.math3.distribution.AbstractRealDistribution;
 import org.apache.commons.math3.distribution.CauchyDistribution;
 import org.apache.commons.math3.distribution.LaplaceDistribution;
 import org.apache.commons.math3.distribution.NormalDistribution;
-import org.jblas.DoubleMatrix;
-import org.jblas.Solve;
+import org.apache.commons.math3.linear.Array2DRowRealMatrix;
+import org.apache.commons.math3.linear.LUDecomposition;
 
 import net.finmath.marketdata.model.curves.Curve;
 import net.finmath.marketdata.model.curves.CurveInterpolation;
-import net.finmath.marketdata.model.curves.DiscountCurveInterpolation;
+import net.finmath.stochastic.RandomVariable;
+import net.finmath.stochastic.Scalar;
 
 /**
- * This class implements the method of local linear regression with discrete kernel function, see see https://ssrn.com/abstract=3073942
+ * Local linear regression with the discrete normal, Laplace or Cauchy kernel.
+ * The dependent observations are RVs and retain selected first-order and pathwise
+ * dependencies. Independent abscissae, partition geometry, kernel and bandwidth
+ * are passive specifications. Fits are independent per path, never averages.
  *
- * In particular it represents the implementation of proposition 2 and 3 of the paper.
- *
- * This class allows choosing between three different kernel functions, i.e. a normal, a Laplace or a Cauchy kernel.
- *
- * For the kernel types provided see {@link net.finmath.marketdata.model.curves.locallinearregression.CurveEstimation.Distribution}.
- *
- * The resulting curve is piecewise linear. That means, only the knot points of the curve are computed in this algorithm.
- * The final curve is then provided with linear interpolation of the knot points,
- * see {@link net.finmath.marketdata.model.curves.CurveInterpolation}.
- *
- * @author Moritz Scherrmann
- * @author Christian Fries
- * @version 1.0
+ * &lt;p&gt;The normal matrix depends only on passive specifications. A pivoted LU
+ * factorization is applied by triangular RV solves to the active right-hand
+ * side, giving the exact derivative of this linear estimator. Singular systems
+ * fail explicitly without a pseudoinverse or implicit regularization. The
+ * cached curve and its graph belong only to this estimator instance.
  */
-public class CurveEstimation{
-
-	/**
-	 * Possible kernel types.
-	 */
-<span class="nc" id="L43">	public enum Distribution {</span>
-<span class="nc" id="L44">		NORMAL,</span>
-<span class="nc" id="L45">		LAPLACE,</span>
-<span class="nc" id="L46">		CAUCHY</span>
-	}
+public class CurveEstimation {
+	/** Available passive kernel shapes. */
+<span class="fc" id="L34">	public enum Distribution { NORMAL, LAPLACE, CAUCHY }</span>
 
 	private final LocalDate referenceDate;
 	private final double bandwidth;
 	private final double[] independentValues;
-	private final double[] dependentValues;
+	private final RandomVariable[] dependentValues;
 	private final Partition partition;
-<span class="nc" id="L54">	private final DiscountCurveInterpolation regressionCurve=null;</span>
-	private AbstractRealDistribution kernel;
+	private final AbstractRealDistribution kernel;
+	private Curve regressionCurve;
 
 	/**
-	 * Creates a curve estimation object.
-	 *
-	 * @param referenceDate The reference date for the resulting regression curve, i.e., the date which defined t=0.
-	 * @param bandwidth The bandwidth parameter of the regression.
-	 * @param independentValues The realization of a random variable X.
-	 * @param dependentValues The realization of a random variable Y.
-	 * @param partitionValues The values to create a partition. It is important that min(partition) &amp;le; min(X) and max(partition) &amp;ge; max(X).
-	 * @param weight The weight needed to create a partition.
-	 * @param distribution The kernel type.
+	 * Creates a local linear estimator with the specified kernel.
+	 * @param referenceDate Reference date of the resulting curve.
+	 * @param bandwidth Strictly positive passive bandwidth.
+	 * @param independentValues Passive observation abscissae.
+	 * @param dependentValues Active or passive dependent observations.
+	 * @param partitionValues Passive partition points.
+	 * @param weight Relative interval reference-point location.
+	 * @param distribution Kernel shape.
 	 */
-	public CurveEstimation(
-			final LocalDate referenceDate,
-			final double bandwidth,
-			final double[] independentValues,
-			final double[] dependentValues,
-			final double[] partitionValues,
-			final double weight,
-<span class="nc" id="L75">			final Distribution distribution){</span>
-<span class="nc" id="L76">		this.referenceDate = referenceDate;</span>
-<span class="nc" id="L77">		this.bandwidth = bandwidth;</span>
-<span class="nc" id="L78">		this.independentValues = independentValues;</span>
-<span class="nc" id="L79">		this.dependentValues = dependentValues;</span>
-<span class="nc" id="L80">		partition = new Partition(partitionValues.clone(), weight);</span>
-
-
-<span class="nc bnc" id="L83" title="All 3 branches missed.">		switch(distribution) {</span>
-		case LAPLACE:
-<span class="nc" id="L85">			kernel=new LaplaceDistribution(0,1);</span>
-<span class="nc" id="L86">			break;</span>
-		case CAUCHY:
-<span class="nc" id="L88">			kernel=new CauchyDistribution();</span>
-<span class="nc" id="L89">			break;</span>
+	public CurveEstimation(final LocalDate referenceDate, final double bandwidth, final double[] independentValues,
+<span class="fc" id="L55">			final RandomVariable[] dependentValues, final double[] partitionValues, final double weight, final Distribution distribution) {</span>
+<span class="pc bpc" id="L56" title="4 of 8 branches missed.">		if(!(bandwidth&gt;0) || !Double.isFinite(bandwidth) || independentValues.length == 0 || independentValues.length != dependentValues.length) {</span>
+<span class="nc" id="L57">			throw new IllegalArgumentException(&quot;Regression requires a positive finite bandwidth and equally sized nonempty observation arrays.&quot;);</span>
+		}
+<span class="fc" id="L59">		this.referenceDate = referenceDate;</span>
+<span class="fc" id="L60">		this.bandwidth = bandwidth;</span>
+<span class="fc" id="L61">		this.independentValues = independentValues.clone();</span>
+<span class="fc" id="L62">		this.dependentValues = dependentValues.clone();</span>
+<span class="fc" id="L63">		partition = new Partition(partitionValues, weight);</span>
+<span class="pc bpc" id="L64" title="1 of 4 branches missed.">		switch(distribution) {</span>
 		case NORMAL:
+<span class="fc" id="L66">			kernel = new NormalDistribution();</span>
+<span class="fc" id="L67">			break;</span>
+		case LAPLACE:
+<span class="fc" id="L69">			kernel = new LaplaceDistribution(0, 1);</span>
+<span class="fc" id="L70">			break;</span>
+		case CAUCHY:
+<span class="fc" id="L72">			kernel = new CauchyDistribution();</span>
+<span class="fc" id="L73">			break;</span>
 		default:
-<span class="nc" id="L92">			kernel=new NormalDistribution();</span>
-			break;
+<span class="nc" id="L75">			throw new IllegalArgumentException(&quot;Unsupported kernel &quot; + distribution);</span>
 		}
-
-<span class="nc" id="L96">	}</span>
+<span class="fc" id="L77">	}</span>
 
 	/**
-	 * Creates a curve estimation object with a normal kernel.
-	 *
-	 * @param referenceDate The reference date for the resulting regression curve, i.e., the date which defined t=0.
-	 * @param bandwidth The bandwidth parameter of the regression.
-	 * @param independentValues The realization of a random variable X.
-	 * @param dependentValues The realization of a random variable Y.
-	 * @param partitionValues The values to create a partition. It is important that min(partition) &amp;le; min(X) and max(partition) &amp;ge; max(X).
-	 * @param weight The weight needed to create a partition.
+	 * Creates an estimator with a normal kernel.
+	 * @param referenceDate Reference date of the resulting curve.
+	 * @param bandwidth Strictly positive passive bandwidth.
+	 * @param independentValues Passive observation abscissae.
+	 * @param dependentValues Active or passive dependent observations.
+	 * @param partitionValues Passive partition points.
+	 * @param weight Relative interval reference-point location.
 	 */
-	public CurveEstimation(
-			final LocalDate referenceDate,
-			final double bandwidth,
-			final double[] independentValues,
-			final double[] dependentValues,
-			final double[] partitionValues,
-			final double weight) {
-<span class="nc" id="L115">		this(referenceDate,bandwidth,independentValues,dependentValues,partitionValues,weight,Distribution.NORMAL);</span>
-<span class="nc" id="L116">	}</span>
+	public CurveEstimation(final LocalDate referenceDate, final double bandwidth, final double[] independentValues,
+			final RandomVariable[] dependentValues, final double[] partitionValues, final double weight) {
+<span class="fc" id="L90">		this(referenceDate, bandwidth, independentValues, dependentValues, partitionValues, weight, Distribution.NORMAL);</span>
+<span class="fc" id="L91">	}</span>
 
 	/**
-	 * Returns the curve resulting from the local linear regression with discrete kernel.
-	 *
-	 * @return The regression curve.
+	 * Returns the fitted piecewise linear curve, retaining observation dependencies.
+	 * @return The instance-local fitted curve.
+	 * @throws IllegalArgumentException If the unregularized normal system is singular.
 	 */
-	public Curve getRegressionCurve(){
-		// @TODO Add threadsafe lazy init.
-<span class="nc bnc" id="L125" title="All 2 branches missed.">		if(regressionCurve !=null) {</span>
-<span class="nc" id="L126">			return regressionCurve;</span>
+	public synchronized Curve getRegressionCurve() {
+<span class="fc bfc" id="L99" title="All 2 branches covered.">		if(regressionCurve != null) {</span>
+<span class="fc" id="L100">			return regressionCurve;</span>
 		}
-<span class="nc" id="L128">		final DoubleMatrix a = solveEquationSystem();</span>
-<span class="nc" id="L129">		final double[] curvePoints=new double[partition.getLength()];</span>
-<span class="nc" id="L130">		curvePoints[0]=a.get(0);</span>
-<span class="nc bnc" id="L131" title="All 2 branches missed.">		for(int i=1;i&lt;curvePoints.length;i++) {</span>
-<span class="nc" id="L132">			curvePoints[i]=curvePoints[i-1]+a.get(i)*(partition.getIntervalLength(i-1));</span>
-		}
-<span class="nc" id="L134">		return new CurveInterpolation(</span>
-				&quot;RegressionCurve&quot;,
-				referenceDate,
-				CurveInterpolation.InterpolationMethod.LINEAR,
-				CurveInterpolation.ExtrapolationMethod.CONSTANT,
-				CurveInterpolation.InterpolationEntity.VALUE,
-<span class="nc" id="L140">				partition.getPoints(),</span>
-				curvePoints);
-	}
-
-
-	/**
-	 * Returns the vector a from proposition 3 in Beier/Fries (2017).
-	 *
-	 * @return The vector a.
-	 */
-	private DoubleMatrix solveEquationSystem(){
-<span class="nc" id="L151">		DoubleMatrix R=new DoubleMatrix(partition.getLength());</span>
-<span class="nc" id="L152">		final DoubleMatrix M=new DoubleMatrix(partition.getLength(),partition.getLength());</span>
-<span class="nc" id="L153">		final DoubleMatrix partitionAsVector=new DoubleMatrix(partition.getPoints());</span>
-<span class="nc" id="L154">		final DoubleMatrix shiftedPartition=new DoubleMatrix(partition.getLength());</span>
-<span class="nc bnc" id="L155" title="All 2 branches missed.">		for(int j=1; j&lt;shiftedPartition.length;j++) {</span>
-<span class="nc" id="L156">			shiftedPartition.put(j, partition.getPoint(j-1));</span>
-		}
-<span class="nc" id="L158">		final DoubleMatrix partitionIncrements= partitionAsVector.sub(shiftedPartition).put(0,1);</span>
-<span class="nc" id="L159">		final DoubleMatrix kernelValues=new DoubleMatrix(partition.getLength()-1);</span>
-<span class="nc" id="L160">		DoubleMatrix M1_1= new DoubleMatrix(1);</span>
-<span class="nc" id="L161">		DoubleMatrix MFirstCol= new DoubleMatrix(partition.getLength()-1);</span>
-<span class="nc" id="L162">		DoubleMatrix MSubDiagonal= new DoubleMatrix(partition.getLength()-1);</span>
-<span class="nc" id="L163">		DoubleMatrix MSubMatrix= new DoubleMatrix(partition.getLength()-1,partition.getLength()-1);</span>
-<span class="nc" id="L164">		DoubleMatrix MSubMatrixSum= new DoubleMatrix(partition.getLength()-1);</span>
-
-<span class="nc bnc" id="L166" title="All 2 branches missed.">		for(int i=0;i&lt;independentValues.length;i++){</span>
-
-<span class="nc" id="L168">			final DoubleMatrix oneZeroVector= new DoubleMatrix(partition.getLength());</span>
-<span class="nc" id="L169">			DoubleMatrix kernelSum= new DoubleMatrix(partition.getLength());</span>
-<span class="nc" id="L170">			final DoubleMatrix shiftedKernelVector= new DoubleMatrix(partition.getLength());</span>
-
-
-<span class="nc bnc" id="L173" title="All 2 branches missed.">			for(int r=0;r&lt;partition.getLength()-1;r++){</span>
-<span class="nc" id="L174">				oneZeroVector.put(r, 1);</span>
-<span class="nc" id="L175">				kernelValues.put( r,kernel.density((partition.getIntervalReferencePoint(r)-independentValues[i])/bandwidth));</span>
-<span class="nc" id="L176">				shiftedKernelVector.put(r+1,kernelValues.get( r) );</span>
-<span class="nc" id="L177">				kernelSum=kernelSum.add(oneZeroVector.mmul(kernelValues.get(r)));</span>
+<span class="fc" id="L102">		final int n = partition.getLength();</span>
+<span class="fc" id="L103">		final double[][] matrix = new double[n][n];</span>
+<span class="fc" id="L104">		final RandomVariable[] rhs = new RandomVariable[n];</span>
+<span class="fc" id="L105">		Arrays.fill(rhs, new Scalar(0.0));</span>
+		// Each interval supplies a local affine predictor, expressed in cumulative slopes.
+<span class="fc bfc" id="L107" title="All 2 branches covered.">		for(int observation=0; observation&lt;independentValues.length; observation++) {</span>
+<span class="fc" id="L108">			final double x = independentValues[observation];</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">			if(!Double.isFinite(x)) {</span>
+<span class="nc" id="L110">				throw new IllegalArgumentException(&quot;Observation abscissae must be finite.&quot;);</span>
 			}
-
-<span class="nc" id="L180">			R=R.add(shiftedPartition.neg().add(independentValues[i]).mul(shiftedKernelVector)</span>
-<span class="nc" id="L181">					.add(partitionIncrements.mul(kernelSum)).mul(dependentValues[i]));</span>
-
-<span class="nc" id="L183">			M1_1=M1_1.add( kernelSum.get(0));</span>
-
-<span class="nc" id="L185">			MFirstCol=MFirstCol.add(</span>
-<span class="nc" id="L186">					partitionAsVector.getRange(0,partitionAsVector.length-1).neg().add(independentValues[i])</span>
-<span class="nc" id="L187">					.mul(kernelValues).add(</span>
-<span class="nc" id="L188">							partitionIncrements.getRange(1,partitionAsVector.length)</span>
-<span class="nc" id="L189">							.mul(kernelSum.getRange(1, kernelSum.length))));</span>
-
-<span class="nc" id="L191">			MSubDiagonal=MSubDiagonal.add(</span>
-<span class="nc" id="L192">					partitionAsVector.getRange(0,partitionAsVector.length-1).neg().add(independentValues[i])</span>
-<span class="nc" id="L193">					.mul(partitionAsVector.getRange(0,partitionAsVector.length-1).neg().add(independentValues[i]))</span>
-<span class="nc" id="L194">					.mul(kernelValues).add(</span>
-<span class="nc" id="L195">							partitionIncrements.getRange(1,partitionAsVector.length)</span>
-<span class="nc" id="L196">							.mul(partitionIncrements.getRange(1,partitionAsVector.length)</span>
-<span class="nc" id="L197">									.mul(kernelSum.getRange(1, kernelSum.length)))));</span>
-
-<span class="nc" id="L199">			MSubMatrixSum=MSubMatrixSum.add(</span>
-<span class="nc" id="L200">					partitionAsVector.getRange(0, partitionAsVector.length-1).neg().add(independentValues[i])</span>
-<span class="nc" id="L201">					.mul(kernelValues).add(</span>
-<span class="nc" id="L202">							partitionIncrements.getRange(1, partitionIncrements.length)</span>
-<span class="nc" id="L203">							.mul(kernelSum.getRange(1, kernelSum.length))));</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">			for(int interval=0; interval&lt;n-1; interval++) {</span>
+<span class="fc" id="L113">				final double kernelWeight = kernel.density((partition.getIntervalReferencePoint(interval)-x)/bandwidth);</span>
+<span class="fc" id="L114">				final double[] basis = new double[n];</span>
+<span class="fc" id="L115">				basis[0] = 1;</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">				for(int j=1; j&lt;=interval; j++) {</span>
+<span class="fc" id="L117">					basis[j] = partition.getIntervalLength(j-1);</span>
+				}
+<span class="fc" id="L119">				basis[interval+1] = x-partition.getPoint(interval);</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">				for(int row=0; row&lt;n; row++) {</span>
+<span class="fc" id="L121">					rhs[row] = rhs[row].add(dependentValues[observation].mult(kernelWeight*basis[row]));</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">					for(int column=0; column&lt;n; column++) {</span>
+<span class="fc" id="L123">						matrix[row][column] += kernelWeight*basis[row]*basis[column];</span>
+					}
+				}
+			}
 		}
-
-<span class="nc" id="L206">		final DoubleMatrix partitionIncrementMatrix= new DoubleMatrix(partition.getLength()-1,partition.getLength()-1);</span>
-<span class="nc" id="L207">		final DoubleMatrix matrixDefine= DoubleMatrix.ones(partition.getLength()-1);</span>
-<span class="nc bnc" id="L208" title="All 2 branches missed.">		for(int m=0;m&lt;matrixDefine.length-1;m++) {</span>
-<span class="nc" id="L209">			matrixDefine.put(m, 0);</span>
-<span class="nc" id="L210">			partitionIncrementMatrix.putColumn(m, matrixDefine.mul(partitionIncrements.get(m+1)));</span>
+<span class="fc" id="L128">		final LUDecomposition decomposition = new LUDecomposition(new Array2DRowRealMatrix(matrix, false));</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">		if(!decomposition.getSolver().isNonSingular()) {</span>
+<span class="fc" id="L130">			throw new IllegalArgumentException(&quot;Local regression normal matrix is singular; specify a determined partition and observations.&quot;);</span>
 		}
-
-<span class="nc" id="L213">		MSubMatrix=partitionIncrementMatrix.mulColumnVector(MSubMatrixSum);</span>
-<span class="nc" id="L214">		MSubMatrix=MSubMatrix.add(MSubMatrix.transpose()).add(DoubleMatrix.diag(MSubDiagonal));</span>
-
-<span class="nc" id="L216">		final int[] rowColIndex =new int[partition.getLength()-1];</span>
-<span class="nc bnc" id="L217" title="All 2 branches missed.">		for(int n=0;n&lt;rowColIndex.length;n++) {</span>
-<span class="nc" id="L218">			rowColIndex[n]=n+1;</span>
+<span class="fc" id="L132">		final int[] permutation = decomposition.getPivot();</span>
+<span class="fc" id="L133">		final double[][] lower = decomposition.getL().getData();</span>
+<span class="fc" id="L134">		final double[][] upper = decomposition.getU().getData();</span>
+<span class="fc" id="L135">		final RandomVariable[] coefficients = new RandomVariable[n];</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">		for(int i=0; i&lt;n; i++) {</span>
+<span class="fc" id="L137">			coefficients[i] = rhs[permutation[i]];</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">			for(int j=0; j&lt;i; j++) {</span>
+<span class="fc" id="L139">				coefficients[i] = coefficients[i].sub(coefficients[j].mult(lower[i][j]));</span>
+			}
 		}
-
-<span class="nc" id="L221">		M.put(0,0,M1_1.get(0));</span>
-<span class="nc" id="L222">		M.put(rowColIndex, 0, MFirstCol);</span>
-<span class="nc" id="L223">		M.put(0, rowColIndex, MFirstCol.transpose());</span>
-<span class="nc" id="L224">		M.put(rowColIndex, rowColIndex, MSubMatrix);</span>
-
-<span class="nc" id="L226">		return Solve.solve(M, R);</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">		for(int i=n-1; i&gt;=0; i--) {</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">			for(int j=i+1; j&lt;n; j++) {</span>
+<span class="fc" id="L144">				coefficients[i] = coefficients[i].sub(coefficients[j].mult(upper[i][j]));</span>
+			}
+<span class="fc" id="L146">			coefficients[i] = coefficients[i].div(upper[i][i]);</span>
+		}
+<span class="fc" id="L148">		final RandomVariable[] curvePoints = new RandomVariable[n];</span>
+<span class="fc" id="L149">		curvePoints[0] = coefficients[0];</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">		for(int i=1; i&lt;n; i++) {</span>
+<span class="fc" id="L151">			curvePoints[i] = curvePoints[i-1].add(coefficients[i].mult(partition.getIntervalLength(i-1)));</span>
+		}
+<span class="fc" id="L153">		regressionCurve = new CurveInterpolation(&quot;RegressionCurve&quot;, referenceDate, CurveInterpolation.InterpolationMethod.LINEAR,</span>
+<span class="fc" id="L154">				CurveInterpolation.ExtrapolationMethod.CONSTANT, CurveInterpolation.InterpolationEntity.VALUE, partition.getPoints(), curvePoints);</span>
+<span class="fc" id="L155">		return regressionCurve;</span>
 	}
-}
 
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L159">	public CurveEstimation(final LocalDate referenceDate, final double bandwidth, final double[] independentValues, final double[] dependentValues, final double[] partitionValues, final double weight, final Distribution distribution) { this(referenceDate, bandwidth, independentValues, ScalarAdapter.toRandomVariableArray(dependentValues), partitionValues, weight, distribution); }</span>
+
+	/** Legacy passive scalar adapter to the RV implementation. */
+<span class="nc" id="L162">	public CurveEstimation(final LocalDate referenceDate, final double bandwidth, final double[] independentValues, final double[] dependentValues, final double[] partitionValues, final double weight) { this(referenceDate, bandwidth, independentValues, ScalarAdapter.toRandomVariableArray(dependentValues), partitionValues, weight); }</span>
+}
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

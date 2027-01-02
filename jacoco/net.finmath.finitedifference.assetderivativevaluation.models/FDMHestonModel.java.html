@@ -109,20 +109,20 @@ public class FDMHestonModel implements FiniteDifferenceEquityModel {
 			final double thetaV,
 			final double sigma,
 			final double rho,
-<span class="nc" id="L112">			final SpaceTimeDiscretization spaceTimeDiscretization) {</span>
+<span class="fc" id="L112">			final SpaceTimeDiscretization spaceTimeDiscretization) {</span>
 
-<span class="nc" id="L114">		this.initialSpot = initialSpot;</span>
-<span class="nc" id="L115">		this.initialVariance = initialVariance;</span>
-<span class="nc" id="L116">		this.riskFreeCurve = riskFreeCurve;</span>
-<span class="nc" id="L117">		this.dividendYieldCurve = dividendYieldCurve;</span>
+<span class="fc" id="L114">		this.initialSpot = initialSpot;</span>
+<span class="fc" id="L115">		this.initialVariance = initialVariance;</span>
+<span class="fc" id="L116">		this.riskFreeCurve = riskFreeCurve;</span>
+<span class="fc" id="L117">		this.dividendYieldCurve = dividendYieldCurve;</span>
 
-<span class="nc" id="L119">		this.kappa = kappa;</span>
-<span class="nc" id="L120">		this.thetaV = thetaV;</span>
-<span class="nc" id="L121">		this.sigma = sigma;</span>
-<span class="nc" id="L122">		this.rho = rho;</span>
+<span class="fc" id="L119">		this.kappa = kappa;</span>
+<span class="fc" id="L120">		this.thetaV = thetaV;</span>
+<span class="fc" id="L121">		this.sigma = sigma;</span>
+<span class="fc" id="L122">		this.rho = rho;</span>
 
-<span class="nc" id="L124">		this.spaceTimeDiscretization = spaceTimeDiscretization;</span>
-<span class="nc" id="L125">	}</span>
+<span class="fc" id="L124">		this.spaceTimeDiscretization = spaceTimeDiscretization;</span>
+<span class="fc" id="L125">	}</span>
 
 	/**
 	 * Constructs a Heston finite difference model for option pricing without
@@ -384,10 +384,10 @@ public class FDMHestonModel implements FiniteDifferenceEquityModel {
 <span class="fc" id="L384">			t = 0.000001;</span>
 		}
 
-<span class="fc" id="L387">		final double rF = getRiskFreeCurve().getDiscountFactor(t);</span>
+<span class="fc" id="L387">		final double rF = getRiskFreeCurve().getDiscountFactorAsDouble(t);</span>
 <span class="fc" id="L388">		final double r = -Math.log(rF) / t;</span>
 
-<span class="fc" id="L390">		final double dY = getDividendYieldCurve().getDiscountFactor(t);</span>
+<span class="fc" id="L390">		final double dY = getDividendYieldCurve().getDiscountFactorAsDouble(t);</span>
 <span class="fc" id="L391">		final double q = -Math.log(dY) / t;</span>
 
 <span class="fc" id="L393">		final double mu = (r - q) * stateVariables[0];		// drift for S</span>
